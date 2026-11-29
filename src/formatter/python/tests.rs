@@ -29,6 +29,10 @@ const CONCATENATION_SOURCE: &str = include_str!("fixtures/concatenation.py");
 const CONCATENATION_EXPECTED: &str = include_str!("fixtures/concatenation.ruff");
 const CONCATENATION_COMMENT_SOURCE: &str = include_str!("fixtures/concatenation_comment.py");
 const CONCATENATION_COMMENT_EXPECTED: &str = include_str!("fixtures/concatenation_comment.ruff");
+const COMMENT_PLACEMENT_SOURCE: &str = include_str!("fixtures/comment_placement.py");
+const COMMENT_PLACEMENT_EXPECTED: &str = include_str!("fixtures/comment_placement.ruff");
+const VERBATIM_EDGES_SOURCE: &str = include_str!("fixtures/verbatim2.py");
+const VERBATIM_EDGES_EXPECTED: &str = include_str!("fixtures/verbatim2.ruff");
 
 fn first_difference(actual: &str, expected: &str) -> String {
     let mismatch = actual
@@ -136,6 +140,16 @@ fn leaves_suppressed_statements_as_written_like_ruff() {
 }
 
 #[test]
+fn places_comments_lambdas_operators_and_patterns_like_ruff() {
+    assert_formats_like_ruff(COMMENT_PLACEMENT_SOURCE, COMMENT_PLACEMENT_EXPECTED);
+}
+
+#[test]
+fn leaves_suppressions_that_cross_blocks_like_ruff() {
+    assert_formats_like_ruff(VERBATIM_EDGES_SOURCE, VERBATIM_EDGES_EXPECTED);
+}
+
+#[test]
 fn keeps_the_line_ending_of_the_first_line() {
     assert_formats_like_ruff(
         "import a\r\nimport   b\r\n\r\n\r\n\r\n\r\npass",
@@ -164,6 +178,29 @@ fn leaves_untouched_what_is_not_ported_yet() {
         Err(Unparsable::UnsupportedSyntax {
             line: 3,
             syntax: "comentario dentro de un f-string".to_owned()
+        })
+    );
+    assert_eq!(
+        format("from module import (\n    name  # c\n    as alias,\n)\n"),
+        Err(Unparsable::UnsupportedSyntax {
+            line: 2,
+            syntax: "comentario entre el nombre importado y su alias".to_owned()
+        })
+    );
+    assert_eq!(
+        format("if condition:\n    first = 1\n    # fmt: off\nsecond = 2\n# fmt: on\nthird = 3\n"),
+        Err(Unparsable::UnsupportedSyntax {
+            line: 5,
+            syntax: "comentario que apaga el formateo".to_owned()
+        })
+    );
+    assert_eq!(
+        format(
+            "def f():\n    if ready:\n        inner = 1\n        # fmt: off\n    outer = 2\n    # fmt: on\n"
+        ),
+        Err(Unparsable::UnsupportedSyntax {
+            line: 6,
+            syntax: "comentario que apaga el formateo".to_owned()
         })
     );
     assert_eq!(format("import (\n"), Err(Unparsable::SyntaxError { line: 1 }));

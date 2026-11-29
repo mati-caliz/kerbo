@@ -110,3 +110,115 @@ pub fn same_label(subject: &Literal, label: &Literal) -> bool {
         _ => as_number(subject).is_some_and(|one| as_number(label) == Some(one)),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{as_text, fold_binary, fold_text_method, fold_unary, same_label};
+    use crate::lint::taint::Literal;
+
+    fn text(written: &str) -> Literal {
+        Literal::Text(written.to_owned())
+    }
+
+    #[test]
+    fn concatenation_turns_anything_next_to_a_text_into_text() {
+        assert_eq!(
+            fold_binary("+", &text("id="), &Literal::Integer(3)),
+            Some(text("id=3"))
+        );
+        assert_eq!(
+            fold_binary("+", &Literal::Character('c'), &text("!")),
+            Some(text("c!"))
+        );
+        assert_eq!(
+            fold_binary("+", &Literal::Boolean(true), &text("")),
+            Some(text("true"))
+        );
+        assert_eq!(as_text(&Literal::Boolean(false)), "false");
+    }
+
+    #[test]
+    fn booleans_fold_with_the_logical_and_equality_operators() {
+        let (yes, no) = (Literal::Boolean(true), Literal::Boolean(false));
+        assert_eq!(fold_binary("&&", &yes, &no), Some(no.clone()));
+        assert_eq!(fold_binary("||", &yes, &no), Some(yes.clone()));
+        assert_eq!(fold_binary("==", &yes, &yes), Some(yes.clone()));
+        assert_eq!(fold_binary("!=", &yes, &yes), Some(no.clone()));
+        assert_eq!(fold_binary("+", &yes, &no), None);
+    }
+
+    #[test]
+    fn numbers_and_characters_fold_without_overflowing() {
+        let (seven, two) = (Literal::Integer(7), Literal::Integer(2));
+        assert_eq!(fold_binary("-", &seven, &two), Some(Literal::Integer(5)));
+        assert_eq!(fold_binary("*", &seven, &two), Some(Literal::Integer(14)));
+        assert_eq!(fold_binary("/", &seven, &two), Some(Literal::Integer(3)));
+        assert_eq!(fold_binary("%", &seven, &two), Some(Literal::Integer(1)));
+        assert_eq!(fold_binary("/", &seven, &Literal::Integer(0)), None);
+        assert_eq!(
+            fold_binary("+", &Literal::Integer(i64::MAX), &Literal::Integer(1)),
+            None
+        );
+        assert_eq!(fold_binary(">", &seven, &two), Some(Literal::Boolean(true)));
+        assert_eq!(fold_binary("<=", &seven, &two), Some(Literal::Boolean(false)));
+        assert_eq!(fold_binary(">=", &seven, &seven), Some(Literal::Boolean(true)));
+        assert_eq!(
+            fold_binary("==", &Literal::Character('A'), &Literal::Integer(65)),
+            Some(Literal::Boolean(true))
+        );
+        assert_eq!(fold_binary("!=", &seven, &two), Some(Literal::Boolean(true)));
+        assert_eq!(fold_binary("<<", &seven, &two), None);
+        assert_eq!(fold_binary("-", &text("a"), &two), None);
+    }
+
+    #[test]
+    fn unary_operators_fold_negation_and_logical_not() {
+        assert_eq!(
+            fold_unary("!", &Literal::Boolean(true)),
+            Some(Literal::Boolean(false))
+        );
+        assert_eq!(fold_unary("-", &Literal::Integer(4)), Some(Literal::Integer(-4)));
+        assert_eq!(fold_unary("-", &Literal::Integer(i64::MIN)), None);
+        assert_eq!(fold_unary("~", &Literal::Integer(4)), None);
+    }
+
+    #[test]
+    fn string_methods_fold_on_constant_text() {
+        let fold = |method: &str, arguments: &[Literal]| fold_text_method(" Ab ", method, arguments);
+        assert_eq!(
+            fold("charAt", &[Literal::Integer(1)]),
+            Some(Literal::Character('A'))
+        );
+        assert_eq!(fold("charAt", &[Literal::Integer(-1)]), None);
+        assert_eq!(fold("length", &[]), Some(Literal::Integer(4)));
+        assert_eq!(fold("substring", &[Literal::Integer(1)]), Some(text("Ab ")));
+        assert_eq!(
+            fold("substring", &[Literal::Integer(1), Literal::Integer(3)]),
+            Some(text("Ab"))
+        );
+        assert_eq!(
+            fold("substring", &[Literal::Integer(3), Literal::Integer(1)]),
+            None
+        );
+        assert_eq!(fold("substring", &[Literal::Integer(1), text("x")]), None);
+        assert_eq!(fold("toUpperCase", &[]), Some(text(" AB ")));
+        assert_eq!(fold("toLowerCase", &[]), Some(text(" ab ")));
+        assert_eq!(fold("trim", &[]), Some(text("Ab")));
+        assert_eq!(fold("isEmpty", &[]), Some(Literal::Boolean(false)));
+        assert_eq!(fold("equals", &[text(" Ab ")]), Some(Literal::Boolean(true)));
+        assert_eq!(fold("equals", &[Literal::Integer(1)]), None);
+        assert_eq!(fold("contains", &[text("b")]), Some(Literal::Boolean(true)));
+        assert_eq!(fold("startsWith", &[text("A")]), Some(Literal::Boolean(false)));
+        assert_eq!(fold("endsWith", &[text(" ")]), Some(Literal::Boolean(true)));
+        assert_eq!(fold("concat", &[text("!")]), Some(text(" Ab !")));
+        assert_eq!(fold("repeat", &[Literal::Integer(2)]), None);
+    }
+
+    #[test]
+    fn labels_match_by_text_or_by_number() {
+        assert!(same_label(&text("a"), &text("a")));
+        assert!(!same_label(&text("a"), &Literal::Integer(97)));
+        assert!(same_label(&Literal::Character('a'), &Literal::Integer(97)));
+        assert!(!same_label(&Literal::Boolean(true), &Literal::Integer(1)));
+    }
+}

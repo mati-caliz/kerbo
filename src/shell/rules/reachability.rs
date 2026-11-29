@@ -6,8 +6,8 @@ use crate::shell::context::{Context, Findings};
 use crate::shell::flow::{Reachability, reachability};
 use crate::shell::syntax::{
     BODY_FIELD, CASE_ITEM, COMMAND, COMMAND_SUBSTITUTION, COMMENT, COMPOUND, DO_GROUP, ELIF_CLAUSE,
-    ELSE_CLAUSE, EXPANSIONS, FUNCTION, IF, LIST, NAME_FIELD, NEGATED, PROGRAM, REDIRECTED, SUBSHELL, TEST,
-    ancestors, children, descendants, field_children, is_backgrounded, named_children, text,
+    ELSE_CLAUSE, EXPANSIONS, FUNCTION, IF, LIST, NAME_FIELD, NEGATED, PIPELINE, PROGRAM, REDIRECTED,
+    SUBSHELL, TEST, ancestors, children, descendants, field_children, is_backgrounded, named_children, text,
 };
 use crate::shell::words::{braced_content, literal};
 
@@ -36,7 +36,10 @@ pub fn check(context: &Context<'_, '_>, findings: &mut Findings) {
         check_dead_statement(*statement, &reached, source, findings);
     }
     if !functions.is_empty() {
-        for command in nodes.iter().filter(|node| node.kind() == COMMAND) {
+        for command in nodes
+            .iter()
+            .filter(|node| node.kind() == COMMAND && !has_later_subshell(**node, &nodes, &reached))
+        {
             check_use_before_definition(*command, &functions, source, findings);
         }
     }
@@ -94,7 +97,7 @@ fn check_use_before_definition(
     else {
         return;
     };
-    if ancestors(command).any(|ancestor| [FUNCTION, SUBSHELL].contains(&ancestor.kind())) {
+    if ancestors(command).any(|ancestor| [FUNCTION, SUBSHELL, PIPELINE].contains(&ancestor.kind())) {
         return;
     }
     let definitions: Vec<&Node<'_>> = functions
@@ -117,6 +120,19 @@ fn check_use_before_definition(
     if defined_later && !redefines {
         findings.report(ShellRule::Sc2218, command, &name);
     }
+}
+
+// ShellCheck no avisa si después del uso corre un subshell o una sustitución de comandos alcanzable y fuera
+// de una función: con ese camino de salida más, la definición deja de post-dominar el uso (medido contra
+// 0.11.0).
+fn has_later_subshell(command: Node<'_>, nodes: &[Node<'_>], reached: &Reachability<'_>) -> bool {
+    nodes.iter().any(|node| {
+        [SUBSHELL, COMMAND_SUBSTITUTION].contains(&node.kind())
+            && node.start_byte() >= command.end_byte()
+            && !std::iter::once(*node)
+                .chain(ancestors(*node))
+                .any(|ancestor| ancestor.kind() == FUNCTION || reached.is_dead(ancestor))
+    })
 }
 
 fn is_top_level(node: Node<'_>) -> bool {

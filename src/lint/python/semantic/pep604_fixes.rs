@@ -21,6 +21,7 @@ const VALUE_FIELD: &str = "value";
 const LEFT_FIELD: &str = "left";
 const RIGHT_FIELD: &str = "right";
 const SEPARATOR: &str = " | ";
+const EMPTY_TUPLE: &str = "()";
 const DISALLOWED: [&str; 7] = [
     "named_expression",
     "await",
@@ -83,7 +84,10 @@ fn optional_replacement(
 }
 
 fn union_replacement(slices: &[Node<'_>], source: &[u8]) -> Option<String> {
-    let elements: Vec<Node<'_>> = slices.iter().flat_map(|slice| flattened(*slice)).collect();
+    let elements: Vec<Node<'_>> = match slices {
+        [only] => flattened(*only),
+        _ => slices.to_vec(),
+    };
     let single = match slices {
         [only] => Some(unwrap(*only)).filter(|only| only.kind() != TUPLE),
         _ => None,
@@ -116,10 +120,28 @@ fn union(elements: &[Node<'_>], source: &[u8]) -> String {
             } else {
                 BIT_OR.saturating_add(1)
             };
-            unparse(*element, level, source)
+            member(*element, level, source)
         })
         .collect::<Vec<_>>()
         .join(SEPARATOR)
+}
+
+// Una tupla adentro de la unión es su propia unión: `Union[int, (str, bytes)]` da `int | (str | bytes)`.
+fn member(element: Node<'_>, level: u8, source: &[u8]) -> String {
+    let node = unwrap(element);
+    if node.kind() != TUPLE {
+        return unparse(element, level, source);
+    }
+    let inner: Vec<Node<'_>> = named(node)
+        .into_iter()
+        .filter(|child| child.kind() != COMMENT)
+        .collect();
+    match inner.as_slice() {
+        [] => EMPTY_TUPLE.to_owned(),
+        [only] => member(*only, level, source),
+        _ if level > BIT_OR => format!("({})", union(&inner, source)),
+        _ => union(&inner, source),
+    }
 }
 
 fn collect_non_none<'tree>(node: Node<'tree>, source: &[u8], elements: &mut Vec<Node<'tree>>) {
@@ -198,4 +220,82 @@ fn is_allowed(node: Node<'_>) -> bool {
             .all(is_allowed);
     }
     !DISALLOWED.contains(&node.kind())
+}
+
+#[cfg(test)]
+mod tests {
+    use tree_sitter::{Node, Parser, Tree};
+
+    use super::pep604_replacement;
+    use crate::lint::python::ast::{SUBSCRIPT_FIELD, text};
+    use crate::rules::PythonRule;
+    use crate::syntax::descendants;
+
+    const ASSIGNMENT_PREFIX: &str = "value = ";
+
+    fn parsed(source: &str) -> Tree {
+        let mut parser = Parser::new();
+        parser
+            .set_language(&tree_sitter_python::LANGUAGE.into())
+            .expect("la gramática de Python carga");
+        parser.parse(source, None).expect("el archivo se parsea")
+    }
+
+    fn typing_name(node: Node<'_>, source: &[u8]) -> String {
+        format!("typing.{}", text(node, source))
+    }
+
+    // El arreglo del primer `Optional[...]` o `Union[...]` de `value = <anotación>`.
+    fn replacement(rule: PythonRule, annotation: &str) -> Option<String> {
+        let source = format!("{ASSIGNMENT_PREFIX}{annotation}\n");
+        let tree = parsed(&source);
+        let found = descendants(tree.root_node())
+            .into_iter()
+            .find(|node| node.kind() == "subscript");
+        assert!(found.is_some(), "la anotación {annotation} es un subíndice");
+        let subscript = found?;
+        let mut cursor = subscript.walk();
+        let slices: Vec<Node<'_>> = subscript
+            .children_by_field_name(SUBSCRIPT_FIELD, &mut cursor)
+            .collect();
+        pep604_replacement(
+            rule,
+            &slices,
+            &|node| Some(typing_name(node, source.as_bytes())),
+            source.as_bytes(),
+        )
+    }
+
+    #[test]
+    fn optional_flattens_nested_optionals_and_the_nones_of_an_inner_union() {
+        let optional = |annotation| replacement(PythonRule::UP045, annotation);
+        assert_eq!(optional("Optional[Optional[int]]").as_deref(), Some("int | None"));
+        assert_eq!(optional("Optional[int | None]").as_deref(), Some("int | None"));
+        assert_eq!(
+            optional("Optional[int | str | None]").as_deref(),
+            Some("int | str | None")
+        );
+        assert_eq!(optional("Optional[None | None]"), None);
+        assert_eq!(optional("Optional[None]"), None);
+        assert_eq!(optional("Optional[(int, str)]"), None);
+        assert_eq!(optional("Optional[int, str]"), None);
+        assert_eq!(optional("Optional[lambda: 1]"), None);
+    }
+
+    #[test]
+    fn a_single_union_member_keeps_its_text_and_a_multiline_one_its_parentheses() {
+        let union = |annotation| replacement(PythonRule::UP007, annotation);
+        assert_eq!(union("Union[int]").as_deref(), Some("int"));
+        assert_eq!(
+            union("Union[\n    int\n    | str\n]").as_deref(),
+            Some("(int\n    | str)")
+        );
+        assert_eq!(union("Union[int, str]").as_deref(), Some("int | str"));
+        assert_eq!(
+            union("Union[int, (str, bytes)]").as_deref(),
+            Some("int | (str | bytes)")
+        );
+        assert_eq!(union("Union[int, lambda: 1]"), None);
+        assert_eq!(union("Union[a:b]"), None);
+    }
 }

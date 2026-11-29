@@ -130,3 +130,100 @@ pub struct TypeSpec {
     pub assign: Pos,
     pub typ: Expr,
 }
+
+#[cfg(test)]
+mod tests {
+    use tree_sitter::Parser;
+
+    use super::{Decl, File, Spec};
+    use crate::formatter::go::convert;
+    use crate::formatter::go::position::{LineTable, Pos};
+
+    const SOURCE: &str = "package p
+
+import (
+\t\"fmt\"
+\talias \"os\"
+)
+
+const (
+\tx = iota
+\ty
+)
+
+var (
+\ta, b = 1, 2
+\tc    int
+)
+
+type T struct{}
+
+var single int
+
+func declared()
+
+func defined() {}
+";
+
+    fn converted() -> File {
+        let mut parser = Parser::new();
+        parser
+            .set_language(&tree_sitter_go::LANGUAGE.into())
+            .expect("la gramática de Go carga");
+        let tree = parser.parse(SOURCE, None).expect("el archivo se parsea");
+        let lines = LineTable::new(SOURCE.as_bytes());
+        convert::file(tree.root_node(), SOURCE, &lines).expect("el archivo se convierte")
+    }
+
+    // La posición justo después de la aparición de `written` número `occurrence` en el archivo.
+    fn after(written: &str, occurrence: usize) -> Pos {
+        let start = SOURCE
+            .match_indices(written)
+            .nth(occurrence)
+            .map(|(offset, _)| offset)
+            .expect("el texto está en el archivo");
+        Pos::at(start.saturating_add(written.len()))
+    }
+
+    fn spec_ends(decl: &Decl) -> Vec<Pos> {
+        let Decl::Gen(decl) = decl else {
+            panic!("es una declaración general");
+        };
+        decl.specs.iter().map(Spec::end).collect()
+    }
+
+    #[test]
+    fn declarations_end_where_go_ast_says() {
+        let file = converted();
+        let ends: Vec<Pos> = file.decls.iter().map(Decl::end).collect();
+        assert_eq!(
+            ends,
+            [
+                after(")", 0),
+                after(")", 1),
+                after(")", 2),
+                after("struct{}", 0),
+                after("single int", 0),
+                after("declared()", 0),
+                after("{}", 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn specs_end_at_their_last_name_type_or_value() {
+        let file = converted();
+        let [imports, constants, variables, types, ..] = file.decls.as_slice() else {
+            panic!("faltan declaraciones");
+        };
+        assert_eq!(spec_ends(imports), [after("\"fmt\"", 0), after("\"os\"", 0)]);
+        assert_eq!(spec_ends(constants), [after("iota", 0), after("\ty", 0)]);
+        assert_eq!(spec_ends(variables), [after("1, 2", 0), after("int", 0)]);
+        assert_eq!(spec_ends(types), [after("struct{}", 0)]);
+        let Decl::Gen(imports) = imports else {
+            panic!("es una declaración general");
+        };
+        let positions: Vec<Pos> = imports.specs.iter().map(Spec::pos).collect();
+        assert_eq!(positions, [after("\t\"", 0).back(1), after("alias", 0).back(5)]);
+    }
+}

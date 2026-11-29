@@ -21,3 +21,24 @@ pub fn is_shell(program: &str) -> bool {
 pub fn is_shell_command_flag(written: &str) -> bool {
     SHELL_COMMAND_FLAGS.contains(&written)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{is_shell, is_shell_command_flag};
+
+    #[test]
+    fn recognizes_shells_by_name_or_full_path() {
+        assert!(is_shell("bash"));
+        assert!(is_shell("/usr/bin/zsh"));
+        assert!(is_shell(r"C:\Windows\System32\cmd.exe"));
+        assert!(!is_shell("/usr/bin/git"));
+    }
+
+    #[test]
+    fn recognizes_the_flags_that_take_a_whole_command() {
+        assert!(is_shell_command_flag("-c"));
+        assert!(is_shell_command_flag("/c"));
+        assert!(is_shell_command_flag("-Command"));
+        assert!(!is_shell_command_flag("-x"));
+    }
+}

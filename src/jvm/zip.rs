@@ -259,3 +259,6 @@ fn read_u64(bytes: &[u8], offset: usize) -> Option<u64> {
     let slice = bytes.get(offset..offset.checked_add(size_of::<u64>())?)?;
     Some(u64::from_le_bytes(slice.try_into().ok()?))
 }
+
+#[cfg(test)]
+mod tests;

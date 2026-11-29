@@ -310,3 +310,47 @@ fn combines_column_changes_of_bulk_change_tables() {
         assert!(sql.contains(expected), "falta {expected} en:\n{sql}");
     }
 }
+
+#[test]
+fn renders_every_column_type_with_its_options() {
+    let sql = migration(concat!(
+        "    create_table :items do |t|\n",
+        "      t.decimal :price, precision: 10, scale: 2\n",
+        "      t.decimal :rate, precision: 5\n",
+        "      t.decimal :plain\n",
+        "      t.enum :status, enum_type: :item_status, default: \"new\"\n",
+        "      t.enum :loose\n",
+        "      t.integer :big, limit: 8\n",
+        "      t.integer :code, primary_key: true\n",
+        "      t.bigint :serial_id, primary_key: true\n",
+        "      t.string :tags, array: true, default: []\n",
+        "      t.jsonb :settings, default: {}\n",
+        "      t.json :history, default: []\n",
+        "      t.text :notes, default: nil\n",
+        "      t.datetime :seen_at, precision: 3\n",
+        "      t.vector :embedding, limit: 3\n",
+        "      t.virtual :full_name, type: :string, as: \"first || last\", stored: true\n",
+        "      t.virtual :initials, type: :string, as: \"left(first, 1)\"\n",
+        "    end",
+    ));
+    for expected in [
+        "\"price\" decimal(10,2)",
+        "\"rate\" decimal(5)",
+        "\"plain\" decimal,",
+        "\"status\" \"item_status\" DEFAULT 'new'",
+        "\"loose\" enum",
+        "\"big\" bigint",
+        "\"code\" serial NOT NULL PRIMARY KEY",
+        "\"serial_id\" bigserial NOT NULL PRIMARY KEY",
+        "\"tags\" character varying[] DEFAULT '{}'",
+        "\"settings\" jsonb DEFAULT '{}'",
+        "\"history\" json DEFAULT '[]'",
+        "\"notes\" text,",
+        "\"seen_at\" timestamp(3)",
+        "\"embedding\" vector(3)",
+        "\"full_name\" character varying GENERATED ALWAYS AS (first || last) STORED",
+        "\"initials\" character varying GENERATED ALWAYS AS (left(first, 1))",
+    ] {
+        assert!(sql.contains(expected), "falta {expected} en {sql}");
+    }
+}

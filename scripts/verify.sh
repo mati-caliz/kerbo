@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gate de calidad de kerbo: el estándar de infra/quality en el crate (Rust) y los scripts. Va
-# envuelto en build-lock.sh. Los .sh de src/ y de testdata/ son fixtures del analizador: tienen los errores a
-# propósito y no entran.
+# envuelto en build-lock.sh. Los .sh de las carpetas `shell-fixtures` de .quality son fixtures del
+# analizador: tienen los errores a propósito y no entran.
 #
 #   scripts/verify.sh            todo
 #   scripts/verify.sh rust|shell
@@ -27,7 +27,13 @@ check_rust() {
 
 check_shell() {
   local tracked_scripts
-  tracked_scripts="$(git ls-files '*.sh' ':!:src/**' ':!:**/testdata/**')"
+  local -a excluded=()
+  local fixtures folder
+  fixtures="$(sed -n 's/^shell-fixtures[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p' .quality)"
+  while read -r folder; do
+    [[ -n "${folder}" ]] && excluded+=(":!:${folder%/}/**")
+  done <<<"${fixtures}"
+  tracked_scripts="$(git ls-files '*.sh' "${excluded[@]}")"
   local -a shell_scripts
   mapfile -t shell_scripts <<<"${tracked_scripts}"
   docker run --rm -m "${SHELLCHECK_MEMORY_LIMIT}" --cgroup-parent="${VERIFY_CGROUP}" \

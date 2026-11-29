@@ -129,3 +129,78 @@ fn numeric_escape(
     written.extend(letters.take(digits));
     char::from_u32(u32::from_str_radix(&written, radix).ok()?)
 }
+
+#[cfg(test)]
+mod tests {
+    use tree_sitter::{Parser, Tree};
+
+    use super::{constant_specs, constant_text};
+
+    fn parsed(source: &str) -> Tree {
+        let mut parser = Parser::new();
+        parser
+            .set_language(&tree_sitter_go::LANGUAGE.into())
+            .expect("la gramática de Go carga");
+        parser.parse(source, None).expect("el archivo se parsea")
+    }
+
+    fn text_of(declarations: &str, name: &str) -> Option<String> {
+        let source = format!("package p\n\n{declarations}\n");
+        let tree = parsed(&source);
+        let constants = constant_specs(tree.root_node(), source.as_bytes());
+        let declared = constants.get(name).copied();
+        assert!(declared.is_some(), "la constante {name} está declarada");
+        constant_text(declared.flatten()?, source.as_bytes(), &constants, 0)
+    }
+
+    #[test]
+    fn decodes_the_escapes_of_an_interpreted_literal() {
+        assert_eq!(
+            text_of(r#"const message = "\a\b\f\n\r\t\v\\\'\"""#, "message").as_deref(),
+            Some("\u{7}\u{8}\u{c}\n\r\t\u{b}\\'\"")
+        );
+        assert_eq!(
+            text_of(r#"const message = "\x41é\U0001F600\101""#, "message").as_deref(),
+            Some("Aé😀A")
+        );
+    }
+
+    #[test]
+    fn an_unknown_or_broken_escape_has_no_constant_text() {
+        assert_eq!(text_of(r#"const message = "\q""#, "message"), None);
+        assert_eq!(text_of(r#"const message = "\xZZ""#, "message"), None);
+        assert_eq!(text_of(r#"const message = "\uD800""#, "message"), None);
+    }
+
+    #[test]
+    fn a_raw_literal_drops_its_carriage_returns() {
+        assert_eq!(
+            text_of("const message = `a\r\nb`", "message").as_deref(),
+            Some("a\nb")
+        );
+    }
+
+    #[test]
+    fn follows_sums_parentheses_and_other_constants() {
+        let declarations = r#"const (
+	prefix = "load: "
+	message = (prefix + ("not " + "found"))
+	product = prefix * 2
+)"#;
+        assert_eq!(
+            text_of(declarations, "message").as_deref(),
+            Some("load: not found")
+        );
+        assert_eq!(text_of(declarations, "product"), None);
+    }
+
+    #[test]
+    fn a_name_declared_twice_or_a_cycle_has_no_constant_text() {
+        let twice = "const name = \"a\"\nconst name = \"b\"\nconst message = name";
+        assert_eq!(text_of(twice, "message"), None);
+        let cycle = "const (\n\tfirst = second\n\tsecond = first\n)";
+        assert_eq!(text_of(cycle, "first"), None);
+        assert_eq!(text_of("const missing = undeclared", "missing"), None);
+        assert_eq!(text_of("const number = 3", "number"), None);
+    }
+}

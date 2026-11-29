@@ -24,7 +24,7 @@ fn origin(offset: usize) -> Origin {
     }
 }
 
-fn trees(text: &str) -> Vec<TokenTree> {
+pub(super) fn trees(text: &str) -> Vec<TokenTree> {
     lex(text, &origin).expect("se tokeniza")
 }
 

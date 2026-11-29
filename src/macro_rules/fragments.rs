@@ -283,3 +283,6 @@ fn is_function_qualifier(tree: &TokenTree) -> bool {
         .iter()
         .any(|qualifier| tree.is_word(qualifier))
 }
+
+#[cfg(test)]
+mod tests;

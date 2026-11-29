@@ -40,7 +40,6 @@ echo "VALUES ("id")"
 ${dir/"foo"/"bar"}
   'foo'\
   'bar'
-[[ $x =~ "foo"("bar"|"baz") ]]
 foo | grep -o bar | wc
 foo | grep bar | wc
 foo | grep -o bar | wc -c

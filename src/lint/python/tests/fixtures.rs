@@ -1,5 +1,5 @@
 // Cada archivo de ejemplo con la salida de ruff 0.17 al lado.
-pub const FIXTURES: [(&str, &str, &str); 75] = [
+pub const FIXTURES: [(&str, &str, &str); 78] = [
     (
         "scopes.py",
         include_str!("../fixtures/scopes.py"),
@@ -374,5 +374,20 @@ pub const FIXTURES: [(&str, &str, &str); 75] = [
         "bom_coding.py",
         include_str!("../fixtures/bom_coding.py"),
         include_str!("../fixtures/bom_coding.ruff"),
+    ),
+    (
+        "pep604_edges.py",
+        include_str!("../fixtures/pep604_edges.py"),
+        include_str!("../fixtures/pep604_edges.ruff"),
+    ),
+    (
+        "defaults_edges.py",
+        include_str!("../fixtures/defaults_edges.py"),
+        include_str!("../fixtures/defaults_edges.ruff"),
+    ),
+    (
+        "spread_edges.py",
+        include_str!("../fixtures/spread_edges.py"),
+        include_str!("../fixtures/spread_edges.ruff"),
     ),
 ];

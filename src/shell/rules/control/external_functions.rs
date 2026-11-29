@@ -25,6 +25,7 @@ pub fn check(context: &Context<'_, '_>, findings: &mut Findings) {
     if definitions.is_empty() {
         return;
     }
+    // ShellCheck avisa SC2032 una vez por mensaje: «no se puede invocar con <comando> en la línea N».
     let mut definitions_reported = BTreeSet::new();
     for command in nodes.iter().filter_map(|node| Command::of(*node)) {
         let Some(name) = command.name(source) else {
@@ -47,7 +48,12 @@ pub fn check(context: &Context<'_, '_>, findings: &mut Findings) {
                 continue;
             };
             findings.report(ShellRule::Sc2033, candidate, text(candidate, source));
-            if definitions_reported.insert(definition.byte) {
+            let message = (
+                definition.byte,
+                basename.to_owned(),
+                candidate.start_position().row,
+            );
+            if definitions_reported.insert(message) {
                 findings.report_at(ShellRule::Sc2032, *definition, basename);
             }
         }

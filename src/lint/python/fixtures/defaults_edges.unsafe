@@ -1,0 +1,28 @@
+def solo_puntos(valores=None):
+    ...
+
+
+def solo_pass(valores=None):
+    pass
+
+
+def solo_docstring(valores=None):
+    """Nada más que la documentación."""
+
+
+def en_la_misma_linea(valores=[]): return valores
+
+
+def con_preambulo(valores=None):
+    """Documentación."""
+    import os
+    from sys import path
+    if valores is None:
+        valores = []
+    return os, path, valores
+
+
+def preambulo_al_final(valores=None):
+    """Documentación."""
+    if valores is None:
+        valores = set()

@@ -190,3 +190,52 @@ fn required_module(value: Node<'_>, source: &[u8]) -> Option<String> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use tree_sitter::Parser;
+
+    use super::Imports;
+
+    fn imports(source: &str) -> Imports {
+        let mut parser = Parser::new();
+        parser
+            .set_language(&tree_sitter_javascript::LANGUAGE.into())
+            .expect("la gramática de JavaScript carga");
+        let tree = parser.parse(source, None).expect("el archivo se parsea");
+        Imports::of(tree.root_node(), source.as_bytes())
+    }
+
+    #[test]
+    fn es_imports_name_the_module_or_its_member() {
+        let found = imports(
+            "import fs from 'node:fs';\nimport * as path from 'path';\nimport { exec, spawn as run } from 'child_process';\nimport tools, { escape } from './utils.js';\nimport 'side-effect';\nimport { x } from `template`;\n",
+        );
+        assert_eq!(found.qualify("fs.readFile").as_deref(), Some("fs.readFile"));
+        assert_eq!(found.qualify("path").as_deref(), Some("path"));
+        assert_eq!(found.qualify("exec").as_deref(), Some("child_process.exec"));
+        assert_eq!(found.qualify("run").as_deref(), Some("child_process.spawn"));
+        assert_eq!(found.qualify("tools.clean").as_deref(), Some("./utils.js#clean"));
+        assert_eq!(
+            found.qualify("escape.html").as_deref(),
+            Some("./utils.js#escape.html")
+        );
+        assert_eq!(found.qualify("spawn"), None);
+        assert_eq!(found.qualify("x"), None);
+    }
+
+    #[test]
+    fn requires_name_the_module_its_destructured_members_or_a_property() {
+        let found = imports(
+            "const fs = require('fs');\nconst { exec, spawn: run, ...rest } = require('child_process');\nconst readFile = require('fs/promises').readFile;\nconst { join } = require('./paths').helpers;\nconst other = load('x');\nconst plain = 1;\nlet pending;\nconst [first] = require('array');\nconst dynamic = require(name);\n",
+        );
+        assert_eq!(found.qualify("fs").as_deref(), Some("fs"));
+        assert_eq!(found.qualify("exec").as_deref(), Some("child_process.exec"));
+        assert_eq!(found.qualify("run").as_deref(), Some("child_process.spawn"));
+        assert_eq!(found.qualify("readFile").as_deref(), Some("fs/promises.readFile"));
+        assert_eq!(found.qualify("join").as_deref(), Some("./paths#helpers.join"));
+        for unknown in ["rest", "other", "plain", "pending", "first", "dynamic"] {
+            assert_eq!(found.qualify(unknown), None, "{unknown}");
+        }
+    }
+}

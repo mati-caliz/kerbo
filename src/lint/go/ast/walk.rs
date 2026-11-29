@@ -206,3 +206,6 @@ fn walk_optional_stmt<'ast>(visitor: &mut impl Visitor<'ast>, stmt: Option<&'ast
         walk_stmt(visitor, stmt);
     }
 }
+
+#[cfg(test)]
+mod tests;

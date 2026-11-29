@@ -2,3 +2,5 @@ rust .
 shell .
 vendored grammars  gramáticas de tree-sitter: los bindings los genera su CLI y las gramáticas derivan de upstream
 mutation .
+shell-fixtures src  scripts de prueba del analizador de shell: tienen los errores a propósito
+shell-fixtures scripts/parity/shell/testdata  el corpus de paridad contra ShellCheck, copiado tal cual

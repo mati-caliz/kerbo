@@ -36,6 +36,7 @@ const FIXTURES: &[(&str, &str)] = &[
     fixture!("command_details_sh"),
     fixture!("reachability"),
     fixture!("shell_notes"),
+    fixture!("analytics"),
 ];
 
 #[test]
@@ -59,5 +60,49 @@ fn checks_commands_words_and_sources_like_shellcheck() {
             )
         });
         assert_eq!(actual, expected);
+    }
+}
+
+const SINGLE_QUOTES_RULE: &str = "sc2016";
+
+#[test]
+fn warns_about_expansions_in_single_quotes_like_shellcheck() {
+    let expected: Vec<String> = include_str!("fixtures/single_quotes.shellcheck")
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let actual: Vec<String> = found(include_str!("fixtures/single_quotes.sh"))
+        .into_iter()
+        .filter(|(code, _, _)| code == SINGLE_QUOTES_RULE)
+        .map(|(code, line, column)| format!("{line}:{column} {code}"))
+        .collect();
+    assert_eq!(actual, expected);
+}
+
+const USE_BEFORE_DEFINITION_RULE: &str = "sc2218";
+
+// Lo que da ShellCheck 0.11.0 en cada script: si avisa SC2218 en la llamada de la línea 2 o 3.
+const USE_BEFORE_DEFINITION_CASES: &[(&str, bool)] = &[
+    ("#!/bin/bash\nfoo\nfoo() { echo \"$1\"; }\n", true),
+    ("#!/bin/bash\nfoo | grep x\nfoo() { echo \"$1\"; }\n", false),
+    ("#!/bin/bash\nfoo\nfoo() { echo \"$1\"; }\ndate | cat\n", true),
+    ("#!/bin/bash\n(date)\nfoo\nfoo() { echo \"$1\"; }\n", true),
+    ("#!/bin/bash\nfoo\n(date)\nfoo() { echo \"$1\"; }\n", false),
+    ("#!/bin/bash\nfoo\nfoo() { echo \"$1\"; }\n(date)\n", false),
+    ("#!/bin/bash\nfoo\nfoo() { echo \"$1\"; }\nx=$(date)\n", false),
+    (
+        "#!/bin/bash\nfoo\nfoo() { echo \"$1\"; }\nbar() { (date); }\n",
+        true,
+    ),
+    ("#!/bin/bash\nfoo\nfoo() { (date); }\n", true),
+];
+
+#[test]
+fn warns_about_functions_used_before_their_definition_like_shellcheck() {
+    for (script, warns) in USE_BEFORE_DEFINITION_CASES {
+        let warned = found(script)
+            .iter()
+            .any(|(code, _, _)| code == USE_BEFORE_DEFINITION_RULE);
+        assert_eq!(warned, *warns, "{script}");
     }
 }

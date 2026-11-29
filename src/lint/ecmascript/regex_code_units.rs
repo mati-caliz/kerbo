@@ -120,3 +120,82 @@ fn legacy_octal(rest: &str) -> (Vec<u16>, usize) {
         consumed,
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{CodeUnit, from_pattern, from_string_body};
+
+    fn values(units: &[CodeUnit]) -> Vec<u16> {
+        units.iter().map(|unit| unit.value).collect()
+    }
+
+    #[test]
+    fn a_pattern_keeps_its_characters_and_splits_astral_ones_into_surrogates() {
+        let units = from_pattern("a😀", 10);
+        assert_eq!(values(&units), vec![0x61, 0xd83d, 0xde00]);
+        assert_eq!(
+            units.iter().map(|unit| unit.offset).collect::<Vec<_>>(),
+            vec![10, 11, 11]
+        );
+    }
+
+    #[test]
+    fn single_character_escapes_decode_like_javascript() {
+        assert_eq!(
+            values(&from_string_body(r"\n\r\t\b\f\v\q", 0)),
+            vec![0x0a, 0x0d, 0x09, 0x08, 0x0c, 0x0b, u16::from(b'q')]
+        );
+    }
+
+    #[test]
+    fn line_continuations_produce_nothing() {
+        assert_eq!(
+            values(&from_string_body("a\\\r\nb\\\nc\\\u{2028}d", 0)),
+            vec![0x61, 0x62, 0x63, 0x64]
+        );
+        assert_eq!(
+            values(&from_string_body("a\\\rb\\\u{2029}c", 0)),
+            vec![0x61, 0x62, 0x63]
+        );
+    }
+
+    #[test]
+    fn hexadecimal_and_unicode_escapes_decode_their_code_units() {
+        assert_eq!(
+            values(&from_string_body(r"\x41B\u{43}", 0)),
+            vec![0x41, 0x42, 0x43]
+        );
+        assert_eq!(values(&from_string_body(r"\u{1F600}", 0)), vec![0xd83d, 0xde00]);
+        assert_eq!(values(&from_string_body(r"\u{D800}", 0)), vec![0xd800]);
+        assert_eq!(values(&from_string_body(r"\u{110000}", 0)), Vec::<u16>::new());
+    }
+
+    #[test]
+    fn a_malformed_escape_is_the_escaped_character_itself() {
+        assert_eq!(
+            values(&from_string_body(r"\xZZ", 0)),
+            vec![u16::from(b'x'), 0x5a, 0x5a]
+        );
+        assert_eq!(
+            values(&from_string_body(r"\u{12", 0)),
+            vec![u16::from(b'u'), 0x7b, 0x31, 0x32]
+        );
+        assert_eq!(values(&from_string_body("\\", 0)), Vec::<u16>::new());
+    }
+
+    #[test]
+    fn legacy_octal_escapes_stop_before_going_over_255() {
+        assert_eq!(values(&from_string_body(r"\101", 0)), vec![0x41]);
+        assert_eq!(values(&from_string_body(r"\0", 0)), vec![0]);
+        assert_eq!(values(&from_string_body(r"\400", 0)), vec![0o40, u16::from(b'0')]);
+    }
+
+    #[test]
+    fn every_unit_of_an_escape_points_at_its_backslash() {
+        let units = from_string_body(r"a\x41", 5);
+        assert_eq!(
+            units.iter().map(|unit| unit.offset).collect::<Vec<_>>(),
+            vec![5, 6]
+        );
+    }
+}

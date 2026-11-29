@@ -130,3 +130,89 @@ fn hide_window(command: &mut Command) {
 
 #[cfg(not(windows))]
 const fn hide_window(_command: &mut Command) {}
+
+#[cfg(test)]
+#[cfg(unix)]
+mod tests {
+    use std::fs;
+    use std::hash::{DefaultHasher, Hasher};
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
+
+    use super::{BINARY, facts, hash_sources};
+    use crate::config::GoTarget;
+    use crate::lint::go::platform::GoPlatform;
+    use crate::test_support::TempTree;
+
+    const EXECUTABLE: u32 = 0o755;
+
+    // Un helper ya compilado en la caché: imprime los argumentos y la plataforma, y sale con el código pedido.
+    fn cached_helper(cache: &Path, body: &str) {
+        let mut hasher = DefaultHasher::new();
+        hash_sources(&mut hasher);
+        let home = cache.join(format!("{:016x}", hasher.finish()));
+        fs::create_dir_all(&home).expect("se crea la carpeta del helper");
+        let binary = home.join(BINARY);
+        fs::write(&binary, format!("#!/bin/sh\n{body}\n")).expect("se escribe el helper");
+        fs::set_permissions(&binary, fs::Permissions::from_mode(EXECUTABLE))
+            .expect("el helper es ejecutable");
+    }
+
+    fn platform(build_tags: &[&str]) -> GoPlatform {
+        GoPlatform::of(&GoTarget {
+            goos: Some("linux".to_owned()),
+            goarch: Some("arm64".to_owned()),
+            build_tags: build_tags.iter().map(|tag| (*tag).to_owned()).collect(),
+            ..GoTarget::default()
+        })
+    }
+
+    #[test]
+    fn runs_the_cached_helper_with_the_platform_and_the_tags() {
+        let cache = TempTree::new("go-helper-ok");
+        let module = TempTree::new("go-helper-module");
+        cached_helper(cache.path(), r#"echo "$1 $2 $GOOS $GOARCH $CGO_ENABLED""#);
+        let output =
+            facts(cache.path(), module.path(), &platform(&["integration", "e2e"])).expect("el helper corre");
+        assert!(output.complete);
+        assert_eq!(output.lines, "-tags integration,e2e linux arm64 0\n");
+    }
+
+    #[test]
+    fn without_tags_it_only_passes_the_module() {
+        let cache = TempTree::new("go-helper-plain");
+        let module = TempTree::new("go-helper-plain-module");
+        cached_helper(cache.path(), r#"echo "$#""#);
+        let output = facts(cache.path(), module.path(), &platform(&[])).expect("el helper corre");
+        assert_eq!(output.lines, "1\n");
+    }
+
+    #[test]
+    fn a_package_without_its_dependencies_gives_incomplete_facts() {
+        let cache = TempTree::new("go-helper-incomplete");
+        let module = TempTree::new("go-helper-incomplete-module");
+        cached_helper(cache.path(), "echo '{}'\nexit 3");
+        let output = facts(cache.path(), module.path(), &platform(&[])).expect("el helper corre");
+        assert!(!output.complete);
+        assert_eq!(output.lines, "{}\n");
+    }
+
+    #[test]
+    fn a_failing_helper_reports_its_error() {
+        let cache = TempTree::new("go-helper-fails");
+        let module = TempTree::new("go-helper-fails-module");
+        cached_helper(cache.path(), "echo '  no compila  ' >&2\nexit 1");
+        assert_eq!(
+            facts(cache.path(), module.path(), &platform(&[])).expect_err("el helper falla"),
+            "no compila"
+        );
+    }
+
+    #[test]
+    fn output_that_is_not_text_is_an_error() {
+        let cache = TempTree::new("go-helper-binary");
+        let module = TempTree::new("go-helper-binary-module");
+        cached_helper(cache.path(), r"printf '\377'");
+        assert!(facts(cache.path(), module.path(), &platform(&[])).is_err());
+    }
+}

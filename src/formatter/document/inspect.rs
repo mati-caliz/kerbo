@@ -139,3 +139,160 @@ pub fn remove_soft_line_breaks(elements: &[Element]) -> Vec<Element> {
     }
     remover.cleaned
 }
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use super::{remove_soft_line_breaks, will_break};
+    use crate::formatter::document::element::{
+        BestFittingMode, Condition, Element, GroupId, GroupMode, LineMode, Start, TagKind,
+    };
+
+    fn group(mode: GroupMode) -> Element {
+        Element::Start(Start::Group {
+            id: None,
+            mode: Cell::new(mode),
+        })
+    }
+
+    fn text(written: &str) -> Element {
+        Element::Text {
+            text: written.into(),
+            width: (!written.contains('\n')).then(|| u32::try_from(written.len()).unwrap_or(u32::MAX)),
+        }
+    }
+
+    fn best_fitting(variants: Vec<Vec<Element>>) -> Element {
+        Element::BestFitting {
+            variants: variants.into_iter().map(Vec::into_boxed_slice).collect(),
+            mode: BestFittingMode::FirstLine,
+        }
+    }
+
+    #[test]
+    fn hard_breaks_expanded_groups_and_multiline_text_force_a_break() {
+        assert!(will_break(&[Element::ExpandParent]));
+        assert!(will_break(&[
+            group(GroupMode::Expand),
+            Element::End(TagKind::Group)
+        ]));
+        assert!(will_break(&[group(GroupMode::Propagated)]));
+        assert!(will_break(&[Element::Line(LineMode::Hard)]));
+        assert!(will_break(&[Element::Line(LineMode::Empty)]));
+        assert!(will_break(&[text("a\nb")]));
+        assert!(will_break(&[Element::Interned(Rc::from(vec![Element::Line(
+            LineMode::Hard
+        )]))]));
+        assert!(will_break(&[best_fitting(vec![
+            vec![Element::ExpandParent],
+            vec![]
+        ])]));
+    }
+
+    #[test]
+    fn soft_content_does_not_force_a_break() {
+        assert!(!will_break(&[
+            group(GroupMode::Flat),
+            Element::Token("a"),
+            Element::Line(LineMode::Soft),
+            Element::Line(LineMode::SoftOrSpace),
+            Element::Space,
+            Element::LineSuffixBoundary,
+            text("b"),
+            Element::End(TagKind::Group),
+        ]));
+        assert!(!will_break(&[best_fitting(vec![
+            vec![Element::Token("a")],
+            vec![Element::ExpandParent]
+        ])]));
+        assert!(!will_break(&[best_fitting(Vec::new())]));
+    }
+
+    #[test]
+    fn what_goes_in_a_line_suffix_or_fits_expanded_does_not_count() {
+        assert!(!will_break(&[
+            Element::Start(Start::LineSuffix { reserved_width: 0 }),
+            Element::Line(LineMode::Hard),
+            Element::End(TagKind::LineSuffix),
+            Element::Start(Start::FitsExpanded {
+                condition: None,
+                propagate_expand: Cell::new(false),
+            }),
+            Element::ExpandParent,
+            Element::End(TagKind::FitsExpanded),
+        ]));
+        assert!(will_break(&[
+            Element::Start(Start::LineSuffix { reserved_width: 0 }),
+            Element::End(TagKind::LineSuffix),
+            Element::Line(LineMode::Hard),
+        ]));
+    }
+
+    #[test]
+    fn soft_breaks_disappear_or_become_spaces() {
+        assert_eq!(
+            remove_soft_line_breaks(&[
+                Element::Token("a"),
+                Element::Line(LineMode::Soft),
+                Element::Line(LineMode::SoftOrSpace),
+                Element::Token("b"),
+                Element::Line(LineMode::Hard),
+            ]),
+            vec![
+                Element::Token("a"),
+                Element::Space,
+                Element::Token("b"),
+                Element::Line(LineMode::Hard)
+            ]
+        );
+    }
+
+    #[test]
+    fn content_for_a_broken_group_is_dropped_even_when_nested() {
+        let id = GroupId::new(0);
+        assert_eq!(
+            remove_soft_line_breaks(&[
+                Element::Start(Start::ConditionalContent(Condition::if_group_breaks(id))),
+                Element::Token(","),
+                Element::Start(Start::ConditionalContent(Condition::if_group_fits_on_line(id))),
+                Element::Token("inner"),
+                Element::End(TagKind::ConditionalContent),
+                Element::Token("still dropped"),
+                Element::End(TagKind::ConditionalContent),
+                Element::Start(Start::ConditionalContent(Condition::if_group_fits_on_line(id))),
+                Element::Token("kept"),
+                Element::End(TagKind::ConditionalContent),
+            ]),
+            vec![Element::Token("kept")]
+        );
+    }
+
+    #[test]
+    fn the_flattest_variant_and_interned_content_are_cleaned_too() {
+        assert_eq!(
+            remove_soft_line_breaks(&[
+                best_fitting(vec![
+                    vec![
+                        Element::Start(Start::BestFittingEntry),
+                        Element::Token("flat"),
+                        Element::Line(LineMode::SoftOrSpace),
+                        Element::End(TagKind::BestFittingEntry),
+                    ],
+                    vec![Element::Token("expanded")],
+                ]),
+                Element::Interned(Rc::from(vec![Element::Line(LineMode::Soft), Element::Token("x")])),
+            ]),
+            vec![
+                Element::Token("flat"),
+                Element::Space,
+                Element::Interned(Rc::from(vec![Element::Token("x")])),
+            ]
+        );
+        assert_eq!(
+            remove_soft_line_breaks(&[best_fitting(Vec::new())]),
+            Vec::<Element>::new()
+        );
+    }
+}

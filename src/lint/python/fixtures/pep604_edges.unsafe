@@ -1,0 +1,25 @@
+from typing import Optional
+
+
+def anidados(
+    e: int | None,
+    f: Optional[int, str],
+    g: Optional[(int, str)],
+) -> None:
+    pass
+
+
+def uniones(
+    a: int,
+    b: int,
+    c: int | str,
+    d: int | (str | bytes),
+    e: (int
+        | str),
+    f: int | str | None,
+) -> None:
+    pass
+
+
+type Alias = int | None
+type Otra = int | str
