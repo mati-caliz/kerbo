@@ -18,10 +18,10 @@ SQUAWK_VERSION="$(python "$(dirname "$0")/../versions.py" version squawk)"
 readonly DJANGO_VERSION SQUAWK_VERSION
 repo="$1"
 here="$(cd "$(dirname "$0")" && pwd)"
-parity="$(cd "${KERBO_PARITY:-$here/../../../.parity}" && pwd)"
-out="$parity/django/$repo"
-network="kerbo-django-$repo"
-case "$repo" in
+parity="$(cd "${KERBO_PARITY:-${here}/../../../.parity}" && pwd)"
+out="${parity}/django/${repo}"
+network="kerbo-django-${repo}"
+case "${repo}" in
   zulip)
     dependency_groups="--only-group prod"
     database_driver=""
@@ -46,26 +46,22 @@ case "$repo" in
     ;;
 esac
 readonly PYTHON_IMAGE MEMORY_LIMIT
-database="kerbo-django-db-$repo"
-mkdir -p "$out"
-docker network create "$network" >/dev/null 2>&1 || true
-docker rm -f "$database" >/dev/null 2>&1 || true
-docker run -d --rm --name "$database" --network "$network" --cpus=1 -m 1g \
-  -e POSTGRES_PASSWORD=kerbo -e POSTGRES_DB=kerbo "$POSTGRES_IMAGE" >/dev/null
-trap 'docker rm -f "$database" >/dev/null 2>&1 || true' EXIT
-MSYS_NO_PATHCONV=1 docker run --rm --network "$network" --cpus="$CPUS" -m "$MEMORY_LIMIT" \
-  -v "$(cd "$parity/corpus/$repo" && pwd -W):/repo:ro" -v "$(cd "$out" && pwd -W):/out" \
-  -v "$(cd "$here" && pwd -W):/harness:ro" -v kerbo-django-pip:/root/.cache/pip \
-  -e REPO="$repo" -e DATABASE_HOST="$database" \
-  -e DEPENDENCY_GROUPS="$dependency_groups" -e SYSTEM_PACKAGES="$system_packages" \
-  -e DATABASE_DRIVER="$database_driver" "$PYTHON_IMAGE" bash -euo pipefail -c "
+database="kerbo-django-db-${repo}"
+mkdir -p "${out}"
+# shellcheck source=scripts/parity/reference_database.sh
+source "${here}/../reference_database.sh"
+start_reference_database "${network}" "${database}" "${POSTGRES_IMAGE}"
+run_reference "${CPUS}" "${MEMORY_LIMIT}" "${parity}/corpus/${repo}" "${out}" "${here}" -v kerbo-django-pip:/root/.cache/pip \
+  -e REPO="${repo}" -e DATABASE_HOST="${database}" \
+  -e DEPENDENCY_GROUPS="${dependency_groups}" -e SYSTEM_PACKAGES="${system_packages}" \
+  -e DATABASE_DRIVER="${database_driver}" "${PYTHON_IMAGE}" bash -euo pipefail -c "
     if [ \"\$REPO\" = django ] || [ \"\$REPO\" = casos-django ]; then
-      pip install -q 'django==$DJANGO_VERSION' 'psycopg[binary]' 'asgiref>=3.13' 'squawk-cli==$SQUAWK_VERSION' >/dev/null
+      pip install -q 'django==${DJANGO_VERSION}' 'psycopg[binary]' 'asgiref>=3.13' 'squawk-cli==${SQUAWK_VERSION}' >/dev/null
     else
       apt-get update -qq >/dev/null && apt-get install -y -qq libmagic1 \$SYSTEM_PACKAGES >/dev/null
-      pip install -q uv \$DATABASE_DRIVER 'squawk-cli==$SQUAWK_VERSION' >/dev/null
+      pip install -q uv \$DATABASE_DRIVER 'squawk-cli==${SQUAWK_VERSION}' >/dev/null
       (cd /repo && uv export --frozen --no-hashes --no-emit-project \$DEPENDENCY_GROUPS --project /repo) > /tmp/requirements.txt
       pip install -q -r /tmp/requirements.txt >/dev/null
     fi
-    for attempt in 1 2 3 4 5 6 7 8 9 10; do python -c 'import socket; socket.create_connection((\"$database\", 5432), 1)' 2>/dev/null && break; sleep 2; done
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do python -c 'import socket; socket.create_connection((\"${database}\", 5432), 1)' 2>/dev/null && break; sleep 2; done
     cd /harness && python reference.py"

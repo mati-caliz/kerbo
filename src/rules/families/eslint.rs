@@ -1,4 +1,4 @@
-use super::{ComposeRule, DockerfileRule, MigrationRule, PythonRule, RuleId};
+use super::RuleId;
 
 rule_family!(EslintRule {
     NoInvalidRegexp => "no-invalid-regexp",
@@ -99,13 +99,4 @@ pub const fn wrap_eslint<'slots>(slots: &'slots mut [RuleId], rules: &[EslintRul
         }
         (free, _) => free,
     }
-}
-
-pub fn eslint_index(rule: EslintRule, code_rules: usize) -> usize {
-    code_rules
-        .saturating_add(MigrationRule::ALL.len())
-        .saturating_add(DockerfileRule::ALL.len())
-        .saturating_add(ComposeRule::ALL.len())
-        .saturating_add(PythonRule::ALL.len())
-        .saturating_add(rule.position())
 }

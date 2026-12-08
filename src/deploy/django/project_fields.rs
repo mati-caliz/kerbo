@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::discovery::subdirectories;
+use super::discovery::{files_in, subdirectories};
 use super::fields::class_of;
 use super::migration_references::modules_named_by_migrations;
 use super::model::Class;
@@ -50,23 +50,14 @@ struct Declaration {
 }
 
 fn fields_modules(directory: &Path, inside_fields_package: bool, found: &mut Vec<PathBuf>) {
-    let modules = fs::read_dir(directory)
-        .map(|entries| {
-            entries
-                .filter_map(Result::ok)
-                .map(|entry| entry.path())
-                .filter(|path| path.is_file())
-                .filter(|path| {
-                    if inside_fields_package {
-                        path.extension()
-                            .is_some_and(|extension| extension == PYTHON_EXTENSION)
-                    } else {
-                        path.file_name().is_some_and(|name| name == FIELDS_MODULE)
-                    }
-                })
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
+    let modules = files_in(directory).into_iter().filter(|path| {
+        if inside_fields_package {
+            path.extension()
+                .is_some_and(|extension| extension == PYTHON_EXTENSION)
+        } else {
+            path.file_name().is_some_and(|name| name == FIELDS_MODULE)
+        }
+    });
     found.extend(modules);
     for child in subdirectories(directory) {
         let name = child

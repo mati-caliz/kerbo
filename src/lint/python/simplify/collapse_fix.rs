@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
 use crate::fix::{Fix, TextEdit};
+use crate::line_bounds::line_start;
 use crate::lint::python::ast::{COMMENT, PARENTHESIZED, named, text};
 use crate::lint::python::fix_edits::{has_comment_within, point_of};
 use crate::syntax::fields::{BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, OPERATOR_FIELD};
@@ -17,7 +18,6 @@ const BOOLEAN_OPERATOR: &str = "boolean_operator";
 const OR: &str = "or";
 const LOOSE: [&str; 3] = ["conditional_expression", "lambda", "named_expression"];
 const MAX_LINE_LENGTH: usize = 88;
-const LINE_FEED: u8 = b'\n';
 
 // El arreglo de SIM102, como el `collapse_nested_if` de ruff con libcst: `if a:` con un único `if b:`
 // adentro pasa a `if a and b:` (con paréntesis en un `or`, un `if`, una lambda o un `:=`) y el cuerpo
@@ -136,11 +136,4 @@ fn operand(test: Node<'_>, source: &[u8]) -> String {
     } else {
         written.to_owned()
     }
-}
-
-fn line_start(source: &[u8], offset: usize) -> usize {
-    source
-        .get(..offset)
-        .and_then(|before| before.iter().rposition(|byte| *byte == LINE_FEED))
-        .map_or(0, |position| position.saturating_add(1))
 }

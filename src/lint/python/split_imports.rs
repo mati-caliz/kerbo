@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::ast::{ALIASED_IMPORT, NAME_FIELD, fields, text};
 use crate::fix::Fix;
+use crate::line_bounds::line_start;
 use crate::syntax::fields::ALIAS_FIELD;
 
 const SEMICOLON: u8 = b';';
@@ -19,11 +20,7 @@ pub fn split_imports_fix(statement: Node<'_>, source: &[u8]) -> Option<Fix> {
         .into_iter()
         .map(|name| single_import(name, source))
         .collect();
-    let line_start = source
-        .get(..statement.start_byte())?
-        .iter()
-        .rposition(|byte| *byte == LINE_FEED)
-        .map_or(0, |position| position.saturating_add(1));
+    let line_start = line_start(source, statement.start_byte());
     let before = source.get(line_start..statement.start_byte())?;
     let after = source.get(statement.end_byte()..)?;
     let after_on_line = after.split(|byte| *byte == LINE_FEED).next().unwrap_or_default();

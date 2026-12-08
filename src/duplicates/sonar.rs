@@ -6,6 +6,7 @@ use std::collections::hash_map::Entry;
 use tree_sitter::Node;
 
 use super::{FNV_OFFSET, fnv, image_hash};
+use crate::syntax::anonymous_child as token_child;
 use crate::syntax::{descendants, named_children, one_based};
 
 const COMMENT_KINDS: &[&str] = &["comment", "html_comment"];
@@ -224,12 +225,6 @@ fn report_line(function: Node<'_>, source: &[u8]) -> usize {
         _ => first_token(function, "function", source),
     };
     one_based(anchor.unwrap_or(function).start_position().row)
-}
-
-fn token_child<'tree>(node: Node<'tree>, text: &str) -> Option<Node<'tree>> {
-    (0..node.child_count())
-        .filter_map(|index| node.child(index))
-        .find(|child| !child.is_named() && child.kind() == text)
 }
 
 fn first_token<'tree>(node: Node<'tree>, text: &str, source: &[u8]) -> Option<Node<'tree>> {

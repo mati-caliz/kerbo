@@ -1,5 +1,6 @@
 mod analysis;
 mod app;
+mod atomic_file;
 mod baseline;
 mod cache;
 mod cli;
@@ -17,6 +18,7 @@ mod index;
 mod jvm;
 mod language;
 mod limits;
+mod line_bounds;
 mod lines;
 mod lint;
 mod macro_rules;

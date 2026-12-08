@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 use super::spec_names;
 use crate::syntax::fields::{LEFT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD};
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
 
 const IDENTIFIER: &str = "identifier";
@@ -30,10 +31,7 @@ pub fn constant_specs<'tree>(root: Node<'tree>, source: &[u8]) -> HashMap<String
         .into_iter()
         .filter(|node| node.kind() == CONST_SPEC)
     {
-        let values: Vec<Node<'_>> = spec
-            .child_by_field_name(VALUE_FIELD)
-            .map(named_children)
-            .unwrap_or_default();
+        let values: Vec<Node<'_>> = named_children_of(spec, VALUE_FIELD);
         for (position, name) in spec_names(spec).iter().enumerate() {
             let written = name.utf8_text(source).unwrap_or_default().to_owned();
             let value = values.get(position).copied();

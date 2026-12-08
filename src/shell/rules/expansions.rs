@@ -4,6 +4,7 @@ use crate::fix::{Fix, TextEdit, TextPoint};
 use crate::rules::ShellRule;
 use crate::shell::commands::Command;
 use crate::shell::context::{Context, Findings};
+use crate::shell::environment::WITHOUT_SPACES;
 use crate::shell::parameters::{is_array_expansion, is_counting, is_quoted_alternative, reference};
 use crate::shell::quoting::{Strictness, is_quote_free, used_as_command_name};
 use crate::shell::syntax::{
@@ -21,41 +22,6 @@ const BACKTICK_WIDTH: usize = 1;
 const FLAG_PREFIX: char = '-';
 const GLOB_CHARACTERS: &[char] = &['*', '?', '['];
 const ESCAPE: char = '\\';
-const WITHOUT_SPACES: &[&str] = &[
-    "-",
-    "$",
-    "?",
-    "!",
-    "#",
-    "BASHPID",
-    "BASH_ARGC",
-    "BASH_LINENO",
-    "BASH_SUBSHELL",
-    "EUID",
-    "EPOCHREALTIME",
-    "EPOCHSECONDS",
-    "LINENO",
-    "OPTIND",
-    "PPID",
-    "RANDOM",
-    "READLINE_ARGUMENT",
-    "READLINE_MARK",
-    "READLINE_POINT",
-    "SECONDS",
-    "SHELLOPTS",
-    "SHLVL",
-    "SRANDOM",
-    "UID",
-    "COLUMNS",
-    "HISTFILESIZE",
-    "HISTSIZE",
-    "LINES",
-    "BASH_MONOSECONDS",
-    "BASH_TRAPSIG",
-    "FLAGS_ERROR",
-    "FLAGS_FALSE",
-    "FLAGS_TRUE",
-];
 
 pub fn check(node: Node<'_>, context: &Context<'_, '_>, findings: &mut Findings) {
     if node.kind() == COMMAND_SUBSTITUTION {

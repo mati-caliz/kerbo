@@ -7,7 +7,7 @@ use crate::shell::dialect::Dialect;
 use crate::shell::parameters::is_variable_name;
 use crate::shell::syntax::text;
 use crate::shell::test_expression::operator_text;
-use crate::shell::variables::{EventKind, flow};
+use crate::shell::variables::is_assigned;
 use crate::shell::word_pieces::{
     Piece, PieceKind, flattened, only_literal_text, pieces, simplified_text, simplified_text_is_number,
 };
@@ -102,13 +102,6 @@ fn check_string_operand(
     if !is_variable_name(&as_text) || has_quotes || !is_assigned(&as_text, context) {
         findings.report(ShellRule::Sc2309, word, subject);
     }
-}
-
-fn is_assigned(name: &str, context: &Context<'_, '_>) -> bool {
-    flow(context)
-        .events
-        .iter()
-        .any(|event| matches!(event.kind, EventKind::Assignment | EventKind::Checked) && event.name == name)
 }
 
 fn is_numeric_literal(literal: &str) -> bool {

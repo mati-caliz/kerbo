@@ -12,6 +12,7 @@ use crate::lint::taint::{Atom, Flow, State, TaintMethod, Value};
 use crate::syntax::fields::{
     BODY_FIELD, LEFT_FIELD, NAME_FIELD, PARAMETER_FIELD, PARAMETERS_FIELD, PATTERN_FIELD,
 };
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
 use imports::Imports;
 use statements::Interpreter;
@@ -174,10 +175,7 @@ fn parameter_patterns(function: Node<'_>) -> Vec<Node<'_>> {
     if let Some(single) = function.child_by_field_name(PARAMETER_FIELD) {
         return vec![single];
     }
-    function
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(function, PARAMETERS_FIELD)
         .into_iter()
         .map(|parameter| parameter.child_by_field_name(PATTERN_FIELD).unwrap_or(parameter))
         .collect()

@@ -5,13 +5,13 @@ use tree_sitter::Node;
 use super::Pending;
 use super::dataclass_checks::dataclass_reports;
 use super::dataclass_defaults::dataclass_call_defaults;
-use super::model::{BindingKind, MODULE_SCOPE, Model, Resolution};
+use super::model::{MODULE_SCOPE, Model, Resolution};
 use super::mutability::{Resolver, unwrap_type, without_subscript};
 use super::qualified::is_typing;
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
-    ASSIGNMENT, BODY_FIELD, CALL, CLASS, COMMENT, DECORATED, EXPRESSION_STATEMENT, FUNCTION_FIELD,
-    IDENTIFIER, KEYWORD_ARGUMENT, LEFT_FIELD, RIGHT_FIELD, TYPE_FIELD, named, text, unparenthesized,
+    ASSIGNMENT, BODY_FIELD, CALL, COMMENT, DECORATED, EXPRESSION_STATEMENT, FUNCTION_FIELD, IDENTIFIER,
+    KEYWORD_ARGUMENT, LEFT_FIELD, RIGHT_FIELD, TYPE_FIELD, named, text, unparenthesized,
 };
 use crate::rules::PythonRule;
 use crate::syntax::fields::SUPERCLASSES_FIELD;
@@ -56,10 +56,9 @@ const CTYPES_BASES: [&str; 6] = [
     "ctypes.LittleEndianUnion",
 ];
 const CTYPES_FIELDS: &str = "_fields_";
-pub const DEFINITION_FIELD: &str = "definition";
 const DECORATOR: &str = "decorator";
 const GENERIC_TYPE: &str = "generic_type";
-pub const MODULE_SEPARATOR: char = '.';
+pub use crate::lint::python::ast::MODULE_SEPARATOR;
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
 
 // Los módulos importados en algún lugar del archivo, como `seen_module` de ruff.
@@ -290,17 +289,7 @@ pub fn any_base(
         else {
             return false;
         };
-        let parent = resolver
-            .model
-            .binding(id)
-            .filter(|binding| binding.kind == BindingKind::Class)
-            .and_then(|binding| binding.site.statement)
-            .map(|statement| {
-                statement
-                    .child_by_field_name(DEFINITION_FIELD)
-                    .unwrap_or(statement)
-            })
-            .filter(|statement| statement.kind() == CLASS);
+        let parent = resolver.model.class_definition(id);
         parent.is_some_and(|parent| seen.insert(id) && any_base(resolver, parent, matches, seen))
     })
 }

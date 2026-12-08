@@ -8,6 +8,7 @@ use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
 use crate::syntax::fields::{BODY_FIELD, TYPE_FIELD};
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
 const FIELD: &str = "field_declaration";
 const LOCAL: &str = "local_variable_declaration";
@@ -115,11 +116,7 @@ fn extension_points(class: Node<'_>, source: &[u8]) -> Vec<LintFinding> {
     }
     let mut documented = false;
     let mut visible: Option<bool> = None;
-    for member in class
-        .child_by_field_name(BODY_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-    {
+    for member in named_children_of(class, BODY_FIELD) {
         match member.kind() {
             BLOCK_COMMENT if text(member, source).starts_with(JAVADOC_OPENER) => documented = true,
             BLOCK_COMMENT | LINE_COMMENT => {}
@@ -191,10 +188,7 @@ fn can_be_subclassed(class: Node<'_>, source: &[u8]) -> bool {
     if has_modifier(class, FINAL, source) {
         return false;
     }
-    let constructors: Vec<Node<'_>> = class
-        .child_by_field_name(BODY_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    let constructors: Vec<Node<'_>> = named_children_of(class, BODY_FIELD)
         .into_iter()
         .filter(|member| member.kind() == CONSTRUCTOR)
         .collect();

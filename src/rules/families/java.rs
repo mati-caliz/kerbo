@@ -1,4 +1,4 @@
-use super::{ComposeRule, DockerfileRule, EslintRule, GoRule, MigrationRule, PythonRule, RuleId, ShellRule};
+use super::RuleId;
 
 rule_family!(JavaRule {
     TypeName => "type-name",
@@ -97,16 +97,4 @@ pub const fn wrap_java<'slots>(slots: &'slots mut [RuleId], rules: &[JavaRule]) 
         }
         (free, _) => free,
     }
-}
-
-pub fn java_index(rule: JavaRule, code_rules: usize) -> usize {
-    code_rules
-        .saturating_add(MigrationRule::ALL.len())
-        .saturating_add(DockerfileRule::ALL.len())
-        .saturating_add(ComposeRule::ALL.len())
-        .saturating_add(PythonRule::ALL.len())
-        .saturating_add(EslintRule::ALL.len())
-        .saturating_add(ShellRule::ALL.len())
-        .saturating_add(GoRule::ALL.len())
-        .saturating_add(rule.position())
 }

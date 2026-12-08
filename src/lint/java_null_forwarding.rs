@@ -2,12 +2,10 @@ use tree_sitter::Node;
 
 use super::java_chains::{Chain, ChainRoot, origin_chain};
 use super::java_null_conditions::without_cast;
-use super::java_null_flow::{
-    ARGUMENTS_FIELD, Analysis, COMMENTS, INVOCATION, NullOrigin, OBJECT_FIELD, State,
-};
+use super::java_null_flow::{Analysis, INVOCATION, NullOrigin, OBJECT_FIELD, State};
 use super::java_null_keys::tracked_key;
 use super::java_null_uses::is_nullable_element;
-use crate::syntax::named_children;
+use crate::lint::java::call_arguments;
 
 // La cadena que termina en la llamada y, si es una llamada sin receptor o la de un método
 // escrito con su clase (`FileUtils.toFile(url)`), de dónde puede venir el null de cada argumento
@@ -32,12 +30,8 @@ fn forwarded_sources(
     invocation: Node<'_>,
     state: &State,
 ) -> Vec<(usize, NullOrigin)> {
-    invocation
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    call_arguments(invocation)
         .into_iter()
-        .filter(|argument| !COMMENTS.contains(&argument.kind()))
         .enumerate()
         .filter_map(|(index, argument)| {
             let argument = without_cast(argument);

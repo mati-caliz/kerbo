@@ -143,23 +143,29 @@ fn is_descriptor_accessor(
     constants: &Constants<'_, '_, '_>,
     context: &Context<'_, '_>,
 ) -> bool {
-    let Some(pair) = parent_without_parentheses(function).filter(|parent| parent.kind() == PAIR) else {
+    let Some(pair) = pair_valued_by(function) else {
         return false;
     };
-    let is_value = pair
-        .child_by_field_name(VALUE_FIELD)
-        .map(without_parentheses)
-        .is_some_and(|value| value.id() == function.id());
     let named = pair
         .child_by_field_name(KEY_FIELD)
         .and_then(|key| static_key_name(key, context.source))
         .is_some_and(|name| name == keyword);
-    is_value
-        && named
+    named
         && pair
             .parent()
             .filter(|object| object.kind() == OBJECT)
             .is_some_and(|object| is_property_descriptor(object, constants, context))
+}
+
+// El par `clave: valor` del objeto del que el nodo es el valor (no la clave), sin contar paréntesis.
+fn pair_valued_by(node: Node<'_>) -> Option<Node<'_>> {
+    parent_without_parentheses(node)
+        .filter(|parent| parent.kind() == PAIR)
+        .filter(|pair| {
+            pair.child_by_field_name(VALUE_FIELD)
+                .map(without_parentheses)
+                .is_some_and(|value| value.id() == node.id())
+        })
 }
 
 // `isPropertyDescriptor`: el objeto que reciben `Object.defineProperty` y compañía.
@@ -174,22 +180,16 @@ fn is_property_descriptor(
     {
         return true;
     }
-    let Some(pair) = parent_without_parentheses(object).filter(|parent| parent.kind() == PAIR) else {
+    let Some(pair) = pair_valued_by(object) else {
         return false;
     };
-    let is_value = pair
-        .child_by_field_name(VALUE_FIELD)
-        .map(without_parentheses)
-        .is_some_and(|value| value.id() == object.id());
-    is_value
-        && pair
-            .parent()
-            .filter(|map| map.kind() == OBJECT)
-            .is_some_and(|map| {
-                DESCRIPTOR_MAP_CALLS
-                    .iter()
-                    .any(|call| is_global_method_argument(map, *call, constants, context))
-            })
+    pair.parent()
+        .filter(|map| map.kind() == OBJECT)
+        .is_some_and(|map| {
+            DESCRIPTOR_MAP_CALLS
+                .iter()
+                .any(|call| is_global_method_argument(map, *call, constants, context))
+        })
 }
 
 pub fn is_global_method_argument(

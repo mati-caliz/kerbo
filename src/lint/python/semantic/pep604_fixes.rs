@@ -2,10 +2,11 @@ use tree_sitter::Node;
 
 use super::pep::flattened;
 use super::qualified::is_typing;
+use crate::lint::python::ast::is_union_operator;
 use crate::lint::python::ast::{COMMENT, SUBSCRIPT_FIELD, TUPLE, named, text, unparenthesized};
 use crate::lint::python::codegen::{BIT_OR, unparse};
 use crate::rules::PythonRule;
-use crate::syntax::fields::{LEFT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD};
+use crate::syntax::fields::{LEFT_FIELD, RIGHT_FIELD, VALUE_FIELD};
 
 const OPTIONAL: &str = "Optional";
 const NONE: &str = "none";
@@ -13,10 +14,8 @@ const NONE_TEXT: &str = "None";
 const TYPE_NODE: &str = "type";
 const SUBSCRIPT: &str = "subscript";
 const GENERIC_TYPE: &str = "generic_type";
-const BINARY_OPERATOR: &str = "binary_operator";
 const UNION_TYPE: &str = "union_type";
 const SLICE: &str = "slice";
-const BIT_OR_TEXT: &str = "|";
 const SEPARATOR: &str = " | ";
 const EMPTY_TUPLE: &str = "()";
 const DISALLOWED: [&str; 7] = [
@@ -67,7 +66,7 @@ fn optional_replacement(
         }
         inner = unwrap(*only);
     }
-    let elements = if is_bit_or(inner, source) {
+    let elements = if is_union_operator(inner, source) {
         let mut elements = Vec::new();
         collect_non_none(inner, source, &mut elements);
         if elements.is_empty() {
@@ -143,21 +142,13 @@ fn member(element: Node<'_>, level: u8, source: &[u8]) -> String {
 
 fn collect_non_none<'tree>(node: Node<'tree>, source: &[u8], elements: &mut Vec<Node<'tree>>) {
     let node = unwrap(node);
-    if is_bit_or(node, source) {
+    if is_union_operator(node, source) {
         for side in sides(node) {
             collect_non_none(side, source, elements);
         }
     } else if node.kind() != NONE {
         elements.push(node);
     }
-}
-
-fn is_bit_or(node: Node<'_>, source: &[u8]) -> bool {
-    node.kind() == UNION_TYPE
-        || (node.kind() == BINARY_OPERATOR
-            && node
-                .child_by_field_name(OPERATOR_FIELD)
-                .is_some_and(|operator| text(operator, source) == BIT_OR_TEXT))
 }
 
 fn sides(node: Node<'_>) -> Vec<Node<'_>> {

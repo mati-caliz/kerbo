@@ -83,7 +83,7 @@ pub mod java_resources;
 mod java_results;
 mod java_returned_operands;
 pub mod java_returns;
-mod java_same_value;
+pub mod java_same_value;
 pub mod java_sequenced_collection;
 mod java_sequenced_receivers;
 mod java_shapes;

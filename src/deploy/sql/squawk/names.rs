@@ -1,3 +1,4 @@
+use crate::deploy::sql::cursor::top_level_tokens;
 use crate::deploy::sql::lexer::{Token, TokenKind};
 
 const UNKNOWN_COLUMN: &str = "?column?";
@@ -80,22 +81,12 @@ fn explicit_alias(tokens: &[Token]) -> Option<(Name, &Token)> {
 }
 
 fn is_type_continuation(before: &[Token]) -> bool {
-    let mut depth = 0_usize;
-    for (index, token) in before.iter().enumerate() {
-        if token.is_symbol(OPEN_PARENTHESIS) {
-            depth = depth.saturating_add(1);
-        } else if token.is_symbol(CLOSE_PARENTHESIS) {
-            depth = depth.saturating_sub(1);
-        } else if depth == 0
-            && token.is_symbol(CAST_MARK)
+    top_level_tokens(before).any(|(index, token)| {
+        token.is_symbol(CAST_MARK)
             && before
                 .get(index.saturating_add(1))
                 .is_some_and(|next| next.is_symbol(CAST_MARK))
-        {
-            return true;
-        }
-    }
-    false
+    })
 }
 
 pub fn expression_name(tokens: &[Token]) -> Option<(Name, &Token)> {
@@ -334,11 +325,7 @@ fn trim_name(arguments: &[Token]) -> &'static str {
 }
 
 fn is_operator(token: &Token) -> bool {
-    match &token.kind {
-        TokenKind::Symbol(symbol) => OPERATOR_SYMBOLS.contains(symbol),
-        TokenKind::Word(word) => OPERATOR_WORDS.contains(&word.as_str()),
-        TokenKind::Quoted(_) | TokenKind::Literal => false,
-    }
+    token.is_operator(OPERATOR_SYMBOLS, OPERATOR_WORDS)
 }
 
 fn depth_at(tokens: &[Token], index: usize) -> usize {

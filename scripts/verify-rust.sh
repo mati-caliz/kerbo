@@ -30,6 +30,9 @@ readonly LINKER_FLAGS="-C link-arg=-fuse-ld=mold"
 # Los tests y la cobertura no leen el DWARF entero: con él, el binario de tests de kerbo no entraba en
 # MEMORY_LIMIT y el compilador moría por SIGKILL. Las tablas de líneas alcanzan para los backtraces.
 readonly DEBUG_INFO="line-tables-only"
+# Sin compilación incremental: con ella, el binario de tests de kerbo pasaba los 1500m al recompilarse
+# después de un cambio grande y el contenedor lo mataba (2026-12-08); sin ella entra en ~3 minutos.
+readonly INCREMENTAL="0"
 gate_mode="full"
 test_filter=""
 case "${1:-}" in
@@ -99,6 +102,7 @@ docker run --rm -i -m "${MEMORY_LIMIT}" --cgroup-parent="${VERIFY_CGROUP}" \
   -e CARGO_BUILD_JOBS="${BUILD_JOBS}" -e CARGO_TERM_COLOR=never \
   -e LINT_FLAGS="${LINT_FLAGS}" -e MAX_FILE_LINES="${MAX_FILE_LINES}" -e RUSTFLAGS="${LINKER_FLAGS}" \
   -e GATE_MODE="${gate_mode}" -e TEST_FILTER="${test_filter}" -e CARGO_PROFILE_DEV_DEBUG="${DEBUG_INFO}" \
+  -e CARGO_INCREMENTAL="${INCREMENTAL}" \
   "${image_tag}" bash -euo pipefail -s <<'GATE'
 cargo fmt --all --check
 read -r -d "" -a lint_flags <<<"${LINT_FLAGS}" || true

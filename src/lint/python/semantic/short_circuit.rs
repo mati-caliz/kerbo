@@ -7,8 +7,8 @@ use super::qualified::is_builtin_named;
 use crate::fix::Fix;
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
-    CALL, COMMENT, FALSE, FUNCTION_FIELD, LEFT_FIELD, PARENTHESIZED, RIGHT_FIELD, TRUE, TUPLE, is_bytes,
-    is_string, named, string_prefix, text, unparenthesized,
+    CALL, FALSE, FUNCTION_FIELD, LEFT_FIELD, PARENTHESIZED, RIGHT_FIELD, TRUE, TUPLE, is_bytes, is_string,
+    named, string_prefix, text, unparenthesized,
 };
 use crate::lint::python::codegen;
 use crate::lint::python::escapes::text_value;
@@ -145,26 +145,15 @@ fn is_boolean_test(operation: Node<'_>) -> bool {
             NOT_OPERATOR | IF_CLAUSE => return true,
             kind if TESTED.contains(&kind) => return is_condition(CONDITION_FIELD),
             ASSERT => {
-                return significant(parent)
-                    .first()
-                    .is_some_and(|test| test.id() == child.id());
+                return named(parent).first().is_some_and(|test| test.id() == child.id());
             }
             CONDITIONAL => {
-                return significant(parent)
-                    .get(1)
-                    .is_some_and(|test| test.id() == child.id());
+                return named(parent).get(1).is_some_and(|test| test.id() == child.id());
             }
             _ => return false,
         }
     }
     false
-}
-
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
 }
 
 // `Truthiness::from_expr` de ruff: `Some(true)` si siempre es verdadero, `Some(false)` si siempre es
@@ -177,7 +166,7 @@ fn truthiness(node: Node<'_>, context: Context<'_, '_, '_>) -> Option<bool> {
         FALSE | NONE_LITERAL => Some(false),
         INTEGER | FLOAT => Some(!is_zero(text(node, source))),
         kind if CONTAINERS.contains(&kind) => {
-            let elements = significant(node);
+            let elements = named(node);
             if elements.iter().any(|element| SPLATS.contains(&element.kind())) {
                 None
             } else {

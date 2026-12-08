@@ -2,6 +2,8 @@ use tree_sitter::Node;
 
 use super::statements::{BODY_FIELD, Interpreter};
 use crate::lint::java::NAME_FIELD;
+use crate::lint::taint::closures::{closure_scope, merge_closure_assignments};
+use crate::lint::taint::evaluator::Evaluator;
 use crate::lint::taint::{State, Value};
 use crate::syntax::fields::PARAMETERS_FIELD;
 use crate::syntax::named_children;
@@ -117,12 +119,7 @@ fn run_inside(
     parameters: &State,
     state: &mut State,
 ) -> Value {
-    let mut inner = state.clone();
-    inner.extend(
-        parameters
-            .iter()
-            .map(|(name, value)| (name.clone(), value.clone())),
-    );
+    let mut inner = closure_scope(state, parameters);
     let outer_returns = std::mem::take(&mut interpreter.returns);
     let outer_exits = std::mem::take(&mut interpreter.exits);
     let after = if body.kind() == BLOCK {
@@ -134,13 +131,6 @@ fn run_inside(
     };
     let returned = std::mem::replace(&mut interpreter.returns, outer_returns);
     interpreter.exits = outer_exits;
-    for (name, value) in after.into_iter().flatten() {
-        if parameters.contains_key(&name) {
-            continue;
-        }
-        if let Some(existing) = state.remove(&name) {
-            state.insert(name, existing.join(value));
-        }
-    }
+    merge_closure_assignments(state, after, parameters);
     Value::Data(returned)
 }

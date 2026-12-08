@@ -1,9 +1,9 @@
 use tree_sitter::{Node, Point};
 
 use super::builtin_calls::arguments;
-use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
+use super::importer::{ImportRequest, ImportStyle};
 use super::model::{Model, Resolution};
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::Fix;
 use crate::lint::python::ast::{
     ARGUMENTS_FIELD, ATTRIBUTE, CALL, FALSE, IDENTIFIER, SUBSCRIPT, TRUE, is_bytes, is_string, text,
     unparenthesized,
@@ -11,6 +11,7 @@ use crate::lint::python::ast::{
 use crate::lint::python::codegen;
 use crate::lint::python::escapes::text_value;
 use crate::lint::python::fix_edits::{Parentheses, commented_unsafe, pad, remove_argument};
+use crate::lint::python::semantic::reference_fixes::imported_fix;
 
 const OPEN: &str = "open";
 const ASSIGN_LEVEL: u8 = 3;
@@ -110,13 +111,7 @@ pub fn builtin_fix(model: &Model<'_>, node: Node<'_>, builtin: &str, source: &[u
         member: builtin,
         style: ImportStyle::Import,
     };
-    let (name, import) = get_or_import_member(model, source, node, request)?;
-    let reference = TextEdit {
-        start: TextPoint::from_point(node.start_position()),
-        end: TextPoint::from_point(node.end_position()),
-        replacement: name,
-    };
-    Some(Fix::from_edits(source, vec![reference, import]))
+    imported_fix(model, node, request, source)
 }
 
 // UP019: `typing.Text` pasa a `str`.

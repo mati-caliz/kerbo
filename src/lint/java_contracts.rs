@@ -4,6 +4,7 @@ use super::java::{BODY_FIELD, PARAMETERS_FIELD, text};
 use super::java_contract_interpreter::Interpreter;
 use super::java_null_inference::{accepts_null, parameter_name, parameter_type_name};
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
 const RETURN: &str = "return_statement";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
@@ -109,10 +110,7 @@ pub(super) fn statements_of(block: Node<'_>) -> Vec<Node<'_>> {
 }
 
 fn formal_parameters(method: Node<'_>, source: &[u8]) -> Vec<FormalParameter> {
-    method
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(method, PARAMETERS_FIELD)
         .into_iter()
         .filter_map(parameter_name)
         .map(|name| {

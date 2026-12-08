@@ -1,5 +1,6 @@
 use tree_sitter::Node;
 
+use super::builtin_calls::function_and_arguments;
 use super::builtin_calls::{Arguments, arguments, keyword_argument, keyword_value};
 use super::call_fixes::builtin_available;
 use super::model::Model;
@@ -82,10 +83,9 @@ struct Logged<'tree> {
 // (`error(..., exc_info=True)` en un `except`), G202 (`exception(..., exc_info=True)`), LOG002
 // (`getLogger(__file__)`) y LOG014 (`exc_info=True` fuera de un `except`).
 pub fn logging_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Vec<Report> {
-    let Some(function) = call.child_by_field_name(FUNCTION_FIELD) else {
+    let Some((function, given)) = function_and_arguments(call) else {
         return Vec::new();
     };
-    let given = arguments(call);
     let mut reports: Vec<Report> = file_logger_name(model, source, function, &given)
         .into_iter()
         .collect();
@@ -143,7 +143,7 @@ fn logging_call<'tree>(
 
 // `is_logger_candidate` de ruff: un logger recién creado, el módulo `logging`, el de Flask, o un nombre
 // del propio archivo que parece un logger.
-fn is_logger_candidate(model: &Model<'_>, source: &[u8], function: Node<'_>) -> bool {
+pub fn is_logger_candidate(model: &Model<'_>, source: &[u8], function: Node<'_>) -> bool {
     let Some(object) = function.child_by_field_name(OBJECT_FIELD).map(unparenthesized) else {
         return false;
     };

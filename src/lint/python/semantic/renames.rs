@@ -1,6 +1,7 @@
 use tree_sitter::Point;
 
 use super::model::{Binding, BindingKind, EXPLICIT_EXPORT, Model, Resolution, ScopeId, ScopeKind};
+use super::type_variable_fix::byte_at;
 use crate::fix::{Fix, TextEdit, TextPoint};
 use crate::lint::python::Report;
 use crate::lint::python::ast::{is_keyword, text};
@@ -11,7 +12,6 @@ const ALIASED_IMPORT: &str = "aliased_import";
 const COLLECTIONS_ABC_SET: &str = "collections.abc.Set";
 const ABSTRACT_SET: &str = "AbstractSet";
 const PRIVATE_PREFIX: char = '_';
-const LINE_FEED: u8 = b'\n';
 
 // PYI025: `from collections.abc import Set` sin llamarlo `AbstractSet`. Sale de los bindings, como en
 // los alcances diferidos de ruff; el arreglo renombra el import y todos sus usos. Como el
@@ -176,12 +176,7 @@ fn rename(model: &Model<'_>, source: &[u8], renaming: &Renaming<'_>) -> Option<F
 }
 
 fn text_at(source: &[u8], at: Point, length: usize) -> Option<&str> {
-    let line_start = source
-        .split(|byte| *byte == LINE_FEED)
-        .take(at.row)
-        .map(|line| line.len().saturating_add(1))
-        .sum::<usize>();
-    let start = line_start.saturating_add(at.column);
+    let start = byte_at(source, at);
     source
         .get(start..start.saturating_add(length))
         .and_then(|bytes| std::str::from_utf8(bytes).ok())

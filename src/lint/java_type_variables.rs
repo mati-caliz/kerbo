@@ -3,6 +3,7 @@ use tree_sitter::Node;
 use super::java::text;
 use super::java_null_inference::parameter_type_name;
 use super::java_nullable_fields::declares_nullable_type;
+use super::java_nullable_fields::has_nullable_last_segment;
 use crate::syntax::fields::TYPE_FIELD;
 use crate::syntax::named_children;
 
@@ -11,8 +12,6 @@ const TYPE_PARAMETER: &str = "type_parameter";
 const TYPE_IDENTIFIER: &str = "type_identifier";
 const TYPE_BOUND: &str = "type_bound";
 const NULLABLE: &str = "Nullable";
-const GENERIC_TYPE: &str = "generic_type";
-const SCOPED_TYPE_IDENTIFIER: &str = "scoped_type_identifier";
 const ARRAY_TYPE: &str = "array_type";
 
 // Si el tipo calificado del parámetro lleva `@Nullable` en su último tramo (`Spliterator.@Nullable
@@ -28,14 +27,7 @@ pub fn has_nullable_qualified_type(name: Node<'_>, source: &[u8]) -> bool {
     if written.kind() == ARRAY_TYPE {
         return declares_nullable_type(parameter, source);
     }
-    let qualified = if written.kind() == GENERIC_TYPE {
-        named_children(written).into_iter().next()
-    } else {
-        Some(written)
-    };
-    qualified.is_some_and(|scoped| {
-        scoped.kind() == SCOPED_TYPE_IDENTIFIER && text(scoped, source).contains(NULLABLE)
-    })
+    has_nullable_last_segment(written, source)
 }
 
 // Si el tipo del parámetro es una variable de tipo con límite `@Nullable` (`<T extends @Nullable

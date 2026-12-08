@@ -102,11 +102,7 @@ fn cast_split(tokens: &[Token]) -> Option<usize> {
 }
 
 fn is_operator(token: &Token) -> bool {
-    match &token.kind {
-        TokenKind::Symbol(symbol) => OPERATOR_SYMBOLS.contains(symbol),
-        TokenKind::Word(word) => OPERATOR_WORDS.contains(&word.as_str()),
-        TokenKind::Quoted(_) | TokenKind::Literal => false,
-    }
+    token.is_operator(OPERATOR_SYMBOLS, OPERATOR_WORDS)
 }
 
 fn top_level(tokens: &[Token]) -> impl Iterator<Item = (usize, &Token)> {

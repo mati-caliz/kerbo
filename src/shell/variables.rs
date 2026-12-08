@@ -156,6 +156,14 @@ pub fn check(context: &Context<'_, '_>, findings: &mut Findings) {
     }
 }
 
+// El script asigna la variable en algún lado, o la comprueba (`${X:?}`, `[ -n "$X" ]`).
+pub fn is_assigned(name: &str, context: &Context<'_, '_>) -> bool {
+    flow(context)
+        .events
+        .iter()
+        .any(|event| matches!(event.kind, EventKind::Assignment | EventKind::Checked) && event.name == name)
+}
+
 pub fn flow(context: &Context<'_, '_>) -> Flow {
     let mut flow = Flow {
         events: Vec::new(),

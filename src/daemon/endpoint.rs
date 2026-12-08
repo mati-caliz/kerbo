@@ -1,16 +1,16 @@
 use std::collections::hash_map::RandomState;
 use std::fs::{self, OpenOptions};
-use std::hash::BuildHasher;
 use std::io::{self, Write};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::time::SystemTime;
 
+use crate::atomic_file::temporary_path;
 use serde::{Deserialize, Serialize};
+use std::hash::BuildHasher;
 
 const ENDPOINT_FILE: &str = "daemon.json";
-const TEMPORARY_EXTENSION: &str = "tmp";
 #[cfg(unix)]
 const OWNER_ONLY: u32 = 0o600;
 
@@ -39,7 +39,7 @@ impl Endpoint {
     pub fn publish(&self, directory: &Path) -> io::Result<()> {
         fs::create_dir_all(directory)?;
         let path = endpoint_path(directory);
-        let temporary = path.with_extension(format!("{}.{TEMPORARY_EXTENSION}", process::id()));
+        let temporary = temporary_path(&path);
         let mut options = OpenOptions::new();
         options.write(true).create(true).truncate(true);
         restrict_to_owner(&mut options);

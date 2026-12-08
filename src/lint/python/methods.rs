@@ -1,10 +1,12 @@
 use tree_sitter::Node;
 
 use super::Report;
+use super::ast::chained_targets;
 use super::ast::{
-    ASSIGNMENT, CALL, CLASS, COMMENT, DECORATED, FUNCTION, FUNCTION_FIELD, IDENTIFIER, LAMBDA, LEFT_FIELD,
-    NAME_FIELD, RIGHT_FIELD, named, text, unparenthesized,
+    ASSIGNMENT, CALL, CLASS, COMMENT, DECORATED, FUNCTION, FUNCTION_FIELD, IDENTIFIER, LAMBDA, NAME_FIELD,
+    named, text, unparenthesized,
 };
+use crate::lint::python::ast::enclosing_class;
 use crate::rules::PythonRule;
 use crate::syntax::fields::PARAMETERS_FIELD;
 
@@ -73,15 +75,7 @@ fn self_or_cls_assignments(assignment: Node<'_>, source: &[u8]) -> Vec<Report> {
         (Some(MethodKind::Class | MethodKind::New), Some(first)) if text(first, source) == CLS => CLS,
         _ => return Vec::new(),
     };
-    let mut targets = Vec::new();
-    let mut current = assignment;
-    loop {
-        targets.extend(current.child_by_field_name(LEFT_FIELD));
-        match current.child_by_field_name(RIGHT_FIELD) {
-            Some(right) if right.kind() == ASSIGNMENT => current = right,
-            _ => break,
-        }
-    }
+    let targets = chained_targets(assignment);
     let mut found = Vec::new();
     for target in targets {
         receiver_targets(target, receiver, source, &mut found);
@@ -121,13 +115,11 @@ fn bad_static_argument(function: Node<'_>, source: &[u8]) -> Option<Report> {
 // `function_type::classify` de ruff, con los decoradores reconocidos por nombre; `None` si la
 // función no está definida directamente en una clase.
 pub fn method_kind(function: Node<'_>, source: &[u8]) -> Option<MethodKind> {
+    enclosing_class(function)?;
     let holder = function
         .parent()
         .filter(|parent| parent.kind() == DECORATED)
         .unwrap_or(function);
-    std::iter::successors(holder.parent(), Node::parent)
-        .find(|ancestor| matches!(ancestor.kind(), FUNCTION | CLASS | LAMBDA))
-        .filter(|owner| owner.kind() == CLASS)?;
     let decorators: Vec<&str> = named(holder)
         .into_iter()
         .filter(|child| child.kind() == DECORATOR)

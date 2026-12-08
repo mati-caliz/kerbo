@@ -10,6 +10,7 @@ use crate::syntax::fields::{FIELD_FIELD, OBJECT_FIELD, PARAMETERS_FIELD, TYPE_FI
 use crate::syntax::{descendants, named_children};
 
 pub use super::java_static_imports::StaticImports;
+use crate::syntax::named_children_of;
 
 const TYPE_DECLARATIONS: &[&str] = &[
     "class_declaration",
@@ -141,10 +142,7 @@ fn scope_declarations(scope: Node<'_>) -> Vec<(Node<'_>, Option<Node<'_>>)> {
         kind if MEMBER_BODIES.contains(&kind) => {
             named_children(scope).into_iter().flat_map(declared_by).collect()
         }
-        RECORD => scope
-            .child_by_field_name(PARAMETERS_FIELD)
-            .map(named_children)
-            .unwrap_or_default()
+        RECORD => named_children_of(scope, PARAMETERS_FIELD)
             .into_iter()
             .flat_map(declared_by)
             .collect(),

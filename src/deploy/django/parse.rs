@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use tree_sitter::Node;
+use tree_sitter::{Node, Parser, Tree};
 
 mod comprehension;
 mod local_calls;
@@ -23,6 +23,7 @@ use super::settings::Settings;
 use super::truth::{reachable_statements, truth};
 use super::values::{boolean, dictionary, elements, text};
 use crate::deploy::python_calls::Call;
+use crate::language::Language;
 use crate::syntax::named_children;
 use comprehension::{ReadOperation, expanded_comprehension};
 use local_calls::{factory_operation, module_function_operation};
@@ -63,6 +64,12 @@ struct Scope<'context> {
     functions: &'context [(String, Node<'context>)],
     factories: &'context [(String, Arc<Factory>)],
     apps_root: Option<&'context Path>,
+}
+
+pub fn parse_python(source: &[u8]) -> Option<Tree> {
+    let mut parser = Parser::new();
+    parser.set_language(&Language::Python.grammar()?).ok()?;
+    parser.parse(source, None)
 }
 
 pub fn migration(root: Node<'_>, reader: Reader<'_>) -> Option<Migration> {

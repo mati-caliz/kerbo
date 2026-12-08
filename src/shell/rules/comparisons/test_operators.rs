@@ -10,12 +10,12 @@ use crate::shell::word_pieces::{
     PieceKind, has_glob, literal_string, pieces, simplified_text, simplified_text_is_number,
 };
 
-const BINARY_OPERATORS: &[&str] = &[
+pub const BINARY_OPERATORS: &[&str] = &[
     "-nt", "-ot", "-ef", "==", "!=", "<=", ">=", "-eq", "-ne", "-lt", "-le", "-gt", "-ge", "=~", ">", "<",
     "=", "\\<", "\\>", "\\<=", "\\>=",
 ];
 const ESCAPED_ORDERING: &[&str] = &["\\<", "\\>"];
-const UNARY_OPERATORS: &[&str] = &[
+pub const UNARY_OPERATORS: &[&str] = &[
     "!", "-a", "-b", "-c", "-d", "-e", "-f", "-g", "-h", "-L", "-k", "-p", "-r", "-s", "-S", "-t", "-u",
     "-w", "-x", "-O", "-G", "-N", "-z", "-n", "-o", "-v", "-R",
 ];

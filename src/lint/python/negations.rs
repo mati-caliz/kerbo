@@ -6,8 +6,9 @@ use super::ast::{
 };
 use super::codegen;
 use crate::fix::Fix;
+use crate::lint::python::ast::comparison_operators;
 use crate::rules::PythonRule;
-use crate::syntax::fields::{ARGUMENT_FIELD, CONSEQUENCE_FIELD, OPERATORS_FIELD};
+use crate::syntax::fields::{ARGUMENT_FIELD, CONSEQUENCE_FIELD};
 
 const EQUAL: &str = "==";
 const NOT_EQUAL: &str = "!=";
@@ -69,11 +70,7 @@ fn negated_comparison(negation: Node<'_>, source: &[u8]) -> Option<PythonRule> {
         .child_by_field_name(ARGUMENT_FIELD)
         .map(unparenthesized)
         .filter(|operand| operand.kind() == COMPARISON)?;
-    let mut cursor = comparison.walk();
-    let operators: Vec<&str> = comparison
-        .children_by_field_name(OPERATORS_FIELD, &mut cursor)
-        .map(|operator| text(operator, source))
-        .collect();
+    let operators = comparison_operators(comparison, source);
     let [operator] = operators.as_slice() else {
         return None;
     };

@@ -1,6 +1,8 @@
 use crate::lint::taint::SinkKind;
-use crate::lint::taint::responses::is_named_html_escape;
+use crate::lint::taint::escape_kind;
 pub use crate::lint::taint::responses::{is_content_type_header, is_html_type};
+
+const QUALIFIER: char = '.';
 
 // Los tipos que traen el pedido entero: lo que se lea de ellos lo manda el usuario.
 const REQUEST_TYPES: &[&str] = &[
@@ -270,14 +272,11 @@ pub fn is_context_file_method(method: &str) -> bool {
 }
 
 pub fn escapes(qualified: &str) -> Option<SinkKind> {
-    let simple = qualified.rsplit('.').next().unwrap_or(qualified).to_lowercase();
-    if HTML_ESCAPES.contains(&qualified) || is_named_html_escape(&simple) {
-        Some(SinkKind::Html)
-    } else if PATH_ESCAPES.contains(&qualified) {
-        Some(SinkKind::Path)
-    } else {
-        None
-    }
+    escape_kind(
+        qualified,
+        &[QUALIFIER],
+        &[(HTML_ESCAPES, SinkKind::Html), (PATH_ESCAPES, SinkKind::Path)],
+    )
 }
 
 pub fn gives_clean_result(name: &str) -> bool {

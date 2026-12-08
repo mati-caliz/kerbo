@@ -25,6 +25,23 @@ const NAMING_PARENTS: &[&str] = &[
     "assignment",
 ];
 
+const COMMENT_KIND: &str = "comment";
+
+// Los hijos con nombre del nodo, sin los comentarios.
+pub fn named_without_comments(node: Node<'_>) -> Vec<Node<'_>> {
+    let mut cursor = node.walk();
+    node.named_children(&mut cursor)
+        .filter(|child| child.kind() != COMMENT_KIND)
+        .collect()
+}
+
+// El primer hijo anónimo (una palabra clave o un signo) con ese texto.
+pub fn anonymous_child<'tree>(node: Node<'tree>, text: &str) -> Option<Node<'tree>> {
+    (0..node.child_count())
+        .filter_map(|index| node.child(index))
+        .find(|child| !child.is_named() && child.kind() == text)
+}
+
 pub fn children_with_fields(node: Node<'_>) -> Vec<(Option<&str>, Node<'_>)> {
     let mut cursor = node.walk();
     let mut children = Vec::new();
@@ -91,9 +108,48 @@ pub fn descendants(root: Node<'_>) -> Vec<Node<'_>> {
     found
 }
 
+// El texto del nodo en el código; vacío si no es UTF-8.
+pub fn text<'source>(node: Node<'_>, source: &'source [u8]) -> &'source str {
+    node.utf8_text(source).unwrap_or_default()
+}
+
+pub fn children(node: Node<'_>) -> Vec<Node<'_>> {
+    let mut cursor = node.walk();
+    node.children(&mut cursor).collect()
+}
+
 pub fn named_children(node: Node<'_>) -> Vec<Node<'_>> {
     let mut cursor = node.walk();
     node.named_children(&mut cursor).collect()
+}
+
+// Las hojas del árbol en orden y, aparte, los comentarios (que no se abren), también en orden.
+pub fn leaves_and_comments(root: Node<'_>) -> (Vec<Node<'_>>, Vec<Node<'_>>) {
+    let mut leaves = Vec::new();
+    let mut comments = Vec::new();
+    let mut pending = vec![root];
+    while let Some(node) = pending.pop() {
+        if node.kind() == COMMENT_KIND {
+            comments.push(node);
+            continue;
+        }
+        if node.child_count() == 0 {
+            leaves.push(node);
+            continue;
+        }
+        let mut cursor = node.walk();
+        let first_pending = pending.len();
+        pending.extend(node.children(&mut cursor));
+        pending.get_mut(first_pending..).unwrap_or_default().reverse();
+    }
+    (leaves, comments)
+}
+
+// Los hijos con nombre del hijo que ocupa ese campo; si no hay, ninguno.
+pub fn named_children_of<'tree>(node: Node<'tree>, field: &str) -> Vec<Node<'tree>> {
+    node.child_by_field_name(field)
+        .map(named_children)
+        .unwrap_or_default()
 }
 
 pub const fn one_based(position: usize) -> usize {

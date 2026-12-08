@@ -26,12 +26,12 @@ const INHERIT_DOC_TAG: &str = "{@inheritDoc}";
 const TYPE_PARAMETER_OPENER: char = '<';
 const TYPE_PARAMETER_CLOSER: char = '>';
 
-struct Named<'tree> {
-    name: String,
-    node: Node<'tree>,
+pub(super) struct Named<'tree> {
+    pub(super) name: String,
+    pub(super) node: Node<'tree>,
 }
 
-fn type_parameter_nodes<'tree>(declaration: Node<'tree>, source: &[u8]) -> Vec<Named<'tree>> {
+pub(super) fn type_parameter_nodes<'tree>(declaration: Node<'tree>, source: &[u8]) -> Vec<Named<'tree>> {
     named_children(declaration)
         .into_iter()
         .filter(|child| child.kind() == TYPE_PARAMETERS)

@@ -83,57 +83,35 @@ fn parameter_entries(printer: &mut Printer<'_, '_>, fields: &FieldList, mode: Pa
 }
 
 fn combines_with_name(x: &Expr) -> bool {
-    match x {
-        Expr::Star(star) => !is_type_elem(&star.x),
-        Expr::Binary(binary) => combines_with_name(&binary.x) && !is_type_elem(&binary.y),
-        Expr::Paren(paren) => !is_type_elem(&paren.x),
-        Expr::Ident(_)
-        | Expr::BasicLit(_)
-        | Expr::Composite(_)
-        | Expr::FuncLit(_)
-        | Expr::Selector(_)
-        | Expr::Index(_)
-        | Expr::IndexList(_)
-        | Expr::Slice(_)
-        | Expr::TypeAssert(_)
-        | Expr::Call(_)
-        | Expr::Unary(_)
-        | Expr::KeyValue(_)
-        | Expr::Array(_)
-        | Expr::Struct(_)
-        | Expr::Func(_)
-        | Expr::Interface(_)
-        | Expr::Map(_)
-        | Expr::Chan(_)
-        | Expr::Ellipsis(_) => false,
+    if let Expr::Binary(binary) = x {
+        return combines_with_name(&binary.x) && !is_type_elem(&binary.y);
     }
+    if let Expr::Star(star) = x {
+        return !is_type_elem(&star.x);
+    }
+    if let Expr::Paren(paren) = x {
+        return !is_type_elem(&paren.x);
+    }
+    false
 }
 
 fn is_type_elem(x: &Expr) -> bool {
-    match x {
-        Expr::Array(_)
-        | Expr::Struct(_)
-        | Expr::Func(_)
-        | Expr::Interface(_)
-        | Expr::Map(_)
-        | Expr::Chan(_) => true,
-        Expr::Unary(unary) => unary.op == Token::Tilde,
-        Expr::Binary(binary) => is_type_elem(&binary.x) || is_type_elem(&binary.y),
-        Expr::Paren(paren) => is_type_elem(&paren.x),
-        Expr::Ident(_)
-        | Expr::BasicLit(_)
-        | Expr::Composite(_)
-        | Expr::FuncLit(_)
-        | Expr::Selector(_)
-        | Expr::Index(_)
-        | Expr::IndexList(_)
-        | Expr::Slice(_)
-        | Expr::TypeAssert(_)
-        | Expr::Call(_)
-        | Expr::Star(_)
-        | Expr::KeyValue(_)
-        | Expr::Ellipsis(_) => false,
+    if matches!(
+        x,
+        Expr::Array(_) | Expr::Struct(_) | Expr::Func(_) | Expr::Interface(_) | Expr::Map(_) | Expr::Chan(_)
+    ) {
+        return true;
     }
+    if let Expr::Unary(unary) = x {
+        return unary.op == Token::Tilde;
+    }
+    if let Expr::Binary(binary) = x {
+        return is_type_elem(&binary.x) || is_type_elem(&binary.y);
+    }
+    if let Expr::Paren(paren) = x {
+        return is_type_elem(&paren.x);
+    }
+    false
 }
 
 pub fn signature(printer: &mut Printer<'_, '_>, func: &FuncType) {

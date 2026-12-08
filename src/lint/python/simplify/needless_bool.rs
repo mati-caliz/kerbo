@@ -1,5 +1,6 @@
 use tree_sitter::Node;
 
+use super::statements;
 use crate::fix::{Fix, TextEdit};
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
@@ -152,15 +153,6 @@ fn branches(statement: Node<'_>) -> Option<Branches<'_>> {
         }
         _ => None,
     }
-}
-
-fn statements(block: Option<Node<'_>>) -> Vec<Node<'_>> {
-    block.map_or_else(Vec::new, |block| {
-        named(block)
-            .into_iter()
-            .filter(|child| child.kind() != COMMENT)
-            .collect()
-    })
 }
 
 fn next_statement(statement: Node<'_>) -> Option<Node<'_>> {

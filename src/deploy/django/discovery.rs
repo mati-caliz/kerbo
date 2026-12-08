@@ -51,6 +51,19 @@ pub fn source_root(app_directory: &Path) -> PathBuf {
     current.to_path_buf()
 }
 
+// Los archivos que hay directamente en la carpeta, sin orden.
+pub fn files_in(directory: &Path) -> Vec<PathBuf> {
+    fs::read_dir(directory)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|entry| entry.path())
+                .filter(|path| path.is_file())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 pub fn subdirectories(directory: &Path) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(directory) else {
         return Vec::new();

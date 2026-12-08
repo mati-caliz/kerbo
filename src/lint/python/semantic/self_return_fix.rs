@@ -39,11 +39,7 @@ pub fn self_return_fix(resolver: &Resolver<'_, '_>, function: Node<'_>, class: N
     let class_name = text(class.child_by_field_name(NAME_FIELD)?, source);
     let mut edits = vec![import];
     edits.extend(first_annotation_removal(resolver, function, class_name));
-    edits.push(TextEdit {
-        start: TextPoint::from_point(returns.start_position()),
-        end: TextPoint::from_point(returns.end_position()),
-        replacement: binding,
-    });
+    edits.push(TextEdit::over(returns, binding));
     Some(Fix::from_edits(source, edits).marked_unsafe())
 }
 

@@ -4,6 +4,7 @@ use super::Report;
 use super::ast::{BLOCK, BODY_FIELD, COMMENT, named};
 use super::fix_edits::{delete_between, point_of};
 use crate::fix::{Fix, TextEdit};
+use crate::line_bounds::{full_line_end, line_start};
 use crate::rules::PythonRule;
 use crate::syntax::fields::ALTERNATIVE_FIELD;
 
@@ -59,8 +60,8 @@ fn remove_else_fix(statement: Node<'_>, else_clause: Node<'_>, source: &[u8]) ->
     };
     let loop_indentation = indentation_of(statement, source)?;
     let else_line_start = line_start(source, else_clause.start_byte());
-    let body_start = line_end(source, else_clause.start_byte());
-    let body_end = line_end(source, body.end_byte().saturating_sub(1));
+    let body_start = full_line_end(source, else_clause.start_byte());
+    let body_end = full_line_end(source, body.end_byte().saturating_sub(1));
     let lines = String::from_utf8_lossy(source.get(body_start..body_end)?).into_owned();
     let indented: String = lines
         .split_inclusive(LINE_FEED)
@@ -93,23 +94,7 @@ fn indentation_of(node: Node<'_>, source: &[u8]) -> Option<String> {
         .then(|| String::from_utf8_lossy(before).into_owned())
 }
 
-fn line_start(source: &[u8], offset: usize) -> usize {
-    source
-        .get(..offset)
-        .and_then(|before| before.iter().rposition(|byte| *byte == b'\n'))
-        .map_or(0, |position| position.saturating_add(1))
-}
-
 // El final de la línea de `offset`, con su salto.
-fn line_end(source: &[u8], offset: usize) -> usize {
-    source
-        .get(offset..)
-        .and_then(|after| after.iter().position(|byte| *byte == b'\n'))
-        .map_or(source.len(), |position| {
-            offset.saturating_add(position).saturating_add(1)
-        })
-}
-
 // `loop_exits_early`: algún `break` del cuerpo corta este loop: en el cuerpo, adentro de un `if`,
 // `with`, `try` o `match`, o en el `else` de un loop anidado (el `break` de su cuerpo es suyo).
 fn exits_early(block: Node<'_>) -> bool {

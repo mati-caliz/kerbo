@@ -13,9 +13,9 @@ use crate::fix::Fix;
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
     COMMENT, FUNCTION, PARENTHESIZED, STRING, SUBSCRIPT_FIELD, TUPLE, VALUE_FIELD, fields, is_bytes, named,
-    string_prefix, text,
+    text,
 };
-use crate::lint::python::escapes::decoded;
+use crate::lint::python::escapes::StringParts;
 use crate::lint::python::fix_edits::{commented_unsafe, pad};
 use crate::rules::PythonRule;
 use crate::syntax::{SnippetLanguage, parse_snippet};
@@ -25,9 +25,6 @@ const PARAMETERS: &str = "parameters";
 const LITERAL: &str = "Literal";
 const ANNOTATED: &str = "Annotated";
 const TYPE_ALIAS: &str = "TypeAlias";
-const TRIPLE_QUOTES: [&str; 2] = ["\"\"\"", "'''"];
-const QUOTES: [&str; 2] = ["\"", "'"];
-const RAW: [char; 2] = ['r', 'R'];
 const TYPE_NODE: &str = "type";
 const STARRED: [&str; 2] = ["list_splat", "parenthesized_list_splat"];
 
@@ -156,28 +153,18 @@ impl<'tree> Annotations<'tree> for Visitor<'tree> {
     }
 
     fn content(&self, part: Node<'_>) -> Content {
-        let prefix = string_prefix(part, self.source);
-        let literal = text(part, self.source).get(prefix.len()..).unwrap_or_default();
-        let quote = TRIPLE_QUOTES
-            .iter()
-            .chain(QUOTES.iter())
-            .find(|quote| literal.starts_with(**quote))
-            .map_or(0, |quote| quote.len());
-        let raw = literal
-            .get(quote..literal.len().saturating_sub(quote))
-            .unwrap_or_default();
-        let value = if prefix.contains(RAW) {
-            raw.to_owned()
-        } else {
-            decoded(raw)
-        };
+        let parts = StringParts::of(part, self.source);
+        let value = parts.value();
         let start = part.start_position();
         Content {
-            simple: value == raw,
+            simple: value == parts.raw,
             value,
             origin: Point {
                 row: start.row,
-                column: start.column.saturating_add(prefix.len()).saturating_add(quote),
+                column: start
+                    .column
+                    .saturating_add(parts.prefix.len())
+                    .saturating_add(parts.quote),
             },
         }
     }

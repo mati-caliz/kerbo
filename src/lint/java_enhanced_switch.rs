@@ -11,17 +11,17 @@ use crate::syntax::{descendants, named_children};
 const ENHANCED_SWITCH_RELEASE: u32 = 14;
 const SWITCH: &str = "switch_expression";
 const SWITCH_KEYWORD: &str = "switch";
-const GROUP: &str = "switch_block_statement_group";
-const LABEL: &str = "switch_label";
-const BLOCK: &str = "block";
-const BREAK: &str = "break_statement";
-const CONTINUE: &str = "continue_statement";
-const YIELD: &str = "yield_statement";
-const RETURN: &str = "return_statement";
-const THROW: &str = "throw_statement";
-const COMMENT_SUFFIX: &str = "comment";
+pub(super) const GROUP: &str = "switch_block_statement_group";
+pub(super) const LABEL: &str = "switch_label";
+pub(super) const BLOCK: &str = "block";
+pub(super) const BREAK: &str = "break_statement";
+pub(super) const CONTINUE: &str = "continue_statement";
+pub(super) const YIELD: &str = "yield_statement";
+pub(super) const RETURN: &str = "return_statement";
+pub(super) const THROW: &str = "throw_statement";
+pub(super) const COMMENT_SUFFIX: &str = "comment";
 const DEFAULT: &str = "default";
-const MAX_STATEMENTS_IN_BRANCH: usize = 2;
+pub(super) const MAX_STATEMENTS_IN_BRANCH: usize = 2;
 const JUMPS: [&str; 3] = [BREAK, CONTINUE, YIELD];
 
 // `EnhancedSwitchMigration` de IntelliJ en la forma que avisa por defecto: un switch viejo que

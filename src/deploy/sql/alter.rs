@@ -44,11 +44,7 @@ fn alter_table(migration: &mut Migration, mut cursor: Cursor<'_>, target: Target
         table,
         name: normalized(&name).join("."),
     };
-    let rest = cursor.rest();
-    let rest = rest
-        .split_first()
-        .filter(|(first, _)| first.is_symbol('*'))
-        .map_or(rest, |(_, after)| after);
+    let rest = cursor.rest_after_descendants();
     for action in top_level_items(rest) {
         table_action(migration, &altered, action);
     }

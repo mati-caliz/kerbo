@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
-use super::ast::{COMMENT, named, text};
+use super::ast::{COMMENT, text};
+use crate::lint::python::ast::named;
 use crate::syntax::fields::{
     ARGUMENT_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, BODY_FIELD, FUNCTION_FIELD, KEY_FIELD, LEFT_FIELD,
     NAME_FIELD, OBJECT_FIELD, OPERATOR_FIELD, OPERATORS_FIELD, PARAMETERS_FIELD, RIGHT_FIELD,
@@ -51,6 +52,9 @@ const AND_KEYWORD: &str = "and";
 const INTEGER: &str = "integer";
 const GENERATOR: &str = "generator_expression";
 const ASYNC: &str = "async";
+const FOR_IN_CLAUSE: &str = "for_in_clause";
+const IF_CLAUSE: &str = "if_clause";
+const PAIR: &str = "pair";
 const AWAIT_KIND: &str = "await";
 const BINARY_OPERATOR: &str = "binary_operator";
 const BOOLEAN_OPERATOR: &str = "boolean_operator";
@@ -62,9 +66,7 @@ const DICTIONARY: &str = "dictionary";
 const DICTIONARY_COMPREHENSION: &str = "dictionary_comprehension";
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
 const EXPRESSION_LIST: &str = "expression_list";
-const FOR_IN_CLAUSE: &str = "for_in_clause";
 const GENERIC_TYPE: &str = "generic_type";
-const IF_CLAUSE: &str = "if_clause";
 const KEYWORD_ARGUMENT: &str = "keyword_argument";
 const LAMBDA_KIND: &str = "lambda";
 const LIST: &str = "list";
@@ -74,7 +76,6 @@ const LIST_SPLAT_PATTERN: &str = "list_splat_pattern";
 const MEMBER_TYPE: &str = "member_type";
 const NAMED_EXPRESSION: &str = "named_expression";
 const NOT_OPERATOR: &str = "not_operator";
-const PAIR: &str = "pair";
 const PARENTHESIZED_EXPRESSION: &str = "parenthesized_expression";
 const SET: &str = "set";
 const SET_COMPREHENSION: &str = "set_comprehension";
@@ -89,7 +90,7 @@ const YIELD_KIND: &str = "yield";
 // los paréntesis que pide la precedencia de `level`. Los strings y los números quedan como en el código.
 pub fn unparse(node: Node<'_>, level: u8, source: &[u8]) -> String {
     match node.kind() {
-        PARENTHESIZED_EXPRESSION => significant(node).first().map_or_else(
+        PARENTHESIZED_EXPRESSION => named(node).first().map_or_else(
             || text(node, source).to_owned(),
             |inner| unparse(*inner, level, source),
         ),
@@ -119,7 +120,7 @@ pub fn unparse(node: Node<'_>, level: u8, source: &[u8]) -> String {
         LIST_COMPREHENSION => format!("[{}]", comprehension(node, source)),
         SET_COMPREHENSION | DICTIONARY_COMPREHENSION => format!("{{{}}}", comprehension(node, source)),
         GENERATOR => format!("({})", comprehension(node, source)),
-        CONCATENATED_STRING => significant(node)
+        CONCATENATED_STRING => named(node)
             .iter()
             .map(|part| text(*part, source))
             .collect::<Vec<_>>()
@@ -141,15 +142,8 @@ pub fn group(level: u8, precedence: u8, body: String) -> String {
     }
 }
 
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
-}
-
 fn first(node: Node<'_>, level: u8, source: &[u8]) -> String {
-    significant(node)
+    named(node)
         .first()
         .map_or_else(String::new, |inner| unparse(*inner, level, source))
 }
@@ -215,7 +209,7 @@ fn unary(node: Node<'_>, level: u8, source: &[u8]) -> String {
 }
 
 fn comparison(node: Node<'_>, level: u8, source: &[u8]) -> String {
-    let operands = significant(node);
+    let operands = named(node);
     let mut cursor = node.walk();
     let operators: Vec<String> = node
         .children_by_field_name(OPERATORS_FIELD, &mut cursor)
@@ -240,7 +234,7 @@ fn comparison(node: Node<'_>, level: u8, source: &[u8]) -> String {
 }
 
 fn conditional(node: Node<'_>, level: u8, source: &[u8]) -> String {
-    let parts = significant(node);
+    let parts = named(node);
     let [body, test, orelse] = parts.as_slice() else {
         return text(node, source).to_owned();
     };
@@ -282,7 +276,7 @@ fn lambda(node: Node<'_>, level: u8, source: &[u8]) -> String {
 }
 
 fn yield_expression(node: Node<'_>, level: u8, source: &[u8]) -> String {
-    let value = significant(node)
+    let value = named(node)
         .first()
         .map(|value| format!(" {}", unparse(*value, YIELD.saturating_add(1), source)))
         .unwrap_or_default();
@@ -334,7 +328,7 @@ fn call(node: Node<'_>, source: &[u8]) -> String {
     if arguments.kind() == GENERATOR {
         return format!("{function}({})", comprehension(arguments, source));
     }
-    let rendered: Vec<String> = significant(arguments)
+    let rendered: Vec<String> = named(arguments)
         .into_iter()
         .map(|argument| match argument.kind() {
             KEYWORD_ARGUMENT => {

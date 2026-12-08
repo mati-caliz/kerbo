@@ -2,15 +2,17 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{
-    ARGUMENTS_FIELD, ASSIGNMENT, ATTRIBUTE, ATTRIBUTE_FIELD, CALL, COMMENT, EXPRESSION_STATEMENT,
-    FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, LEFT_FIELD, LIST, OBJECT_FIELD, RIGHT_FIELD, SUBSCRIPT,
-    SUBSCRIPT_FIELD, TUPLE, TYPE_FIELD, VALUE_FIELD, is_string, named, text, unparenthesized,
+    ARGUMENTS_FIELD, ASSIGNMENT, ATTRIBUTE, ATTRIBUTE_FIELD, CALL, COMMENT, FUNCTION_FIELD, IDENTIFIER,
+    KEYWORD_ARGUMENT, LEFT_FIELD, LIST, OBJECT_FIELD, RIGHT_FIELD, SUBSCRIPT, SUBSCRIPT_FIELD, TUPLE,
+    TYPE_FIELD, VALUE_FIELD, is_string, text, unparenthesized,
 };
 use super::branches::equivalent;
 use super::escapes::text_value;
 use super::fix_edits::commented_unsafe;
 use super::statement_removal::delete_statement;
 use crate::fix::Fix;
+use crate::lint::python::ast::named;
+use crate::lint::python::ast::sole_expression;
 use crate::rules::PythonRule;
 use crate::syntax::fields::{
     ALTERNATIVE_FIELD, ARGUMENT_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, OPERATOR_FIELD,
@@ -66,16 +68,9 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
     found
 }
 
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
-}
-
 // FURB188 en su forma de expresión: `texto[n:] if texto.startswith(p) else texto`.
 fn affix_expression(conditional: Node<'_>, source: &[u8]) -> Option<Report> {
-    let parts = significant(conditional);
+    let parts = named(conditional);
     let [body, test, orelse] = parts.as_slice() else {
         return None;
     };
@@ -92,14 +87,7 @@ fn affix_statement(statement: Node<'_>, source: &[u8]) -> Option<Report> {
         return None;
     }
     let test = statement.child_by_field_name(CONDITION_FIELD)?;
-    let body = significant(statement.child_by_field_name(CONSEQUENCE_FIELD)?);
-    let [only] = body.as_slice() else {
-        return None;
-    };
-    let assignment = significant(*only)
-        .first()
-        .copied()
-        .filter(|assignment| only.kind() == EXPRESSION_STATEMENT && assignment.kind() == ASSIGNMENT)?;
+    let assignment = sole_expression(statement, CONSEQUENCE_FIELD, ASSIGNMENT)?;
     if assignment.child_by_field_name(TYPE_FIELD).is_some() {
         return None;
     }
@@ -128,7 +116,7 @@ fn remove_affix_fix(node: Node<'_>, test: Node<'_>, kept: Node<'_>, source: &[u8
     } else {
         REMOVESUFFIX
     };
-    let affix = significant(call.child_by_field_name(ARGUMENTS_FIELD)?)
+    let affix = named(call.child_by_field_name(ARGUMENTS_FIELD)?)
         .into_iter()
         .next()?;
     let kept_text = text(unparenthesized(kept), source);
@@ -203,7 +191,7 @@ fn removes_affix(subscript: Node<'_>, test: Node<'_>, kept: Node<'_>, source: &[
         .map(|attribute| text(attribute, source));
     let positional: Vec<Node<'_>> = test
         .child_by_field_name(ARGUMENTS_FIELD)
-        .map(significant)
+        .map(named)
         .unwrap_or_default()
         .into_iter()
         .filter(|argument| argument.kind() != KEYWORD_ARGUMENT)
@@ -249,7 +237,7 @@ fn matches_length(bound: Node<'_>, affix: Node<'_>, negated: bool, source: &[u8]
                 .is_some_and(|function| function.kind() == IDENTIFIER && text(function, source) == LEN);
             let arguments = bound
                 .child_by_field_name(ARGUMENTS_FIELD)
-                .map(significant)
+                .map(named)
                 .unwrap_or_default();
             is_len && matches!(arguments.as_slice(), [only] if equivalent(*only, affix, source))
         }
@@ -286,7 +274,7 @@ fn index_error(subscript: Node<'_>, source: &[u8]) -> Option<Report> {
     let [slice] = slices.as_slice() else {
         return None;
     };
-    let length = i128::try_from(significant(value).len()).ok()?;
+    let length = i128::try_from(named(value).len()).ok()?;
     let index = unparenthesized(*slice);
     let position = match index.kind() {
         INTEGER => integer_value(index, source),
@@ -343,7 +331,7 @@ fn annotations_with_get(call: Node<'_>, source: &[u8]) -> Option<Report> {
     if !is_get || !is_class_dict(function.child_by_field_name(OBJECT_FIELD)?, source) {
         return None;
     }
-    let arguments = significant(call.child_by_field_name(ARGUMENTS_FIELD)?);
+    let arguments = named(call.child_by_field_name(ARGUMENTS_FIELD)?);
     if arguments.len() > MAX_GET_ARGUMENTS
         || arguments
             .iter()
@@ -364,7 +352,7 @@ fn empty_type_checking(statement: Node<'_>, source: &[u8]) -> Option<Report> {
     if condition != TYPE_CHECKING && !condition.ends_with(QUALIFIED_TYPE_CHECKING) {
         return None;
     }
-    let body = significant(statement.child_by_field_name(CONSEQUENCE_FIELD)?);
+    let body = named(statement.child_by_field_name(CONSEQUENCE_FIELD)?);
     match body.as_slice() {
         [only] if only.kind() == PASS => {
             Some(Report::at(PythonRule::TC005, *only, "").with_fix(Some(delete_statement(statement, source))))

@@ -33,60 +33,33 @@ pub(super) fn check(steps: &[Step], findings: &mut Findings) {
     }
 }
 
-const fn onbuild_problem(keyword: Keyword) -> Option<DockerfileRule> {
-    match keyword {
-        Keyword::Onbuild | Keyword::From | Keyword::Maintainer => Some(DockerfileRule::Dl3043),
-        Keyword::Run
-        | Keyword::Copy
-        | Keyword::Add
-        | Keyword::User
-        | Keyword::Workdir
-        | Keyword::Env
-        | Keyword::Arg
-        | Keyword::Cmd
-        | Keyword::Entrypoint
-        | Keyword::Healthcheck
-        | Keyword::Shell
-        | Keyword::Expose
-        | Keyword::Label
-        | Keyword::Other => None,
-    }
+fn onbuild_problem(keyword: Keyword) -> Option<DockerfileRule> {
+    matches!(keyword, Keyword::Onbuild | Keyword::From | Keyword::Maintainer)
+        .then_some(DockerfileRule::Dl3043)
 }
 
 fn plain_problems(instruction: &Instruction, defined: &mut HashSet<String>) -> Vec<DockerfileRule> {
-    match instruction.keyword {
-        Keyword::Expose => invalid_port(&instruction.arguments)
-            .then_some(DockerfileRule::Dl3011)
-            .into_iter()
-            .collect(),
-        Keyword::From => stage_problems(instruction),
-        Keyword::Label => environment_pairs(&instruction.arguments)
+    let keyword = instruction.keyword;
+    if keyword == Keyword::From {
+        return stage_problems(instruction);
+    }
+    if keyword == Keyword::Arg {
+        defined.extend(argument_name(instruction));
+        return Vec::new();
+    }
+    let failed = if keyword == Keyword::Expose {
+        invalid_port(&instruction.arguments).then_some(DockerfileRule::Dl3011)
+    } else if keyword == Keyword::Label {
+        environment_pairs(&instruction.arguments)
             .iter()
             .any(|(key, _)| invalid_label_key(key))
             .then_some(DockerfileRule::Dl3048)
-            .into_iter()
-            .collect(),
-        Keyword::Env => self_reference(instruction, defined)
-            .then_some(DockerfileRule::Dl3044)
-            .into_iter()
-            .collect(),
-        Keyword::Arg => {
-            defined.extend(argument_name(instruction));
-            Vec::new()
-        }
-        Keyword::Run
-        | Keyword::Copy
-        | Keyword::Add
-        | Keyword::User
-        | Keyword::Workdir
-        | Keyword::Cmd
-        | Keyword::Entrypoint
-        | Keyword::Healthcheck
-        | Keyword::Shell
-        | Keyword::Maintainer
-        | Keyword::Onbuild
-        | Keyword::Other => Vec::new(),
-    }
+    } else if keyword == Keyword::Env {
+        self_reference(instruction, defined).then_some(DockerfileRule::Dl3044)
+    } else {
+        None
+    };
+    failed.into_iter().collect()
 }
 
 fn invalid_label_key(key: &str) -> bool {

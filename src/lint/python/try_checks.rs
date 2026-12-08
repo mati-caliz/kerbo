@@ -4,12 +4,13 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{
-    ATTRIBUTE, ATTRIBUTE_FIELD, BLOCK, CALL, COMMENT, EXPRESSION_STATEMENT, FUNCTION_FIELD, IDENTIFIER,
-    OBJECT_FIELD, TUPLE, named, text, unparenthesized,
+    ATTRIBUTE, ATTRIBUTE_FIELD, BLOCK, CALL, COMMENT, EXPRESSION_STATEMENT, FUNCTION_FIELD, TUPLE, named,
+    text, unparenthesized,
 };
 use super::codegen;
 use super::fix_edits::{commented_unsafe, pad};
 use crate::fix::Fix;
+use crate::lint::python::ast::dotted_name;
 use crate::rules::PythonRule;
 
 const TRY: &str = "try_statement";
@@ -156,19 +157,6 @@ fn caught(handler: Node<'_>) -> Option<Node<'_>> {
 }
 
 // `UnqualifiedName`: `x` o `a.b.c`, sólo nombres.
-fn dotted_name(node: Node<'_>, source: &[u8]) -> Option<String> {
-    let node = unparenthesized(node);
-    match node.kind() {
-        IDENTIFIER => Some(text(node, source).to_owned()),
-        ATTRIBUTE => {
-            let object = dotted_name(node.child_by_field_name(OBJECT_FIELD)?, source)?;
-            let attribute = text(node.child_by_field_name(ATTRIBUTE_FIELD)?, source);
-            Some(format!("{object}.{attribute}"))
-        }
-        _ => None,
-    }
-}
-
 fn block_statements(clause: Node<'_>) -> Vec<Node<'_>> {
     named(clause)
         .into_iter()

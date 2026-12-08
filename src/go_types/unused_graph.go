@@ -1314,37 +1314,32 @@ func (g *graph) stmt(stmt ast.Stmt, by types.Object) {
 		g.seeScope(stmt, by, nil)
 		g.stmt(stmt.Init, by)
 		g.read(stmt.Tag, by)
-		for _, clause_ := range stmt.Body.List {
-			clause := clause_.(*ast.CaseClause)
-			g.seeScope(clause, by, nil)
-			for _, expr := range clause.List {
-				g.read(expr, by)
-			}
-			for _, body := range clause.Body {
-				g.stmt(body, by)
-			}
-		}
+		g.caseClauses(stmt.Body, by)
 
 	case *ast.TypeSwitchStmt:
 		g.seeScope(stmt, by, nil)
 		g.stmt(stmt.Init, by)
 		g.stmt(stmt.Assign, by)
-		for _, clause_ := range stmt.Body.List {
-			clause := clause_.(*ast.CaseClause)
-			g.seeScope(clause, by, nil)
-			for _, expr := range clause.List {
-				g.read(expr, by)
-			}
-			for _, body := range clause.Body {
-				g.stmt(body, by)
-			}
-		}
+		g.caseClauses(stmt.Body, by)
 
 	case *ast.EmptyStmt:
 		// Nothing to do
 
 	default:
 		exhaustiveTypeSwitch(stmt)
+	}
+}
+
+func (g *graph) caseClauses(body *ast.BlockStmt, by types.Object) {
+	for _, clause_ := range body.List {
+		clause := clause_.(*ast.CaseClause)
+		g.seeScope(clause, by, nil)
+		for _, expr := range clause.List {
+			g.read(expr, by)
+		}
+		for _, body := range clause.Body {
+			g.stmt(body, by)
+		}
 	}
 }
 

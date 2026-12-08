@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::printf_format::{Part, converted, parse};
 use crate::fix::Fix;
+use crate::line_bounds::line_start;
 use crate::lint::python::ast::{
     CONCATENATED_STRING, IDENTIFIER, STRING, STRING_START, TUPLE, named, text, unparenthesized,
 };
@@ -183,10 +184,7 @@ fn dictionary_parameters(dictionary: Node<'_>, source: &[u8]) -> Option<String> 
 
 fn line_indentation(node: Node<'_>, source: &[u8]) -> Option<String> {
     let start = node.start_byte();
-    let line_start = source
-        .get(..start)
-        .and_then(|before| before.iter().rposition(|byte| *byte == b'\n'))
-        .map_or(0, |newline| newline.saturating_add(1));
+    let line_start = line_start(source, start);
     let before = source.get(line_start..start)?;
     before
         .iter()

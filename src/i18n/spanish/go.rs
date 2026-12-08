@@ -1,8 +1,4 @@
-mod staticcheck;
-
-use crate::i18n::catalog::RuleText;
-use crate::rules::GoRule;
-use staticcheck::STATICCHECK_TEXTS;
+use crate::i18n::catalog::{RuleText, family_lookup};
 
 const UNKNOWN: RuleText = RuleText::new(
     "Regla de golangci-lint",
@@ -193,11 +189,4 @@ const TEXTS: [RuleText; 30] = [
     ),
 ];
 
-pub fn go(rule: GoRule) -> RuleText {
-    TEXTS.get(rule.position()).copied().unwrap_or_else(|| {
-        STATICCHECK_TEXTS
-            .iter()
-            .find(|(candidate, _)| *candidate == rule)
-            .map_or(UNKNOWN, |(_, text)| *text)
-    })
-}
+family_lookup!(go);

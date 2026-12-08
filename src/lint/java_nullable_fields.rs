@@ -9,6 +9,7 @@ use super::java_deserialization::resolved_without_construction;
 use super::java_fields::{Volatility, volatility_of};
 use super::java_nullness_annotations::is_recognized;
 use crate::syntax::fields::{DIMENSIONS_FIELD, PARAMETERS_FIELD, TYPE_FIELD};
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
 
 const NULLABLE: &str = "Nullable";
@@ -114,10 +115,7 @@ pub(super) fn nullable_element_parameters(method: Node<'_>, source: &[u8]) -> Ve
 }
 
 fn parameters_of(method: Node<'_>) -> Vec<Node<'_>> {
-    method
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(method, PARAMETERS_FIELD)
 }
 
 // Los campos `@Nullable` de las clases que encierran al método, de adentro hacia afuera: un campo
@@ -240,7 +238,7 @@ fn outer_dimension(dimensions: &str) -> &str {
     dimensions.split(OPEN_BRACKET).next().unwrap_or_default()
 }
 
-fn has_nullable_last_segment(written: Node<'_>, source: &[u8]) -> bool {
+pub fn has_nullable_last_segment(written: Node<'_>, source: &[u8]) -> bool {
     let qualified = if written.kind() == GENERIC_TYPE {
         named_children(written).into_iter().next()
     } else {

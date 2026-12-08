@@ -1,15 +1,14 @@
 use tree_sitter::Node;
 
-use super::classes::{
-    CLASS_VAR, DEFINITION_FIELD, MODULE_SEPARATOR, SeenModules, annotation_is, assignments,
-    dataclass_decorator,
-};
-use super::model::{BindingKind, Resolution};
+use super::classes::{CLASS_VAR, SeenModules, annotation_is, assignments, dataclass_decorator};
+use super::model::Resolution;
 use super::mutability::Resolver;
 use crate::lint::python::Report;
+use crate::lint::python::ast::dotted_name;
+use crate::lint::python::ast::undecorated;
 use crate::lint::python::ast::{
-    ARGUMENTS_FIELD, ATTRIBUTE, ATTRIBUTE_FIELD, BODY_FIELD, CALL, CLASS, FUNCTION, FUNCTION_FIELD,
-    IDENTIFIER, KEYWORD_ARGUMENT, NAME_FIELD, OBJECT_FIELD, TRUE, VALUE_FIELD, named, text, unparenthesized,
+    ARGUMENTS_FIELD, BODY_FIELD, CALL, FUNCTION, FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, NAME_FIELD,
+    TRUE, VALUE_FIELD, named, text, unparenthesized,
 };
 use crate::rules::PythonRule;
 
@@ -55,18 +54,6 @@ pub fn dataclass_call_defaults(
         .collect()
 }
 
-fn dotted_name(node: Node<'_>, source: &[u8]) -> Option<String> {
-    match node.kind() {
-        IDENTIFIER => Some(text(node, source).to_owned()),
-        ATTRIBUTE => {
-            let object = dotted_name(node.child_by_field_name(OBJECT_FIELD)?, source)?;
-            let attribute = text(node.child_by_field_name(ATTRIBUTE_FIELD)?, source);
-            Some(format!("{object}{MODULE_SEPARATOR}{attribute}"))
-        }
-        _ => None,
-    }
-}
-
 // La clase del archivo a la que apunta un nombre, desde donde está la dataclass.
 fn local_class<'tree>(resolver: &Resolver<'_, 'tree>, function: Node<'_>) -> Option<Node<'tree>> {
     if function.kind() != IDENTIFIER {
@@ -78,17 +65,7 @@ fn local_class<'tree>(resolver: &Resolver<'_, 'tree>, function: Node<'_>) -> Opt
     else {
         return None;
     };
-    resolver
-        .model
-        .binding(id)
-        .filter(|binding| binding.kind == BindingKind::Class)
-        .and_then(|binding| binding.site.statement)
-        .map(|statement| {
-            statement
-                .child_by_field_name(DEFINITION_FIELD)
-                .unwrap_or(statement)
-        })
-        .filter(|statement| statement.kind() == CLASS)
+    resolver.model.class_definition(id)
 }
 
 fn is_descriptor(class: Node<'_>, source: &[u8]) -> bool {
@@ -97,11 +74,7 @@ fn is_descriptor(class: Node<'_>, source: &[u8]) -> bool {
         .map(named)
         .unwrap_or_default()
         .into_iter()
-        .map(|statement| {
-            statement
-                .child_by_field_name(DEFINITION_FIELD)
-                .unwrap_or(statement)
-        })
+        .map(undecorated)
         .filter(|statement| statement.kind() == FUNCTION)
         .filter_map(|function| function.child_by_field_name(NAME_FIELD))
         .any(|name| DESCRIPTOR_METHODS.contains(&text(name, source)))

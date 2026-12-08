@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use super::java::{Declaration, JavaSummary};
+pub(super) use super::java_null_arguments::accepts;
 use super::java_nullness::{ProjectTypes, Resolved, resolve};
 use super::java_throw_functional::step_thrown;
 use super::java_throw_project::{raw_signature, visit_project};
@@ -9,7 +10,6 @@ use super::java_typed::{Typed, library_parents, library_returned};
 use crate::jvm::class_file::ClassFile;
 use crate::jvm::library::Library;
 use crate::jvm::method::Method;
-use crate::lint::java_calls::Arity;
 use crate::lint::java_owner::OwnerKind;
 use crate::lint::java_throws::{CallRoot, CallStep, ThrowOrigin};
 
@@ -374,14 +374,6 @@ fn parameters_of(method: &Method) -> &str {
         .split(DESCRIPTOR_CLOSE)
         .next()
         .unwrap_or(&method.descriptor)
-}
-
-pub(super) const fn accepts(declaration: &Declaration, arity: usize) -> bool {
-    let parameters = declaration.parameters.len();
-    match declaration.arity {
-        Arity::Fixed => arity == parameters,
-        Arity::Variadic => arity.saturating_add(1) >= parameters,
-    }
 }
 
 // Los tipos que la declaración escribió en su `throws`.

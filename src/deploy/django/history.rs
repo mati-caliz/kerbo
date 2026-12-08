@@ -5,16 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::SystemTime;
 
-use tree_sitter::Parser;
-
 use super::discovery::{self, App};
 use super::graph::{Graph, Nodes, Parents, ancestors};
 use super::model::ModelKey;
 use super::operations::{Migration, MigrationKey, Operation};
+use super::parse::parse_python;
 use super::parse::{Reader, migration};
 use super::settings::{self, Settings};
 use super::state::State;
-use crate::language::Language;
 
 const MIGRATIONS_DIRECTORY: &str = "migrations";
 const PYTHON_EXTENSION: &str = "py";
@@ -259,9 +257,7 @@ fn parse_file(path: &Path, app: &str, settings: &Settings) -> Option<Migration> 
     if !is_migration_source(&source) {
         return None;
     }
-    let mut parser = Parser::new();
-    parser.set_language(&Language::Python.grammar()?).ok()?;
-    let tree = parser.parse(&source, None)?;
+    let tree = parse_python(&source)?;
     migration(
         tree.root_node(),
         Reader {

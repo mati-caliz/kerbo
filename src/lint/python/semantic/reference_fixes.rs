@@ -4,7 +4,7 @@ use super::builtin_calls::{Arguments, keyword_argument};
 use super::call_fixes::{builtin_available, builtin_fix};
 use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::model::Model;
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
 use crate::lint::python::ast::{ARGUMENTS_FIELD, NAME_FIELD, VALUE_FIELD, text};
 use crate::lint::python::fix_edits::{Parentheses, commented_unsafe, remove_argument};
 
@@ -103,19 +103,11 @@ pub fn sys_exit_fix(
         return None;
     }
     let (name, import) = get_or_import_member(model, source, function, import_module(SYS, EXIT))?;
-    let mut edits = vec![TextEdit {
-        start: TextPoint::from_point(function.start_position()),
-        end: TextPoint::from_point(function.end_position()),
-        replacement: name,
-    }];
+    let mut edits = vec![TextEdit::over(function, name)];
     if let Some(keyword) = keyword_argument(arguments, EXIT_CODE, source)
         && let Some(value) = keyword.child_by_field_name(VALUE_FIELD)
     {
-        edits.push(TextEdit {
-            start: TextPoint::from_point(keyword.start_position()),
-            end: TextPoint::from_point(keyword.end_position()),
-            replacement: text(value, source).to_owned(),
-        });
+        edits.push(TextEdit::over(keyword, text(value, source).to_owned()));
     }
     edits.push(import);
     Some(Fix::from_edits(source, edits).marked_unsafe())
@@ -135,11 +127,7 @@ pub fn capture_output_fix(call: Node<'_>, arguments: &Arguments<'_>, source: &[u
         (stderr, stdout)
     };
     let list = call.child_by_field_name(ARGUMENTS_FIELD)?;
-    let mut edits = vec![TextEdit {
-        start: TextPoint::from_point(first.start_position()),
-        end: TextPoint::from_point(first.end_position()),
-        replacement: CAPTURE_OUTPUT_TRUE.to_owned(),
-    }];
+    let mut edits = vec![TextEdit::over(first, CAPTURE_OUTPUT_TRUE.to_owned())];
     edits.extend(remove_argument(second, list, Parentheses::Preserve, source).edits);
     Some(Fix::from_edits(source, edits).marked_unsafe())
 }
@@ -175,11 +163,7 @@ pub fn callable_fix(model: &Model<'_>, call: Node<'_>, object: Node<'_>, source:
     };
     edits.insert(
         0,
-        TextEdit {
-            start: TextPoint::from_point(call.start_position()),
-            end: TextPoint::from_point(call.end_position()),
-            replacement: format!("{binding}({})", text(object, source)),
-        },
+        TextEdit::over(call, format!("{binding}({})", text(object, source))),
     );
     Some(Fix::from_edits(source, edits).marked_unsafe())
 }
@@ -207,10 +191,6 @@ pub fn imported_fix(
     source: &[u8],
 ) -> Option<Fix> {
     let (name, import) = get_or_import_member(model, source, node, request)?;
-    let reference = TextEdit {
-        start: TextPoint::from_point(node.start_position()),
-        end: TextPoint::from_point(node.end_position()),
-        replacement: name,
-    };
+    let reference = TextEdit::over(node, name);
     Some(Fix::from_edits(source, vec![reference, import]))
 }

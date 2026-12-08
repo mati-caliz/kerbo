@@ -1,8 +1,9 @@
 use tree_sitter::Node;
 
+use super::java::local_declarators;
 use super::java::{
     ANNOTATION, ARRAY_CREATION, CLASS_BODY, CONSTRUCTOR, FINAL, IDENTIFIER, METHOD, MODIFIERS, NAME_FIELD,
-    OBJECT_CREATION, TYPE_FIELD, VARIABLE_DECLARATOR, has_modifier, text,
+    OBJECT_CREATION, TYPE_FIELD, has_modifier, text,
 };
 use super::java_chains::argument_count;
 use super::java_contracts::Constraint;
@@ -10,6 +11,7 @@ use super::java_receivers::{
     Receiver, StaticImports, Variables, qualified_type_receiver, receiver_of, simple_type_name,
     variable_types,
 };
+use crate::lint::java::call_arguments;
 use crate::syntax::fields::{
     ARGUMENTS_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, KEY_FIELD, LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD,
     RIGHT_FIELD, VALUE_FIELD,
@@ -25,13 +27,11 @@ const NULL: &str = "null_literal";
 const TRUE: &str = "true";
 const FALSE: &str = "false";
 const LAMBDA: &str = "lambda_expression";
-const LOCAL_VARIABLE: &str = "local_variable_declaration";
 const ARGUMENT_LIST: &str = "argument_list";
 const ELEMENT_VALUE_PAIR: &str = "element_value_pair";
 const TRY: &str = "try_statement";
 const TRY_WITH_RESOURCES: &str = "try_with_resources_statement";
 const CATCH: &str = "catch_clause";
-const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 const NOT_NULL_KINDS: &[&str] = &[
     "decimal_integer_literal",
     "hex_integer_literal",
@@ -126,13 +126,7 @@ fn contract_call(
         }
         _ => return None,
     };
-    let written: Vec<Node<'_>> = call
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|argument| !COMMENTS.contains(&argument.kind()))
-        .collect();
+    let written: Vec<Node<'_>> = call_arguments(call).into_iter().collect();
     let arguments: Vec<Option<Constraint>> = written
         .iter()
         .map(|argument| fact(*argument, call, source))
@@ -197,19 +191,12 @@ fn fact(argument: Node<'_>, call: Node<'_>, source: &[u8]) -> Option<Constraint>
 fn final_local_literal(identifier: Node<'_>, call: Node<'_>, source: &[u8]) -> Option<Constraint> {
     let name = text(identifier, source);
     let callable = ancestors(call).find(|node| node.kind() == METHOD || node.kind() == CONSTRUCTOR)?;
-    let declarations: Vec<(Node<'_>, Node<'_>)> = descendants(callable)
+    let declarations: Vec<(Node<'_>, Node<'_>)> = local_declarators(callable)
         .into_iter()
-        .filter(|node| node.kind() == LOCAL_VARIABLE)
-        .flat_map(|declaration| {
-            named_children(declaration)
-                .into_iter()
-                .filter(|child| child.kind() == VARIABLE_DECLARATOR)
-                .filter(|declarator| {
-                    declarator
-                        .child_by_field_name(NAME_FIELD)
-                        .is_some_and(|declared| text(declared, source) == name)
-                })
-                .map(move |declarator| (declaration, declarator))
+        .filter(|(_, declarator)| {
+            declarator
+                .child_by_field_name(NAME_FIELD)
+                .is_some_and(|declared| text(declared, source) == name)
         })
         .collect();
     let [(declaration, declarator)] = declarations.as_slice() else {

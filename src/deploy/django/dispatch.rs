@@ -2,7 +2,7 @@ use super::alter::{FieldChange, alter_field as alter_column};
 use super::columns::db_type;
 use super::deferred::{IndexKind, Kind, Statement, unique_together_name};
 use super::many_to_many::{Side, alter_many_to_many};
-use super::model::{Constraint, ConstraintKind, Model, ModelKey};
+use super::model::{Constraint, ConstraintKind, Index, Model, ModelKey};
 use super::names::{index_name, quoted};
 use super::operations::{Deletion, Located, Migration, Operation};
 use super::related;
@@ -96,19 +96,7 @@ fn render(editor: &mut Editor, context: Context<'_>, operation: &Operation) {
                 editor.create_model(created, context.after);
             }
         }
-        Operation::DeleteModel { name, deletion } => {
-            let deleted = match deletion {
-                Deletion::Immediate => context.old_model(name),
-                Deletion::MoveToPending => None,
-                Deletion::Purge => context
-                    .before
-                    .pending_model(&context.key(name))
-                    .filter(|found| found.emits_sql()),
-            };
-            if let Some(deleted) = deleted {
-                editor.delete_model(deleted, context.before);
-            }
-        }
+        Operation::DeleteModel { name, deletion } => delete_model(editor, context, name, *deletion),
         Operation::RunSql(chunks) => {
             for chunk in chunks {
                 editor.execute_raw(&chunk.sql, chunk.line);
@@ -127,29 +115,6 @@ fn render(editor: &mut Editor, context: Context<'_>, operation: &Operation) {
         },
         Operation::RenameModel { old, new } => rename_model(editor, context, old, new),
         Operation::AlterModelTable { model, .. } => rename_model(editor, context, model, model),
-        Operation::AddField { .. }
-        | Operation::RemoveField { .. }
-        | Operation::AlterField { .. }
-        | Operation::RenameField { .. } => render_field(editor, context, operation),
-        Operation::AlterUniqueTogether { .. }
-        | Operation::AlterManaged { .. }
-        | Operation::AddIndex { .. }
-        | Operation::RemoveIndex { .. }
-        | Operation::RenameIndex { .. }
-        | Operation::AddConstraint { .. }
-        | Operation::RemoveConstraint { .. }
-        | Operation::Separate { .. } => render_meta(editor, context, operation),
-    }
-}
-
-fn rename_model(editor: &mut Editor, context: Context<'_>, old: &str, new: &str) {
-    if let (Some(old_model), Some(new_model)) = (context.old_model(old), context.new_model(new)) {
-        rename::rename_model(editor, context.before, context.after, (old_model, new_model));
-    }
-}
-
-fn render_field(editor: &mut Editor, context: Context<'_>, operation: &Operation) {
-    match operation {
         Operation::AddField { model, field } => {
             if let Some(owner) = context.new_model(model) {
                 editor.add_field(owner, field, context.after);
@@ -159,40 +124,76 @@ fn render_field(editor: &mut Editor, context: Context<'_>, operation: &Operation
             model,
             name,
             deletion,
-        } => {
-            let owner = match deletion {
-                Deletion::Immediate => context.old_model(model),
-                Deletion::MoveToPending => None,
-                Deletion::Purge => context
-                    .before
-                    .pending_field_owner(&context.key(model), name)
-                    .filter(|found| found.emits_sql()),
-            };
-            if let Some(owner) = owner
-                && let Some(field) = owner.field(name)
-            {
-                editor.remove_field(owner, field, context.before);
-            }
-        }
+        } => remove_field(editor, context, model, (name, *deletion)),
         Operation::AlterField { model, field } => {
             alter_field(editor, context, model, (&field.name, &field.name));
         }
         Operation::RenameField { model, old, new } => alter_field(editor, context, model, (old, new)),
-        Operation::CreateModel(_)
-        | Operation::DeleteModel { .. }
-        | Operation::RenameModel { .. }
-        | Operation::AlterModelTable { .. }
-        | Operation::AlterUniqueTogether { .. }
-        | Operation::AlterManaged { .. }
-        | Operation::AddIndex { .. }
-        | Operation::RemoveIndex { .. }
-        | Operation::RenameIndex { .. }
-        | Operation::AddConstraint { .. }
-        | Operation::RemoveConstraint { .. }
-        | Operation::RunSql(_)
-        | Operation::CreateExtension(_)
-        | Operation::Statement { .. }
-        | Operation::Separate { .. } => {}
+        Operation::AlterUniqueTogether { model, sets } => alter_unique_together(editor, context, model, sets),
+        Operation::AddIndex {
+            model,
+            index,
+            concurrently,
+        } => add_index(editor, context, model, (index, *concurrently)),
+        Operation::RemoveIndex {
+            model,
+            name,
+            concurrently,
+        } => {
+            if context.old_model(model).is_some() {
+                let concurrent = if *concurrently { "CONCURRENTLY " } else { "" };
+                editor.execute(&format!("DROP INDEX {concurrent}IF EXISTS {}", quoted(name)));
+            }
+        }
+        Operation::RenameIndex {
+            model,
+            old,
+            old_fields,
+            new,
+        } => rename_index(editor, context, model, (old.as_deref(), old_fields, new)),
+        Operation::AddConstraint {
+            model,
+            constraint,
+            not_valid,
+        } => add_constraint_operation(editor, context, model, (constraint, *not_valid)),
+        Operation::RemoveConstraint { model, name } => remove_constraint(editor, context, model, name),
+        Operation::AlterManaged { .. } | Operation::Separate { .. } => {}
+    }
+}
+
+fn delete_model(editor: &mut Editor, context: Context<'_>, name: &str, deletion: Deletion) {
+    let deleted = match deletion {
+        Deletion::Immediate => context.old_model(name),
+        Deletion::MoveToPending => None,
+        Deletion::Purge => context
+            .before
+            .pending_model(&context.key(name))
+            .filter(|found| found.emits_sql()),
+    };
+    if let Some(deleted) = deleted {
+        editor.delete_model(deleted, context.before);
+    }
+}
+
+fn rename_model(editor: &mut Editor, context: Context<'_>, old: &str, new: &str) {
+    if let (Some(old_model), Some(new_model)) = (context.old_model(old), context.new_model(new)) {
+        rename::rename_model(editor, context.before, context.after, (old_model, new_model));
+    }
+}
+
+fn remove_field(editor: &mut Editor, context: Context<'_>, model: &str, (name, deletion): (&str, Deletion)) {
+    let owner = match deletion {
+        Deletion::Immediate => context.old_model(model),
+        Deletion::MoveToPending => None,
+        Deletion::Purge => context
+            .before
+            .pending_field_owner(&context.key(model), name)
+            .filter(|found| found.emits_sql()),
+    };
+    if let Some(owner) = owner
+        && let Some(field) = owner.field(name)
+    {
+        editor.remove_field(owner, field, context.before);
     }
 }
 
@@ -240,81 +241,51 @@ fn alter_field(editor: &mut Editor, context: Context<'_>, model: &str, (old_name
     related::rebuild_constraints(editor, &incoming, (&table, &new.column()));
 }
 
-fn render_meta(editor: &mut Editor, context: Context<'_>, operation: &Operation) {
-    match operation {
-        Operation::AlterUniqueTogether { model, sets } => alter_unique_together(editor, context, model, sets),
-        Operation::AddIndex {
-            model,
-            index,
-            concurrently,
-        } => {
-            if let Some(owner) = context.new_model(model) {
-                let kind = if *concurrently {
-                    IndexKind::Concurrent
-                } else {
-                    IndexKind::Plain
-                };
-                editor.run(&named_index(owner, index, kind));
-            }
+fn add_index(editor: &mut Editor, context: Context<'_>, model: &str, (index, concurrently): (&Index, bool)) {
+    if let Some(owner) = context.new_model(model) {
+        let kind = if concurrently {
+            IndexKind::Concurrent
+        } else {
+            IndexKind::Plain
+        };
+        editor.run(&named_index(owner, index, kind));
+    }
+}
+
+fn rename_index(
+    editor: &mut Editor,
+    context: Context<'_>,
+    model: &str,
+    (old, old_fields, new): (Option<&str>, &[String], &str),
+) {
+    let old = old.map(str::to_owned).or_else(|| {
+        context
+            .old_model(model)
+            .map(|owner| unnamed_index_name(owner, old_fields))
+    });
+    if context.new_model(model).is_some()
+        && let Some(old) = old
+    {
+        editor.execute(&format!("ALTER INDEX {} RENAME TO {}", quoted(&old), quoted(new)));
+    }
+}
+
+fn add_constraint_operation(
+    editor: &mut Editor,
+    context: Context<'_>,
+    model: &str,
+    (constraint, not_valid): (&Constraint, bool),
+) {
+    if let Some(owner) = context.new_model(model) {
+        let exclusion = matches!(constraint.kind, ConstraintKind::Exclusion { .. });
+        if exclusion
+            && editor
+                .zero_downtime()
+                .is_some_and(|backend| backend.editor.ensures_btree_gist)
+        {
+            editor.execute(BTREE_GIST_EXTENSION);
         }
-        Operation::RemoveIndex {
-            model,
-            name,
-            concurrently,
-        } => {
-            if context.old_model(model).is_some() {
-                let concurrent = if *concurrently { "CONCURRENTLY " } else { "" };
-                editor.execute(&format!("DROP INDEX {concurrent}IF EXISTS {}", quoted(name)));
-            }
-        }
-        Operation::RenameIndex {
-            model,
-            old,
-            old_fields,
-            new,
-        } => {
-            let old = old.clone().or_else(|| {
-                context
-                    .old_model(model)
-                    .map(|owner| unnamed_index_name(owner, old_fields))
-            });
-            if context.new_model(model).is_some()
-                && let Some(old) = old
-            {
-                editor.execute(&format!("ALTER INDEX {} RENAME TO {}", quoted(&old), quoted(new)));
-            }
-        }
-        Operation::AddConstraint {
-            model,
-            constraint,
-            not_valid,
-        } => {
-            if let Some(owner) = context.new_model(model) {
-                let exclusion = matches!(constraint.kind, ConstraintKind::Exclusion { .. });
-                if exclusion
-                    && editor
-                        .zero_downtime()
-                        .is_some_and(|backend| backend.editor.ensures_btree_gist)
-                {
-                    editor.execute(BTREE_GIST_EXTENSION);
-                }
-                add_constraint(editor, owner, constraint, *not_valid);
-            }
-        }
-        Operation::RemoveConstraint { model, name } => remove_constraint(editor, context, model, name),
-        Operation::CreateModel(_)
-        | Operation::DeleteModel { .. }
-        | Operation::AddField { .. }
-        | Operation::RemoveField { .. }
-        | Operation::AlterField { .. }
-        | Operation::RenameField { .. }
-        | Operation::RenameModel { .. }
-        | Operation::AlterModelTable { .. }
-        | Operation::AlterManaged { .. }
-        | Operation::RunSql(_)
-        | Operation::CreateExtension(_)
-        | Operation::Statement { .. }
-        | Operation::Separate { .. } => {}
+        add_constraint(editor, owner, constraint, not_valid);
     }
 }
 

@@ -1,4 +1,5 @@
 use super::java_tokens::Token;
+use super::java_tokens::code_tokens;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
 
@@ -18,11 +19,7 @@ const INSTANCEOF: &str = "instanceof";
 // la línea: van al principio de la siguiente. Los vecinos son los tokens de al lado, paréntesis
 // incluidos: con `&& (` al final de la línea, Checkstyle no avisa.
 pub fn reported(tokens: &[Token<'_>]) -> Vec<LintFinding> {
-    let code: Vec<Token<'_>> = tokens
-        .iter()
-        .copied()
-        .filter(|token| !token.is_comment())
-        .collect();
+    let code = code_tokens(tokens);
     code.iter()
         .enumerate()
         .filter(|(_, token)| wraps(token))

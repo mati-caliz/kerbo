@@ -2,16 +2,14 @@ use std::collections::HashSet;
 
 use tree_sitter::Node;
 
-use super::classes::{
-    CLASS_VAR, DEFINITION_FIELD, SeenModules, annotation_is, any_base, assignments, dataclass_decorator,
-};
+use super::classes::{CLASS_VAR, SeenModules, annotation_is, any_base, assignments, dataclass_decorator};
 use super::mutability::{Resolver, without_subscript};
 use super::parameters::{Signature, has_default};
 use super::post_init_fix::{PostInit, initvar_fix};
 use crate::lint::python::Report;
+use crate::lint::python::ast::undecorated;
 use crate::lint::python::ast::{
-    BODY_FIELD, CALL, DECORATED, FUNCTION, FUNCTION_FIELD, NAME_FIELD, VALUE_FIELD, named, text,
-    unparenthesized,
+    BODY_FIELD, CALL, FUNCTION, FUNCTION_FIELD, NAME_FIELD, VALUE_FIELD, named, text, unparenthesized,
 };
 use crate::rules::PythonRule;
 
@@ -75,15 +73,7 @@ fn post_init_defaults(resolver: &Resolver<'_, '_>, class: Node<'_>) -> Vec<Repor
         .map(named)
         .unwrap_or_default()
         .into_iter()
-        .map(|statement| {
-            if statement.kind() == DECORATED {
-                statement
-                    .child_by_field_name(DEFINITION_FIELD)
-                    .unwrap_or(statement)
-            } else {
-                statement
-            }
-        })
+        .map(undecorated)
         .filter(|function| {
             function.kind() == FUNCTION
                 && function

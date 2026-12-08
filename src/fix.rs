@@ -35,6 +35,17 @@ pub struct Fix {
     pub rank: usize,
 }
 
+impl TextEdit {
+    // Reemplaza el nodo entero por `replacement`.
+    pub fn over(node: Node<'_>, replacement: String) -> Self {
+        Self {
+            start: TextPoint::from_point(node.start_position()),
+            end: TextPoint::from_point(node.end_position()),
+            replacement,
+        }
+    }
+}
+
 impl TextPoint {
     pub const fn from_point(point: Point) -> Self {
         Self {

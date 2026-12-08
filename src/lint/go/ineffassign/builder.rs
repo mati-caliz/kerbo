@@ -149,32 +149,17 @@ impl<'file> Builder<'file> {
     }
 
     fn escaping(expr: &Expr) -> Option<IdentId> {
-        match expr {
-            Expr::Unary {
-                op: UnaryOp::Address,
-                operand,
-            } => Self::address_target(operand),
-            Expr::Selector { operand, .. } | Expr::Slice { operand, .. } => operand.unparen_ident(),
-            Expr::Ident(_)
-            | Expr::BasicLit(_)
-            | Expr::CompositeLit { .. }
-            | Expr::KeyValue { .. }
-            | Expr::FuncLit { .. }
-            | Expr::Paren(_)
-            | Expr::Index { .. }
-            | Expr::TypeAssert { .. }
-            | Expr::Call { .. }
-            | Expr::Star(_)
-            | Expr::Unary { .. }
-            | Expr::Binary { .. }
-            | Expr::Ellipsis(_)
-            | Expr::ArrayType { .. }
-            | Expr::StructType(_)
-            | Expr::FuncType(_)
-            | Expr::InterfaceType(_)
-            | Expr::MapType { .. }
-            | Expr::ChanType(_) => None,
+        if let Expr::Unary {
+            op: UnaryOp::Address,
+            operand,
+        } = expr
+        {
+            return Self::address_target(operand);
         }
+        if let Expr::Selector { operand, .. } | Expr::Slice { operand, .. } = expr {
+            return operand.unparen_ident();
+        }
+        None
     }
 
     fn address_target(operand: &Expr) -> Option<IdentId> {

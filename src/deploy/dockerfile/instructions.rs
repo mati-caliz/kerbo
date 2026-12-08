@@ -242,24 +242,12 @@ fn environment_names(instruction: &Instruction) -> Vec<String> {
 }
 
 fn sensitive_names(instruction: &Instruction, findings: &mut Findings) {
-    let names = match instruction.keyword {
-        Keyword::Arg => argument_name(instruction).into_iter().collect(),
-        Keyword::Env => environment_names(instruction),
-        Keyword::From
-        | Keyword::Run
-        | Keyword::Copy
-        | Keyword::Add
-        | Keyword::User
-        | Keyword::Workdir
-        | Keyword::Cmd
-        | Keyword::Entrypoint
-        | Keyword::Healthcheck
-        | Keyword::Shell
-        | Keyword::Maintainer
-        | Keyword::Expose
-        | Keyword::Onbuild
-        | Keyword::Label
-        | Keyword::Other => return,
+    let names = if instruction.keyword == Keyword::Arg {
+        argument_name(instruction).into_iter().collect()
+    } else if instruction.keyword == Keyword::Env {
+        environment_names(instruction)
+    } else {
+        return;
     };
     let sensitive = names.iter().find(|name| {
         let lowercase = name.to_lowercase();

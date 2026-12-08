@@ -2,12 +2,12 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{
-    CALL, CLASS, COMMENT, DECORATED, FUNCTION, FUNCTION_FIELD, TUPLE, VALUE_FIELD, named, text,
-    unparenthesized,
+    CALL, CLASS, DECORATED, FUNCTION, FUNCTION_FIELD, TUPLE, VALUE_FIELD, text, unparenthesized,
 };
 use super::branches::equivalent;
 use super::fix_edits::{delete_between, has_comment_within};
 use crate::fix::Fix;
+use crate::lint::python::ast::named;
 use crate::rules::PythonRule;
 use crate::syntax::fields::{ARGUMENTS_FIELD, BODY_FIELD};
 
@@ -40,22 +40,15 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
     found
 }
 
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
-}
-
 // PT031: `with pytest.warns(...)` con más de una sentencia adentro. Como ruff, deja pasar una
 // definición (para probar decoradores), un `for` vacío y un `with` con una sola sentencia simple.
 fn warns_with_statements(statement: Node<'_>, source: &[u8]) -> Option<Report> {
-    let warns = significant(*significant(statement).first()?)
+    let warns = named(*named(statement).first()?)
         .into_iter()
-        .filter_map(|item| significant(item).first().copied())
+        .filter_map(|item| named(item).first().copied())
         .map(|value| {
             if value.kind() == AS_PATTERN {
-                significant(value).first().copied().unwrap_or(value)
+                named(value).first().copied().unwrap_or(value)
             } else {
                 value
             }
@@ -67,13 +60,13 @@ fn warns_with_statements(statement: Node<'_>, source: &[u8]) -> Option<Report> {
                     .child_by_field_name(FUNCTION_FIELD)
                     .is_some_and(|function| text(function, source) == PYTEST_WARNS)
         });
-    let body = significant(statement.child_by_field_name(BODY_FIELD)?);
+    let body = named(statement.child_by_field_name(BODY_FIELD)?);
     let trivial = match body.as_slice() {
         [only] if only.kind() == FOR => only
             .child_by_field_name(BODY_FIELD)
-            .is_some_and(|loop_body| significant(loop_body).iter().all(|inner| is_placeholder(*inner))),
+            .is_some_and(|loop_body| named(loop_body).iter().all(|inner| is_placeholder(*inner))),
         [only] if only.kind() == WITH => only.child_by_field_name(BODY_FIELD).is_some_and(|inner| {
-            matches!(significant(inner).as_slice(), [single] if !COMPOUND.contains(&single.kind())
+            matches!(named(inner).as_slice(), [single] if !COMPOUND.contains(&single.kind())
                 && !DEFINITIONS.contains(&single.kind()) && single.kind() != WITH)
         }),
         [only] => !COMPOUND.contains(&only.kind()),
@@ -84,17 +77,17 @@ fn warns_with_statements(statement: Node<'_>, source: &[u8]) -> Option<Report> {
 fn is_placeholder(statement: Node<'_>) -> bool {
     PLACEHOLDERS.contains(&statement.kind())
         || (statement.kind() == EXPRESSION_STATEMENT
-            && significant(statement)
+            && named(statement)
                 .iter()
                 .all(|value| PLACEHOLDERS.contains(&value.kind())))
 }
 // PT014: un caso repetido en `@pytest.mark.parametrize`. Avisa en el repetido.
 fn duplicate_parametrize_cases(definition: Node<'_>, source: &[u8]) -> Vec<Report> {
     let mut found = Vec::new();
-    for call in significant(definition)
+    for call in named(definition)
         .into_iter()
         .filter(|decorator| decorator.kind() == DECORATOR)
-        .filter_map(|decorator| significant(decorator).first().copied())
+        .filter_map(|decorator| named(decorator).first().copied())
         .filter(|call| {
             call.kind() == CALL
                 && call
@@ -104,7 +97,7 @@ fn duplicate_parametrize_cases(definition: Node<'_>, source: &[u8]) -> Vec<Repor
     {
         let arguments = call
             .child_by_field_name(ARGUMENTS_FIELD)
-            .map(significant)
+            .map(named)
             .unwrap_or_default();
         let values = arguments
             .iter()
@@ -120,7 +113,7 @@ fn duplicate_parametrize_cases(definition: Node<'_>, source: &[u8]) -> Vec<Repor
         let Some(values) = values.filter(|values| LIST_KINDS.contains(&values.kind())) else {
             continue;
         };
-        let cases = significant(values);
+        let cases = named(values);
         for (index, case) in cases.iter().enumerate() {
             if cases
                 .iter()

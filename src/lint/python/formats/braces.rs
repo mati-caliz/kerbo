@@ -1,13 +1,9 @@
 use super::template::named_escape_end;
+use super::template::{
+    ATTRIBUTE, BACKSLASH, CLOSING, CONVERSION_SEPARATOR, INDEX_CLOSING, INDEX_OPENING, OPENING,
+    SPEC_SEPARATOR,
+};
 
-const BACKSLASH: char = '\\';
-const OPENING: char = '{';
-const CLOSING: char = '}';
-const SPEC_SEPARATOR: char = ':';
-const CONVERSION_SEPARATOR: char = '!';
-const ATTRIBUTE: char = '.';
-const INDEX_OPENING: char = '[';
-const INDEX_CLOSING: char = ']';
 const ALIGNMENTS: [char; 4] = ['<', '>', '=', '^'];
 const SIGNS: [char; 3] = ['+', '-', ' '];
 const ALTERNATE_FORM: char = '#';

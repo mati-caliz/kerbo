@@ -2,9 +2,8 @@ use tree_sitter::Node;
 
 use super::type_hints::{Hints, unwrapped};
 use crate::lint::python::ast::{COMMENT, is_string, named};
-use crate::lint::python::escapes::text_value;
+use crate::lint::python::escapes::quoted_expression;
 use crate::syntax::fields::{PARAMETERS_FIELD, TYPE_FIELD};
-use crate::syntax::{SnippetLanguage, parse_snippet};
 
 const POSITIONAL_SEPARATOR: &str = "positional_separator";
 const KEYWORD_SEPARATOR: &str = "keyword_separator";
@@ -89,21 +88,11 @@ pub fn matches_annotation(
     if !is_string(annotation) {
         return predicate(hints, annotation);
     }
-    let Some(value) = text_value(annotation, hints.source) else {
-        return false;
-    };
-    let value = value.trim();
-    let Some(tree) = parse_snippet(SnippetLanguage::Python, value) else {
-        return false;
-    };
-    let root = tree.root_node();
-    let expression = named(root)
-        .into_iter()
-        .next()
-        .and_then(|statement| named(statement).into_iter().next());
-    let inner = Hints {
-        model: hints.model,
-        source: value.as_bytes(),
-    };
-    !root.has_error() && expression.is_some_and(|expression| predicate(inner, unwrapped(expression)))
+    quoted_expression(annotation, hints.source, |expression, source| {
+        let inner = Hints {
+            model: hints.model,
+            source,
+        };
+        predicate(inner, unwrapped(expression))
+    })
 }

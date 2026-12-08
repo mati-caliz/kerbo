@@ -118,6 +118,7 @@ pub struct Unresolved {
 }
 
 pub use super::module_identity::ModuleIdentity;
+use crate::lint::python::ast::{CLASS, undecorated};
 
 #[derive(Debug)]
 pub struct Model<'tree> {
@@ -173,6 +174,20 @@ impl<'tree> Model<'tree> {
 
     pub fn binding(&self, id: BindingId) -> Option<&Binding<'tree>> {
         self.bindings.get(id)
+    }
+
+    // Lo que el nombre tiene ligado en el módulo, si tiene algo.
+    pub fn module_name(&self, name: &str) -> Option<BindingId> {
+        self.scope_of(MODULE_SCOPE).names.get(name).copied()
+    }
+
+    // La sentencia `class` del archivo que ligó el nombre, aunque esté decorada.
+    pub fn class_definition(&self, id: BindingId) -> Option<Node<'tree>> {
+        self.binding(id)
+            .filter(|binding| binding.kind == BindingKind::Class)
+            .and_then(|binding| binding.site.statement)
+            .map(undecorated)
+            .filter(|statement| statement.kind() == CLASS)
     }
 
     pub fn push_branch(&mut self) {

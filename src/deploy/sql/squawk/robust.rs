@@ -5,10 +5,10 @@ use super::transactions::alembic_version_transaction;
 use crate::deploy::Violation;
 use crate::deploy::sql::columns::constraint;
 use crate::deploy::sql::cursor::Cursor;
+use crate::deploy::sql::cursor::TABLE_QUALIFIERS;
 use crate::deploy::sql::lexer::Token;
 use crate::rules::MigrationRule;
 
-const TABLE_QUALIFIERS: &[&str] = &["global", "local", "temp", "temporary", "unlogged"];
 const TEMPORARY: &[&str] = &["temp", "temporary"];
 const TABLE_CONSTRAINT_STARTS: &[&str] = &["constraint", "primary", "unique", "foreign", "check", "exclude"];
 

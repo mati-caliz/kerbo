@@ -20,6 +20,7 @@ use crate::jvm::library::Library;
 use crate::lint::LintFinding;
 use crate::lint::java_calls::{Arity, Body, ResultUse, ReturnType, Returns, Visibility};
 use crate::lint::java_receivers::Receiver;
+use crate::lint::java_same_value::shared_value;
 use crate::rules::JavaRule;
 
 const STRING_QUOTE: char = '"';
@@ -114,8 +115,8 @@ fn same_parameter_values<'summary>(
         .iter()
         .enumerate()
         .filter_map(|(index, parameter)| {
-            let value =
-                shared_argument(&calls, index).filter(|value| project.is_movable_into(value, file))?;
+            let value = shared_value(calls.iter().map(|call| call.arguments.as_slice()), index)
+                .filter(|value| project.is_movable_into(value, file))?;
             Some(lint_at(
                 JavaRule::SameParameterValue,
                 &parameter.position,
@@ -123,16 +124,6 @@ fn same_parameter_values<'summary>(
             ))
         })
         .collect()
-}
-
-fn shared_argument(calls: &[&CallSite], index: usize) -> Option<String> {
-    let mut values = calls
-        .iter()
-        .map(|call| call.arguments.get(index).cloned().flatten());
-    let first = values.next()??;
-    values
-        .all(|value| value.as_deref() == Some(first.as_str()))
-        .then_some(first)
 }
 
 // UnusedReturnValue: un método que devuelve algo, al que todas las llamadas del proyecto le tiran

@@ -230,34 +230,18 @@ struct Variables {
 impl Variables {
     fn update(&mut self, step: &Step) {
         let instruction = &step.instruction;
-        match instruction.keyword {
-            Keyword::From => self.new_stage(&BaseImage::parse(instruction)),
-            Keyword::Env => {
-                let names = environment_pairs(&instruction.arguments)
-                    .into_iter()
-                    .map(|(name, _)| name);
-                self.environment.entry(self.stage).or_default().extend(names);
+        if instruction.keyword == Keyword::From {
+            self.new_stage(&BaseImage::parse(instruction));
+        } else if instruction.keyword == Keyword::Env {
+            let names = environment_pairs(&instruction.arguments)
+                .into_iter()
+                .map(|(name, _)| name);
+            self.environment.entry(self.stage).or_default().extend(names);
+        } else if instruction.keyword == Keyword::Arg {
+            let name = instruction.arguments.split(['=', ' ']).next().unwrap_or_default();
+            if !name.is_empty() {
+                self.arguments.insert(name.to_owned());
             }
-            Keyword::Arg => {
-                let name = instruction.arguments.split(['=', ' ']).next().unwrap_or_default();
-                if !name.is_empty() {
-                    self.arguments.insert(name.to_owned());
-                }
-            }
-            Keyword::Run
-            | Keyword::Copy
-            | Keyword::Add
-            | Keyword::User
-            | Keyword::Workdir
-            | Keyword::Cmd
-            | Keyword::Entrypoint
-            | Keyword::Healthcheck
-            | Keyword::Shell
-            | Keyword::Maintainer
-            | Keyword::Expose
-            | Keyword::Onbuild
-            | Keyword::Label
-            | Keyword::Other => {}
         }
     }
 

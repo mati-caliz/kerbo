@@ -3,13 +3,15 @@ use tree_sitter::Node;
 use super::aliases::raise_reports;
 use super::compound_checks::compound_reports;
 use super::effects::useless_expression;
-use super::model::{BindingKind, GLOBAL, MODULE_SCOPE, NAME_ERROR, NONLOCAL, ScopeKind, Site};
+use super::model::{BindingKind, GLOBAL, NAME_ERROR, NONLOCAL, ScopeKind, Site};
 use super::qualified::is_builtin_named;
 use super::targets::Store;
 use super::typecheck::TypeChecks;
 use super::{Mode, Visitor};
 use crate::lint::python::Report;
+use crate::lint::python::ast::identifier_children;
 use crate::lint::python::ast::text;
+use crate::lint::python::ast::without_alias;
 use crate::lint::python::ast::{
     ASSIGNMENT, AUGMENTED_ASSIGNMENT, BLOCK, BODY_FIELD, CLASS, COMMENT, DECORATED, EXPRESSION_STATEMENT,
     FUNCTION, FUTURE_IMPORT, IDENTIFIER, IMPORT, IMPORT_FROM, LEFT_FIELD, RIGHT_FIELD, TUPLE, VALUE_FIELD,
@@ -226,13 +228,7 @@ impl<'tree> Statements<'tree> for Visitor<'tree> {
             .iter()
             .filter(|clause| clause.kind() == EXCEPT)
             .filter_map(|clause| clause.child_by_field_name(VALUE_FIELD))
-            .map(|value| {
-                if value.kind() == AS_PATTERN {
-                    named(value).first().copied().unwrap_or(value)
-                } else {
-                    value
-                }
-            })
+            .map(without_alias)
             .flat_map(|value| {
                 if value.kind() == TUPLE {
                     named(value)
@@ -296,12 +292,9 @@ impl<'tree> Statements<'tree> for Visitor<'tree> {
         if self.model.current().kind == ScopeKind::Module {
             return;
         }
-        for name in named(statement)
-            .into_iter()
-            .filter(|name| name.kind() == IDENTIFIER)
-        {
+        for name in identifier_children(statement) {
             let text = self.text(name);
-            let module = self.model.scope_of(MODULE_SCOPE).names.get(text).copied();
+            let module = self.model.module_name(text);
             let site = Site {
                 at: name.start_position(),
                 node: Some(name),
@@ -317,10 +310,7 @@ impl<'tree> Statements<'tree> for Visitor<'tree> {
         if self.model.current().kind == ScopeKind::Module {
             return;
         }
-        for name in named(statement)
-            .into_iter()
-            .filter(|name| name.kind() == IDENTIFIER)
-        {
+        for name in identifier_children(statement) {
             let text = self.text(name);
             let enclosing = self.model.ancestors(self.model.scope).skip(1).find_map(|scope| {
                 let found = self.model.scope_of(scope);

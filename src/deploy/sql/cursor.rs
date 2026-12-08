@@ -2,6 +2,8 @@ use super::lexer::Token;
 
 const STATEMENT_END: char = ';';
 const LIST_SEPARATOR: char = ',';
+pub const TABLE_QUALIFIERS: &[&str] = &["global", "local", "temp", "temporary", "unlogged"];
+const DESCENDANTS_MARK: char = '*';
 const OPEN_PARENTHESIS: char = '(';
 const CLOSE_PARENTHESIS: char = ')';
 const QUALIFIER_SEPARATOR: char = '.';
@@ -13,19 +15,42 @@ pub fn statements(tokens: &[Token]) -> Vec<&[Token]> {
         .collect()
 }
 
-pub fn top_level_items(tokens: &[Token]) -> Vec<&[Token]> {
-    let mut items = Vec::new();
+// Los tokens que están fuera de todo paréntesis, con su posición, sin contar los paréntesis.
+pub fn top_level_tokens(tokens: &[Token]) -> impl Iterator<Item = (usize, &Token)> {
     let mut depth = 0_usize;
-    let mut start = 0_usize;
-    for (index, token) in tokens.iter().enumerate() {
+    tokens.iter().enumerate().filter(move |(_, token)| {
+        if token.is_symbol(OPEN_PARENTHESIS) {
+            depth = depth.saturating_add(1);
+            false
+        } else if token.is_symbol(CLOSE_PARENTHESIS) {
+            depth = depth.saturating_sub(1);
+            false
+        } else {
+            depth == 0
+        }
+    })
+}
+
+// La posición del paréntesis que cierra el que abre al principio de los tokens.
+pub fn closing_parenthesis(tokens: &[Token]) -> Option<usize> {
+    let mut depth = 0_usize;
+    tokens.iter().position(|token| {
         if token.is_symbol(OPEN_PARENTHESIS) {
             depth = depth.saturating_add(1);
         } else if token.is_symbol(CLOSE_PARENTHESIS) {
             depth = depth.saturating_sub(1);
-        } else if depth == 0 && token.is_symbol(LIST_SEPARATOR) {
-            items.extend(tokens.get(start..index));
-            start = index.saturating_add(1);
+            return depth == 0;
         }
+        false
+    })
+}
+
+pub fn top_level_items(tokens: &[Token]) -> Vec<&[Token]> {
+    let mut items = Vec::new();
+    let mut start = 0_usize;
+    for (index, _) in top_level_tokens(tokens).filter(|(_, token)| token.is_symbol(LIST_SEPARATOR)) {
+        items.extend(tokens.get(start..index));
+        start = index.saturating_add(1);
     }
     items.extend(tokens.get(start..));
     items.retain(|item| !item.is_empty());
@@ -33,18 +58,9 @@ pub fn top_level_items(tokens: &[Token]) -> Vec<&[Token]> {
 }
 
 pub fn top_level_words(tokens: &[Token]) -> Vec<&str> {
-    let mut depth = 0_usize;
-    let mut words = Vec::new();
-    for token in tokens {
-        if token.is_symbol(OPEN_PARENTHESIS) {
-            depth = depth.saturating_add(1);
-        } else if token.is_symbol(CLOSE_PARENTHESIS) {
-            depth = depth.saturating_sub(1);
-        } else if depth == 0 {
-            words.extend(token.word());
-        }
-    }
-    words
+    top_level_tokens(tokens)
+        .filter_map(|(_, token)| token.word())
+        .collect()
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -77,6 +93,29 @@ impl<'tokens> Cursor<'tokens> {
             self.next_token();
         }
         found
+    }
+
+    // `CREATE [OR REPLACE] [TEMP | UNLOGGED ...] TABLE [IF NOT EXISTS]`: si no es una creación de tabla,
+    // deja el cursor donde haya llegado y devuelve false.
+    pub fn eat_create_table(&mut self) -> bool {
+        if !self.eat("create") {
+            return false;
+        }
+        self.eat_sequence(&["or", "replace"]);
+        while self.eat_any(TABLE_QUALIFIERS) {}
+        if !self.eat("table") {
+            return false;
+        }
+        self.eat_sequence(&["if", "not", "exists"]);
+        true
+    }
+
+    // Lo que sigue, sin el `*` que pide incluir las tablas hijas (`ALTER TABLE ONLY padre *`).
+    pub fn rest_after_descendants(&self) -> &'tokens [Token] {
+        let rest = self.tokens;
+        rest.split_first()
+            .filter(|(first, _)| first.is_symbol(DESCENDANTS_MARK))
+            .map_or(rest, |(_, after)| after)
     }
 
     pub fn eat_sequence(&mut self, words: &[&str]) -> bool {

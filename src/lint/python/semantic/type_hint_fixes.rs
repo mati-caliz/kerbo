@@ -3,11 +3,11 @@ use tree_sitter::Node;
 use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::type_hints::{Hints, subscript_parts, unwrapped};
 use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::lint::python::ast::is_union_operator;
 use crate::lint::python::ast::{RIGHT_FIELD, named, text};
 use crate::lint::python::branches::equivalent;
 use crate::lint::python::codegen;
 use crate::lint::python::fix_edits::{Parentheses, commented_unsafe, remove_argument};
-use crate::syntax::fields::OPERATOR_FIELD;
 
 const ELEMENT_SEPARATOR: &str = ", ";
 const ASYNC_PREFIX: &str = "Async";
@@ -18,9 +18,6 @@ const LITERAL: &str = "Literal";
 const UNION: &str = "Union";
 const NONE_LITERAL: &str = "none";
 const NONE_WORD: &str = "None";
-const UNION_TYPE: &str = "union_type";
-const BINARY_OPERATOR: &str = "binary_operator";
-const BIT_OR: &str = "|";
 const WRAPPERS: [&str; 2] = ["type", "parenthesized_expression"];
 const STATEMENT_PARENTS: [&str; 2] = ["module", "block"];
 
@@ -102,28 +99,20 @@ pub fn none_literal_replacement(literal: Node<'_>, members: &[Node<'_>], source:
 
 fn inside_union_with_none(literal: Node<'_>, source: &[u8]) -> bool {
     let root = std::iter::successors(literal.parent(), Node::parent)
-        .take_while(|ancestor| is_bit_or(*ancestor, source) || WRAPPERS.contains(&ancestor.kind()))
+        .take_while(|ancestor| is_union_operator(*ancestor, source) || WRAPPERS.contains(&ancestor.kind()))
         .last();
     let Some(root) = root else {
         return false;
     };
     let mut pending = vec![root];
     while let Some(node) = pending.pop() {
-        if is_bit_or(node, source) || WRAPPERS.contains(&node.kind()) {
+        if is_union_operator(node, source) || WRAPPERS.contains(&node.kind()) {
             pending.extend(named(node));
         } else if node.kind() == NONE_LITERAL {
             return true;
         }
     }
     false
-}
-
-fn is_bit_or(node: Node<'_>, source: &[u8]) -> bool {
-    node.kind() == UNION_TYPE
-        || (node.kind() == BINARY_OPERATOR
-            && node
-                .child_by_field_name(OPERATOR_FIELD)
-                .is_some_and(|operator| text(operator, source) == BIT_OR))
 }
 
 fn enclosing_statement(node: Node<'_>) -> Option<Node<'_>> {
@@ -233,11 +222,7 @@ pub fn iterator_fix(
         style: ImportStyle::ImportFrom,
     };
     let (binding, import) = get_or_import_member(hints.model, hints.source, head, request)?;
-    let mut edits = vec![TextEdit {
-        start: TextPoint::from_point(head.start_position()),
-        end: TextPoint::from_point(head.end_position()),
-        replacement: binding,
-    }];
+    let mut edits = vec![TextEdit::over(head, binding)];
     if let (Some(first), Some(last)) = (slices.first(), slices.last()) {
         edits.push(TextEdit {
             start: TextPoint::from_point(first.start_position()),

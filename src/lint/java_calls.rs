@@ -11,7 +11,6 @@ use super::java_constants::{Constants, constant_value, constants_in};
 use super::java_implicit_constructor::implicit_enum_constructor;
 use super::java_lambda_flows::{STATIC_INITIALIZER, lambda_flows};
 use super::java_null_flow::{NullFlow, null_flows};
-use super::java_nullness_annotations::is_recognized;
 use super::java_owner::{Owner, annotation_names, mentioned_name, owner_of};
 use super::java_receivers::{
     Receiver, StaticImports, Variables, simple_type_name, supertypes, type_arguments, variable_types,
@@ -40,7 +39,6 @@ const ENUM_CONSTANT: &str = "enum_constant";
 const PUBLIC: &str = "public";
 const PROTECTED: &str = "protected";
 const OVERRIDE: &str = "Override";
-const ANNOTATIONS: &[&str] = &["marker_annotation", "annotation"];
 const INVOCATION: &str = "method_invocation";
 const CREATION: &str = "object_creation_expression";
 const EXPLICIT_CONSTRUCTOR: &str = "explicit_constructor_invocation";
@@ -53,7 +51,6 @@ const SPREAD_PARAMETER: &str = "spread_parameter";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const THIS: &str = "this";
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
-const QUALIFIER_SEPARATOR: char = '.';
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Visibility {
@@ -322,17 +319,9 @@ pub fn has_modifier(node: Node<'_>, modifier: &str, source: &[u8]) -> bool {
 }
 
 pub(super) fn annotated_with(node: Node<'_>, simple_name: &str, source: &[u8]) -> bool {
-    modifiers(node).is_some_and(|modifiers| {
-        named_children(modifiers)
-            .into_iter()
-            .filter(|child| ANNOTATIONS.contains(&child.kind()))
-            .filter_map(|annotation| annotation.child_by_field_name(NAME_FIELD))
-            .filter(|name| is_recognized(*name, source))
-            .any(|name| {
-                let written = text(name, source);
-                written.rsplit(QUALIFIER_SEPARATOR).next() == Some(simple_name)
-            })
-    })
+    annotation_names(node, source)
+        .iter()
+        .any(|name| name == simple_name)
 }
 
 fn in_enum(constructor: Node<'_>) -> bool {

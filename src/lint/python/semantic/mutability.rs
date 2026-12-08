@@ -121,6 +121,17 @@ pub struct Resolver<'model, 'tree> {
     pub scope: ScopeId,
 }
 
+impl<'model, 'tree> Resolver<'model, 'tree> {
+    // Desde el alcance en el que está parado el recorrido.
+    pub const fn current(model: &'model Model<'tree>, source: &'model [u8]) -> Self {
+        Self {
+            model,
+            source,
+            scope: model.scope,
+        }
+    }
+}
+
 impl Resolver<'_, '_> {
     pub fn qualified(&self, node: Node<'_>) -> Option<String> {
         qualified_name_from(self.model, self.scope, node, self.source)

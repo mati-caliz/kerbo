@@ -1,10 +1,12 @@
 use tree_sitter::Node;
 
+use super::builtin_calls::CallSite;
 use super::builtin_calls::{Arguments, arguments, keyword_value};
 use super::call_rewrites::{call_rewrite_fix, print_message_fix};
 use super::model::Model;
 use super::mutability::Resolver;
 use super::qualified::{is_builtin_named, qualified_name};
+use super::type_hints::Hints;
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
     ATTRIBUTE, ATTRIBUTE_FIELD, CALL, COMMENT, FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, OBJECT_FIELD,
@@ -53,30 +55,25 @@ const NON_CALLABLE: [&str; 20] = [
 // RUF024 (`dict.fromkeys` con un valor mutable compartido), RUF026 (`defaultdict(default_factory=...)`,
 // que es posicional), RUF048 (`map(int, __version__.split("."))`) y RUF058 (`starmap` sobre un `zip`).
 // Avisan en la llamada.
-pub fn ruff_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Vec<Report> {
-    let Some(function) = call.child_by_field_name(FUNCTION_FIELD) else {
-        return Vec::new();
-    };
-    let given = arguments(call);
-    let resolver = Resolver {
-        model,
-        source,
-        scope: model.scope,
-    };
-    let rule = if is_mutable_fromkeys(&resolver, function, &given) {
+pub fn ruff_call_reports(site: &CallSite<'_, '_, '_>) -> Vec<Report> {
+    let Hints { model, source } = site.hints;
+    let (function, given) = (site.function, &site.given);
+    let rule = if is_mutable_fromkeys(&site.resolver(), function, given) {
         Some(PythonRule::RUF024)
-    } else if is_keyword_default_factory(model, source, function, &given) {
+    } else if is_keyword_default_factory(model, source, function, given) {
         Some(PythonRule::RUF026)
-    } else if is_version_parsing(model, source, function, &given) {
+    } else if is_version_parsing(model, source, function, given) {
         Some(PythonRule::RUF048)
-    } else if is_starmap_zip(model, source, function, &given) {
+    } else if is_starmap_zip(model, source, function, given) {
         Some(PythonRule::RUF058)
     } else {
         None
     };
-    rule.map(|rule| Report::at(rule, call, "").with_fix(call_rewrite_fix(rule, call, &given, source)))
-        .into_iter()
-        .collect()
+    rule.map(|rule| {
+        Report::at(rule, site.call, "").with_fix(call_rewrite_fix(rule, site.call, given, source))
+    })
+    .into_iter()
+    .collect()
 }
 
 fn is_mutable_fromkeys(resolver: &Resolver<'_, '_>, function: Node<'_>, given: &Arguments<'_>) -> bool {

@@ -4,6 +4,7 @@ use super::statements::Interpreter;
 use super::tables;
 use crate::lint::java::NAME_FIELD;
 use crate::lint::java_receivers::simple_type_name;
+use crate::lint::taint::evaluator::Evaluator;
 use crate::lint::taint::{Flow, SinkReceiver, TaintSink};
 use crate::syntax::fields::{FIELD_FIELD, OBJECT_FIELD, TYPE_FIELD};
 use crate::syntax::one_based;

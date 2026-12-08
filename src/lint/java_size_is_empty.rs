@@ -1,9 +1,8 @@
 use tree_sitter::Node;
 
-use super::java::{
-    FINAL, IDENTIFIER, NAME_FIELD, VARIABLE_DECLARATOR, has_modifier, is_type_declaration, text,
-};
+use super::java::{FINAL, IDENTIFIER, NAME_FIELD, VARIABLE_DECLARATOR, has_modifier, text};
 use super::java_receivers::{declared_type, variable_types};
+use super::java_sequenced_receivers::inside_type_named;
 use super::java_throws::{ThrowOrigin, call_origin};
 use super::{LintFinding, LintKind, finding};
 use crate::fix::Fix;
@@ -294,15 +293,6 @@ fn has_is_empty(receiver: Node<'_>, source: &[u8], release: Option<u32>) -> bool
             .iter()
             .any(|&(name, since)| name == simple && release.is_none_or(|release| release >= since));
     known && !inside_type_named(receiver, simple, source)
-}
-
-fn inside_type_named(node: Node<'_>, name: &str, source: &[u8]) -> bool {
-    std::iter::successors(node.parent(), Node::parent).any(|ancestor| {
-        is_type_declaration(ancestor)
-            && ancestor
-                .child_by_field_name(NAME_FIELD)
-                .is_some_and(|declared| text(declared, source) == name)
-    })
 }
 
 fn integer_constant(node: Node<'_>, source: &[u8]) -> Option<i64> {

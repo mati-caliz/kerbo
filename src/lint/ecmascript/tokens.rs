@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
-use super::nodes::{BINARY, COMMENT, LEFT_FIELD, RIGHT_FIELD, operator, text, without_parentheses};
+use super::nodes::{BINARY, LEFT_FIELD, RIGHT_FIELD, operator, text, without_parentheses};
+use crate::syntax::leaves_and_comments;
 
 pub const AND: &str = "&&";
 pub const OR: &str = "||";
@@ -34,25 +35,13 @@ pub fn logical_operands<'tree>(
 pub fn equal_tokens(left: Node<'_>, right: Node<'_>, source: &[u8]) -> bool {
     let left = without_parentheses(left);
     let right = without_parentheses(right);
-    let left_tokens = leaves(left).into_iter().map(|leaf| text(leaf, source));
-    let right_tokens = leaves(right).into_iter().map(|leaf| text(leaf, source));
+    let left_tokens = leaves_and_comments(left)
+        .0
+        .into_iter()
+        .map(|leaf| text(leaf, source));
+    let right_tokens = leaves_and_comments(right)
+        .0
+        .into_iter()
+        .map(|leaf| text(leaf, source));
     left_tokens.eq(right_tokens)
-}
-
-fn leaves(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut found = Vec::new();
-    let mut pending = vec![node];
-    while let Some(current) = pending.pop() {
-        if current.kind() == COMMENT {
-            continue;
-        }
-        if current.child_count() == 0 {
-            found.push(current);
-            continue;
-        }
-        let mut cursor = current.walk();
-        let children: Vec<Node<'_>> = current.children(&mut cursor).collect();
-        pending.extend(children.iter().rev().copied());
-    }
-    found
 }

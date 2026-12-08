@@ -5,11 +5,11 @@ use super::qualified::qualified_name;
 use crate::fix::Fix;
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
-    ARGUMENTS_FIELD, ATTRIBUTE, ATTRIBUTE_FIELD, COMMENT, EXPRESSION_STATEMENT, FUNCTION_FIELD,
-    KEYWORD_ARGUMENT, NAME_FIELD, PARENTHESIZED, VALUE_FIELD, is_f_string, is_string, named, text,
-    unparenthesized,
+    ATTRIBUTE, ATTRIBUTE_FIELD, COMMENT, EXPRESSION_STATEMENT, FUNCTION_FIELD, PARENTHESIZED, is_f_string,
+    is_string, named, text, unparenthesized,
 };
 use crate::lint::python::declarations::DEBUGGER_CALLS;
+use crate::lint::python::semantic::builtin_calls::{Arguments, arguments, keyword_value};
 use crate::rules::PythonRule;
 
 const ASSERT_RAISES: &str = "assertRaises";
@@ -20,9 +20,7 @@ const UNITTEST_EXCEPTION_KEYWORD: &str = "exception";
 const FUNC_KEYWORD: &str = "func";
 const BLIND_EXCEPTIONS: [&str; 2] = ["builtins.Exception", "builtins.BaseException"];
 const WITH_ITEM: &str = "with_item";
-const ARGUMENT_LIST: &str = "argument_list";
 const LIST_SPLAT: &str = "list_splat";
-const DICTIONARY_SPLAT: &str = "dictionary_splat";
 const BUILTINS_PREFIX: &str = "builtins.";
 // `builtins::is_exception` de ruff para Python 3.11.
 const BUILTIN_EXCEPTIONS: [&str; 65] = [
@@ -94,11 +92,6 @@ const BUILTIN_EXCEPTIONS: [&str; 65] = [
 ];
 const RAISE_PREFIX: &str = "raise ";
 const EXCEPTION_GROUPS: [&str; 2] = ["BaseExceptionGroup", "ExceptionGroup"];
-
-struct Arguments<'tree> {
-    positional: Vec<Node<'tree>>,
-    keywords: Vec<Node<'tree>>,
-}
 
 // T100 (una llamada al depurador), B017 (`assertRaises(Exception)` o `pytest.raises(Exception)`) y
 // PLW0133 (una excepción construida como sentencia, sin `raise`).
@@ -184,19 +177,6 @@ fn is_blind_assert_raises(
         .is_some_and(|name| BLIND_EXCEPTIONS.contains(&name.as_str()))
 }
 
-fn arguments(call: Node<'_>) -> Arguments<'_> {
-    let items = call
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .filter(|list| list.kind() == ARGUMENT_LIST)
-        .map(named)
-        .unwrap_or_default();
-    let (keywords, positional) = items
-        .into_iter()
-        .filter(|argument| argument.kind() != COMMENT)
-        .partition(|argument| matches!(argument.kind(), KEYWORD_ARGUMENT | DICTIONARY_SPLAT));
-    Arguments { positional, keywords }
-}
-
 // `find_positional`: los posicionales hasta el primer `*`.
 fn positional<'tree>(arguments: &Arguments<'tree>, position: usize) -> Option<Node<'tree>> {
     arguments
@@ -205,17 +185,4 @@ fn positional<'tree>(arguments: &Arguments<'tree>, position: usize) -> Option<No
         .take_while(|argument| argument.kind() != LIST_SPLAT)
         .nth(position)
         .copied()
-}
-
-fn keyword_value<'tree>(arguments: &Arguments<'tree>, keyword: &str, source: &[u8]) -> Option<Node<'tree>> {
-    arguments
-        .keywords
-        .iter()
-        .filter(|argument| argument.kind() == KEYWORD_ARGUMENT)
-        .find(|argument| {
-            argument
-                .child_by_field_name(NAME_FIELD)
-                .is_some_and(|name| text(name, source) == keyword)
-        })
-        .and_then(|argument| argument.child_by_field_name(VALUE_FIELD))
 }

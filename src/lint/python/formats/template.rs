@@ -1,11 +1,11 @@
-const OPENING: char = '{';
-const CLOSING: char = '}';
-const SPEC_SEPARATOR: char = ':';
-const CONVERSION_SEPARATOR: char = '!';
-const ATTRIBUTE: char = '.';
-const INDEX_OPENING: char = '[';
-const INDEX_CLOSING: char = ']';
-const BACKSLASH: char = '\\';
+pub(super) const OPENING: char = '{';
+pub(super) const CLOSING: char = '}';
+pub(super) const SPEC_SEPARATOR: char = ':';
+pub(super) const CONVERSION_SEPARATOR: char = '!';
+pub(super) const ATTRIBUTE: char = '.';
+pub(super) const INDEX_OPENING: char = '[';
+pub(super) const INDEX_CLOSING: char = ']';
+pub(super) const BACKSLASH: char = '\\';
 const NAMED_ESCAPE: &str = "N{";
 
 // Un reemplazo `{…}` del formato: el nombre del campo, la conversión (`!r`) y el especificador.

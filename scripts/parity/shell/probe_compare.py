@@ -4,14 +4,15 @@ import json
 import os
 import sys
 
+from parity_paths import byte_column_in
+
 out, data, prefix = sys.argv[1], sys.argv[2], sys.argv[3]
 
 
 def byte_column(path, line, column):
     with open(os.path.join(data, path), 'rb') as handle:
         lines = handle.read().split(b'\n')
-    text = lines[line - 1].decode('utf-8', 'replace') if line - 1 < len(lines) else ''
-    return len(text[:column - 1].encode('utf-8')) + 1 + max(0, column - 1 - len(text))
+    return byte_column_in(lines, line, column)
 
 
 shellcheck = {}

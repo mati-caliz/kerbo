@@ -1,8 +1,8 @@
 use super::catalog::{
-    BlockUnit, Catalog, Cheat, Explanation, Message, Notice, Problem, Summary, Text, counted, with_subject,
+    BlockUnit, Catalog, Cheat, Message, Notice, Problem, Summary, Text, counted, lint_text, message_text,
+    notice_text, problem_text,
 };
 use crate::lint::{ImportRedundancy, LintKind};
-use crate::rules::RuleId;
 
 mod deploy;
 mod dockerfile;
@@ -19,6 +19,8 @@ const ANONYMOUS_FUNCTION: &str = "(anónima)";
 mod python;
 mod security;
 mod taint;
+
+pub use explanations::rule_text;
 
 #[derive(Debug)]
 pub struct Spanish;
@@ -106,48 +108,8 @@ impl Catalog for Spanish {
         }
     }
 
-    fn rule_description(&self, rule: RuleId) -> &'static str {
-        match rule {
-            RuleId::FileLength => "El archivo supera el máximo de líneas",
-            RuleId::FunctionLength => "La función supera el máximo de líneas",
-            RuleId::CyclomaticComplexity => "La función tiene demasiados caminos posibles",
-            RuleId::CognitiveComplexity => "La función es difícil de leer: demasiadas ramas anidadas",
-            RuleId::ParameterCount => "La función recibe demasiados parámetros",
-            RuleId::SuppressionAdded => "El cambio silencia una herramienta en vez de arreglar la causa",
-            RuleId::TestDisabled => "El cambio saltea o enfoca un test, y deja otros sin correr",
-            RuleId::TestRemoved => "El cambio borra tests",
-            RuleId::TypeEscape => "El cambio escapa del sistema de tipos",
-            RuleId::NestingDepth => "Demasiados bloques anidados",
-            RuleId::MagicNumber => "Un número sin nombre en medio de la lógica",
-            RuleId::ShortName => "Un nombre demasiado corto o ambiguo para lo que abarca",
-            RuleId::DuplicateCode => "Un bloque de código copiado y pegado en otro lugar",
-            RuleId::CommentedCode => "Código comentado en vez de borrado",
-            RuleId::UnusedImport => "Un import que no se usa",
-            RuleId::RedundantImport => "Un import que sobra: repetido, de java.lang o del mismo paquete",
-            RuleId::StarImport => "Un import con comodín que trae el paquete entero",
-            RuleId::RedundantModifier => "Un modificador que ya está implícito",
-            RuleId::FinalParameter => "Un parámetro que no es final",
-            RuleId::FinalClass => "Una clase que nadie puede heredar y no es final",
-            RuleId::Migration(rule) => deploy::migration(rule).description,
-            RuleId::Dockerfile(rule) => dockerfile::dockerfile(rule).description,
-            RuleId::Compose(rule) => deploy::compose(rule).description,
-            RuleId::CommittedSecret => security::COMMITTED_SECRET_DESCRIPTION,
-            RuleId::VulnerableDependency => security::VULNERABLE_DEPENDENCY_DESCRIPTION,
-            RuleId::Python(rule) => python::python(rule).description,
-            RuleId::Eslint(rule) => eslint::eslint(rule).description,
-            RuleId::Shell(rule) => shell::shell(rule).description,
-            RuleId::Go(rule) => go::go(rule).description,
-            RuleId::Java(rule) => java::java(rule).description,
-            RuleId::Taint(rule) => taint::taint(rule).description,
-        }
-    }
-
-    fn explanation(&self, rule: RuleId) -> Explanation {
-        explanations::explanation(rule)
-    }
-
     fn message(&self, message: &Message) -> String {
-        match message {
+        message_text!(self, message, {
             Message::FileTooLong { lines, limit } => {
                 format!("El archivo tiene {lines} líneas (máximo {limit})")
             }
@@ -203,17 +165,11 @@ impl Catalog for Spanish {
                 "Este bloque de {size} {} está repetido en {copies} (máximo {limit})",
                 block_unit(*unit)
             ),
-            Message::Lint { kind, subject } => self.lint(*kind, subject),
-            Message::Cheat(cheat) => self.cheat(cheat),
-            Message::CommittedSecret(leak) => security::secret(leak),
-            Message::VulnerableDependency(advisory) => security::advisory(advisory),
-            Message::Rule(rule) => self.rule_description(*rule).to_owned(),
-            Message::Violation { rule, subject } => with_subject(self.rule_description(*rule), subject),
-        }
+        })
     }
 
     fn lint(&self, kind: LintKind, subject: &str) -> String {
-        match kind {
+        lint_text!(kind, subject, {
             LintKind::UnusedImport => format!("El import `{subject}` no se usa"),
             LintKind::RedundantImport(ImportRedundancy::JavaLang) => {
                 format!("`{subject}` es de java.lang, que se importa solo")
@@ -226,17 +182,11 @@ impl Catalog for Spanish {
             }
             LintKind::StarImport => format!("`{subject}` importa el paquete entero"),
             LintKind::RedundantModifier => format!("El modificador `{subject}` sobra: ya está implícito"),
-            LintKind::Eslint(rule) => with_subject(eslint::eslint(rule).description, subject),
             LintKind::FinalParameter => format!("El parámetro `{subject}` debería ser final"),
             LintKind::FinalClass => {
                 format!("La clase `{subject}` debería ser final: no se puede heredar desde afuera")
             }
-            LintKind::Python(rule) => with_subject(python::python(rule).description, subject),
-            LintKind::Go(rule) => with_subject(go::go(rule).description, subject),
-            LintKind::Java(rule) => with_subject(java::java(rule).description, subject),
-            LintKind::Taint(rule) => with_subject(taint::taint(rule).description, subject),
-            LintKind::Javadoc(_, problem) => javadoc::tag_problem(problem, subject),
-        }
+        })
     }
 
     fn cheat(&self, cheat: &Cheat) -> String {
@@ -272,7 +222,7 @@ impl Catalog for Spanish {
     }
 
     fn problem(&self, problem: &Problem) -> String {
-        match problem {
+        problem_text!(problem, {
             Problem::CurrentDirectory => "no se pudo leer la carpeta actual".to_owned(),
             Problem::WriteReport(detail) => format!("no se pudo escribir el reporte: {detail}"),
             Problem::Unreadable { path, detail } => format!("{path}: {detail}"),
@@ -314,21 +264,11 @@ impl Catalog for Spanish {
             Problem::MissingContentLength => "falta el encabezado Content-Length".to_owned(),
             Problem::IncompleteMessage(detail) => format!("mensaje incompleto: {detail}"),
             Problem::InvalidMessage(detail) => format!("el mensaje no es JSON válido: {detail}"),
-            Problem::Osv(problem) => security::problem(problem),
-        }
+        })
     }
 
     fn notice(&self, notice: &Notice) -> String {
-        match notice {
-            Notice::Summary(summary) => summarize(summary),
-            Notice::Suppressed {
-                path,
-                line,
-                rule,
-                reason,
-            } => fixes::suppressed(path, *line, *rule, reason),
-            Notice::Fix(notice) => fixes::notice(notice),
-            Notice::Format(notice) => fixes::format_notice(notice),
+        notice_text!(notice, {
             Notice::DaemonStarted { pid, port } => {
                 format!("demonio arrancado (proceso {pid}, puerto {port})")
             }
@@ -348,12 +288,7 @@ impl Catalog for Spanish {
                 let problems = counted(*count, "problema", "problemas");
                 format!("{problems} en lo que acabás de editar:")
             }
-            Notice::OsvDatabaseSaved {
-                ecosystem,
-                advisories,
-                path,
-            } => security::database_saved(ecosystem, *advisories, path),
-        }
+        })
     }
 }
 

@@ -7,6 +7,7 @@ use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
 use crate::syntax::fields::{ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD};
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
 const SWITCH_BLOCK: &str = "switch_block";
 const GROUP: &str = "switch_block_statement_group";
@@ -304,10 +305,7 @@ fn switch_is_terminated(
     labels: &mut HashSet<String>,
     source: &[u8],
 ) -> bool {
-    let groups: Vec<Node<'_>> = statement
-        .child_by_field_name(BODY_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    let groups: Vec<Node<'_>> = named_children_of(statement, BODY_FIELD)
         .into_iter()
         .filter(|child| !child.kind().ends_with(COMMENT_SUFFIX))
         .collect();

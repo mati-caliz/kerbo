@@ -1,5 +1,14 @@
-use crate::lint::taint::{Flow, Literal, Value};
+use crate::lint::taint::collections::Entries;
+use crate::lint::taint::collections::{
+    CollectionMethods, MapCall, all_entries, appended, inserted, position_of, value_at,
+};
+use crate::lint::taint::{Literal, Value};
 
+pub const COLLECTION_METHODS: CollectionMethods = CollectionMethods {
+    list: list_call,
+    map: map_call,
+    key: constant_key,
+};
 const CONFIG_SEPARATOR: char = '\u{1f}';
 
 fn constant_index(argument: Option<&Value>, length: usize) -> Option<usize> {
@@ -33,78 +42,31 @@ fn constant_key(argument: Option<&Value>) -> Option<String> {
     }
 }
 
-fn everything(collection: &Value, arguments: &[Value]) -> Flow {
-    arguments
-        .iter()
-        .fold(collection.flow(), |flow, argument| flow.union(&argument.flow()))
-}
-
-// Lo que devuelve una llamada sobre una lista o un diccionario que se siguen, y cómo quedan. Lo
-// que no se puede seguir junta todos sus datos y deja de seguirse por posición.
-pub fn collection_call(collection: &mut Value, method: &str, arguments: &[Value]) -> Value {
-    let followed = match collection {
-        Value::List(items) => list_call(items, method, arguments),
-        Value::Map(entries) => map_call(entries, method, arguments),
-        Value::Constant(_) | Value::Data(_) => None,
-    };
-    followed.unwrap_or_else(|| {
-        let flow = everything(collection, arguments);
-        *collection = Value::Data(flow.clone());
-        Value::Data(flow)
-    })
-}
-
 fn list_call(items: &mut Vec<Value>, method: &str, arguments: &[Value]) -> Option<Value> {
     match (method, arguments) {
-        ("append", [item]) => {
-            items.push(item.clone());
-            Some(Value::clean())
-        }
-        ("insert", [_, item]) => {
-            let index = insert_position(arguments.first(), items.len())?;
-            items.insert(index, item.clone());
-            Some(Value::clean())
-        }
+        ("append", [item]) => Some(appended(items, item)),
+        ("insert", [_, item]) => inserted(items, insert_position(arguments.first(), items.len()), item),
         ("pop", []) => items.pop(),
         ("pop", [_]) => {
             let index =
                 constant_index(arguments.first(), items.len()).filter(|index| *index < items.len())?;
             Some(items.remove(index))
         }
-        ("clear", []) => {
-            items.clear();
-            Some(Value::clean())
-        }
         _ => None,
     }
 }
 
-fn map_call(entries: &mut Vec<(String, Value)>, method: &str, arguments: &[Value]) -> Option<Value> {
-    let key = constant_key(arguments.first());
-    match (method, arguments) {
-        ("get", [_]) => Some(value_at(entries, &key?).unwrap_or_else(Value::clean)),
-        ("get", [_, fallback]) => Some(value_at(entries, &key?).unwrap_or_else(|| fallback.clone())),
+fn map_call(entries: &mut Entries, call: MapCall<'_>) -> Option<Value> {
+    match (call.method, call.arguments) {
+        ("get", [_]) => Some(value_at(entries, &call.key?).unwrap_or_else(Value::clean)),
+        ("get", [_, fallback]) => Some(value_at(entries, &call.key?).unwrap_or_else(|| fallback.clone())),
         ("pop", [_]) => {
-            let index = position_of(entries, &key?)?;
+            let index = position_of(entries, &call.key?)?;
             Some(entries.remove(index).1)
-        }
-        ("clear", []) => {
-            entries.clear();
-            Some(Value::clean())
         }
         ("keys" | "__contains__", _) => Some(Value::clean()),
         _ => None,
     }
-}
-
-fn position_of(entries: &[(String, Value)], wanted: &str) -> Option<usize> {
-    entries.iter().position(|(existing, _)| existing == wanted)
-}
-
-fn value_at(entries: &[(String, Value)], wanted: &str) -> Option<Value> {
-    position_of(entries, wanted)
-        .and_then(|index| entries.get(index))
-        .map(|(_, item)| item.clone())
 }
 
 // Un `ConfigParser` se sigue como un diccionario con la sección y la opción como clave.
@@ -122,11 +84,7 @@ pub fn config_call(entries: &mut Vec<(String, Value)>, method: &str, arguments: 
             Value::clean()
         }
         ("get", [_, _, ..], Some(key)) => value_at(entries, &key).unwrap_or_else(Value::clean),
-        _ => Value::Data(
-            entries
-                .iter()
-                .fold(Flow::default(), |flow, (_, item)| flow.union(&item.flow())),
-        ),
+        _ => all_entries(entries),
     }
 }
 
@@ -180,8 +138,13 @@ pub fn assign_subscript(collection: &mut Value, index: &Value, assigned: Value) 
 
 #[cfg(test)]
 mod tests {
-    use super::{assign_subscript, collection_call, config_call, subscript};
+    use super::{COLLECTION_METHODS, assign_subscript, config_call, subscript};
+    use crate::lint::taint::collections::followed_call;
     use crate::lint::taint::{Atom, Flow, Literal, Value};
+
+    fn collection_call(collection: &mut Value, method: &str, arguments: &[Value]) -> Value {
+        followed_call(collection, method, arguments, &COLLECTION_METHODS)
+    }
 
     fn tainted() -> Value {
         Value::Data(Flow::of(Atom::Source))

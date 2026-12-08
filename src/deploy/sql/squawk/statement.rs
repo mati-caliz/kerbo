@@ -1,11 +1,10 @@
 use std::collections::HashSet;
 
 use crate::deploy::Violation;
+use crate::deploy::sql::cursor::TABLE_QUALIFIERS;
 use crate::deploy::sql::cursor::{Cursor, normalized, top_level_items};
 use crate::deploy::sql::lexer::Token;
 use crate::rules::{MigrationRule, RuleId};
-
-const TABLE_QUALIFIERS: &[&str] = &["global", "local", "temp", "temporary", "unlogged"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Transaction {
@@ -93,15 +92,9 @@ fn created_table(tokens: &[Token]) -> Option<Vec<String>> {
         target.eat("table");
         return Some(normalized(&target.qualified_name())).filter(|name| !name.is_empty());
     }
-    if !cursor.eat("create") {
+    if !cursor.eat_create_table() {
         return None;
     }
-    cursor.eat_sequence(&["or", "replace"]);
-    while cursor.eat_any(TABLE_QUALIFIERS) {}
-    if !cursor.eat("table") {
-        return None;
-    }
-    cursor.eat_sequence(&["if", "not", "exists"]);
     Some(normalized(&cursor.qualified_name())).filter(|name| !name.is_empty())
 }
 
@@ -124,11 +117,7 @@ pub fn alter_table(tokens: &[Token]) -> Option<AlterTable<'_>> {
     cursor.eat_sequence(&["if", "exists"]);
     cursor.eat("only");
     let name = normalized(&cursor.qualified_name());
-    let rest = cursor.rest();
-    let rest = rest
-        .split_first()
-        .filter(|(first, _)| first.is_symbol('*'))
-        .map_or(rest, |(_, after)| after);
+    let rest = cursor.rest_after_descendants();
     Some(AlterTable {
         foreign,
         name,

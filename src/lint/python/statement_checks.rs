@@ -2,8 +2,8 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{
-    ASSIGNMENT, ATTRIBUTE, CLASS, COMMENT, FALSE, FUNCTION, IDENTIFIER, LAMBDA, LEFT_FIELD, MODULE,
-    RIGHT_FIELD, SUBSCRIPT, TRUE, TUPLE, VALUE_FIELD, is_string, named, string_prefix, text, unparenthesized,
+    ASSIGNMENT, ATTRIBUTE, CLASS, FALSE, FUNCTION, IDENTIFIER, LAMBDA, LEFT_FIELD, MODULE, RIGHT_FIELD,
+    SUBSCRIPT, TRUE, TUPLE, VALUE_FIELD, is_string, named, string_prefix, text, unparenthesized,
 };
 use super::codegen;
 use super::escapes::text_value;
@@ -63,13 +63,6 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
     found
 }
 
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
-}
-
 // D419 (docstring vacío) y B021 (f-string como docstring, que Python no toma como tal).
 fn docstring(owner: Node<'_>, source: &[u8]) -> Option<Report> {
     let body = if owner.kind() == MODULE {
@@ -77,11 +70,11 @@ fn docstring(owner: Node<'_>, source: &[u8]) -> Option<Report> {
     } else {
         owner.child_by_field_name(BODY_FIELD)?
     };
-    let first = *significant(body).first()?;
+    let first = *named(body).first()?;
     if first.kind() != EXPRESSION_STATEMENT {
         return None;
     }
-    let parts_1 = significant(first);
+    let parts_1 = named(first);
     let [string] = parts_1.as_slice() else {
         return None;
     };
@@ -89,7 +82,7 @@ fn docstring(owner: Node<'_>, source: &[u8]) -> Option<Report> {
         return None;
     }
     let parts = if string.kind() == CONCATENATED_STRING {
-        significant(*string)
+        named(*string)
     } else {
         vec![*string]
     };
@@ -112,7 +105,7 @@ fn unassigned_globals(statement: Node<'_>, source: &[u8]) -> Vec<Report> {
     else {
         return Vec::new();
     };
-    significant(statement)
+    named(statement)
         .into_iter()
         .filter(|name| name.kind() == IDENTIFIER)
         .filter(|name| {
@@ -126,7 +119,7 @@ fn declared_again(scope: Node<'_>, name: Node<'_>, source: &[u8]) -> bool {
     let mut pending = named(scope);
     while let Some(node) = pending.pop() {
         if node.kind() == GLOBAL && node.start_byte() > name.end_byte() {
-            if significant(node)
+            if named(node)
                 .iter()
                 .any(|other| text(*other, source) == text(name, source))
             {
@@ -181,11 +174,11 @@ fn named_without_context(expression: Node<'_>) -> Option<Report> {
 fn redundant_tuple(handler: Node<'_>, source: &[u8]) -> Option<Report> {
     let value = handler.child_by_field_name(VALUE_FIELD)?;
     let caught = if value.kind() == AS_PATTERN {
-        *significant(value).first()?
+        *named(value).first()?
     } else {
         value
     };
-    let parts_2 = significant(caught);
+    let parts_2 = named(caught);
     let [only] = parts_2.as_slice() else {
         return None;
     };
@@ -220,7 +213,7 @@ fn static_key(comprehension: Node<'_>, source: &[u8]) -> Option<Report> {
         .filter(|pair| pair.kind() == PAIR)?;
     let key = pair.child_by_field_name(KEY_FIELD)?;
     let mut bound = Vec::new();
-    for clause in significant(comprehension)
+    for clause in named(comprehension)
         .into_iter()
         .filter(|clause| clause.kind() == FOR_IN_CLAUSE)
     {
@@ -251,7 +244,7 @@ fn is_static(key: Node<'_>, bound: &[&str], source: &[u8]) -> bool {
             .child_by_field_name(OBJECT_FIELD)
             .is_some_and(|object| is_static(object, bound, source)),
         kind if STATIC_PARTS.contains(&kind) => {
-            let parts: Vec<Node<'_>> = significant(key)
+            let parts: Vec<Node<'_>> = named(key)
                 .into_iter()
                 .filter(|part| !(key.kind() == ATTRIBUTE && part.kind() == IDENTIFIER))
                 .collect();

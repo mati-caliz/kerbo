@@ -1,34 +1,4 @@
-mod analytics;
-mod bashism_commands;
-mod bashisms;
-mod command_details;
-mod command_shapes;
-mod comparisons;
-mod control;
-mod flow_kinds;
-mod shell_builtins;
-mod shell_notes;
-mod structure;
-mod test_operands;
-mod tools;
-mod variable_flow;
-
-use crate::i18n::catalog::RuleText;
-use crate::rules::ShellRule;
-use analytics::ANALYTICS_TEXTS;
-use bashism_commands::BASHISM_COMMANDS_TEXTS;
-use bashisms::BASHISMS_TEXTS;
-use command_details::COMMAND_DETAILS_TEXTS;
-use command_shapes::COMMAND_SHAPES_TEXTS;
-use comparisons::COMPARISONS_TEXTS;
-use control::CONTROL_TEXTS;
-use flow_kinds::FLOW_KINDS_TEXTS;
-use shell_builtins::SHELL_BUILTINS_TEXTS;
-use shell_notes::SHELL_NOTES_TEXTS;
-use structure::STRUCTURE_TEXTS;
-use test_operands::TEST_OPERANDS_TEXTS;
-use tools::TOOLS_TEXTS;
-use variable_flow::VARIABLE_FLOW_TEXTS;
+use crate::i18n::catalog::{RuleText, family_lookup};
 
 const SPLITTING_WHY: &str = "Sin comillas, el shell parte el valor en cada espacio y expande los comodines: un nombre de archivo con un espacio o un asterisco se vuelve varios argumentos.";
 const USELESS_ECHO_WHY: &str =
@@ -177,24 +147,4 @@ const TEXTS: [RuleText; 22] = [
     ),
 ];
 
-pub fn shell(rule: ShellRule) -> RuleText {
-    TEXTS.get(rule.position()).copied().unwrap_or_else(|| {
-        BASHISMS_TEXTS
-            .iter()
-            .chain(BASHISM_COMMANDS_TEXTS.iter())
-            .chain(TOOLS_TEXTS.iter())
-            .chain(SHELL_BUILTINS_TEXTS.iter())
-            .chain(ANALYTICS_TEXTS.iter())
-            .chain(SHELL_NOTES_TEXTS.iter())
-            .chain(FLOW_KINDS_TEXTS.iter())
-            .chain(COMMAND_DETAILS_TEXTS.iter())
-            .chain(COMMAND_SHAPES_TEXTS.iter())
-            .chain(CONTROL_TEXTS.iter())
-            .chain(COMPARISONS_TEXTS.iter())
-            .chain(STRUCTURE_TEXTS.iter())
-            .chain(TEST_OPERANDS_TEXTS.iter())
-            .chain(VARIABLE_FLOW_TEXTS.iter())
-            .find(|(candidate, _)| *candidate == rule)
-            .map_or(UNKNOWN, |(_, text)| *text)
-    })
-}
+family_lookup!(shell);

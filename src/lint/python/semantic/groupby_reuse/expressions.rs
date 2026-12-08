@@ -2,8 +2,8 @@ use tree_sitter::Node;
 
 use super::{
     ELEMENT_COMPREHENSIONS, FOR_IN_CLAUSE, GENERATOR, GroupFinder, NAMED_EXPRESSION, PAIR, PARAMETERS_FIELD,
-    significant,
 };
+use crate::lint::python::ast::named;
 use crate::lint::python::ast::{
     ATTRIBUTE, BODY_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, LAMBDA, LEFT_FIELD, NAME_FIELD, OBJECT_FIELD,
     RIGHT_FIELD, VALUE_FIELD,
@@ -46,7 +46,7 @@ impl<'tree> GroupFinder<'_, 'tree> {
                 self.field(node, BODY_FIELD);
             }
             _ => {
-                for child in significant(node) {
+                for child in named(node) {
                     self.expression(child);
                 }
             }
@@ -57,7 +57,7 @@ impl<'tree> GroupFinder<'_, 'tree> {
     // `[f(grupo) for x in xs]` sí. En un diccionario, lo mismo con la clave y con el valor.
     pub(super) fn comprehension_element(&mut self, element: Option<Node<'tree>>) {
         let parts = match element {
-            Some(pair) if pair.kind() == PAIR => significant(pair),
+            Some(pair) if pair.kind() == PAIR => named(pair),
             Some(element) => vec![element],
             None => Vec::new(),
         };
@@ -71,7 +71,7 @@ impl<'tree> GroupFinder<'_, 'tree> {
             IDENTIFIER => {}
             ATTRIBUTE => self.field(node, OBJECT_FIELD),
             _ => {
-                for child in significant(node) {
+                for child in named(node) {
                     self.expression(child);
                 }
             }
@@ -99,7 +99,7 @@ impl<'tree> GroupFinder<'_, 'tree> {
 
     // Las cláusulas `for` de una comprensión: sólo el destino y el iterable, sin las condiciones.
     pub(super) fn comprehension_clauses(&mut self, comprehension: Node<'tree>) {
-        for clause in significant(comprehension)
+        for clause in named(comprehension)
             .into_iter()
             .filter(|clause| clause.kind() == FOR_IN_CLAUSE)
         {

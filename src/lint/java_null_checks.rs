@@ -2,10 +2,8 @@ use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, text};
 use super::java_chains::argument_count;
-use crate::syntax::fields::{
-    ARGUMENTS_FIELD, LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD,
-};
-use crate::syntax::named_children;
+use super::java_null_conditions::first_argument;
+use crate::syntax::fields::{LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD};
 
 const BINARY: &str = "binary_expression";
 const NULL: &str = "null_literal";
@@ -13,7 +11,6 @@ const NOT_EQUAL: &str = "!=";
 const ASSERT_THAT: &str = "assertThat";
 const IS_NOT_NULL: &str = "isNotNull";
 const NON_NULL_CHECKS: &[&str] = &["assertNotNull", "requireNonNull", "notNull"];
-const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 const INVOCATION: &str = "method_invocation";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const FIELD_ACCESS: &str = "field_access";
@@ -64,15 +61,6 @@ pub(super) fn checked_expression<'tree>(node: Node<'tree>, source: &[u8]) -> Opt
     (name == IS_NOT_NULL && asserted)
         .then(|| first_argument(object))
         .flatten()
-}
-
-fn first_argument(invocation: Node<'_>) -> Option<Node<'_>> {
-    invocation
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .find(|argument| !COMMENTS.contains(&argument.kind()))
 }
 
 // IntelliJ recuerda el valor de un getter (`getX()`, `isX()`), no el de cualquier llamada sin

@@ -5,6 +5,7 @@ use super::java::{
 };
 use super::java_receivers::declared_type;
 use crate::syntax::fields::{FIELD_FIELD, OBJECT_FIELD};
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
 
 const INVOCATION: &str = "method_invocation";
@@ -74,10 +75,7 @@ fn own_method_type<'tree>(call: Node<'tree>, name: &str, source: &[u8]) -> Optio
     std::iter::successors(call.parent(), Node::parent)
         .filter(|ancestor| is_type_declaration(*ancestor))
         .find_map(|declaration| {
-            let returned: Vec<Node<'tree>> = declaration
-                .child_by_field_name(BODY_FIELD)
-                .map(named_children)
-                .unwrap_or_default()
+            let returned: Vec<Node<'tree>> = named_children_of(declaration, BODY_FIELD)
                 .into_iter()
                 .filter(|member| {
                     member.kind() == METHOD

@@ -3,7 +3,7 @@ use tree_sitter::Node;
 use super::{LIST, edit, in_interpolation, padded_close, padded_open, unsafe_fix};
 use crate::fix::Fix;
 use crate::lint::python::ast::{
-    ARGUMENTS_FIELD, COMMENT, KEYWORD_ARGUMENT, NAME_FIELD, STRING, VALUE_FIELD, named, string_prefix, text,
+    ARGUMENTS_FIELD, KEYWORD_ARGUMENT, NAME_FIELD, STRING, VALUE_FIELD, named, string_prefix, text,
 };
 use crate::syntax::fields::{ARGUMENT_FIELD, FUNCTION_FIELD};
 
@@ -133,13 +133,13 @@ pub fn literal_dict_pairs_fix(call: Node<'_>, argument: Node<'_>, source: &[u8])
     let slice = |start: usize, end: usize| {
         String::from_utf8_lossy(source.get(start..end).unwrap_or_default()).into_owned()
     };
-    let pairs = significant(argument);
+    let pairs = named(argument);
     let mut dictionary = format!(
         "{{{}",
         slice(arguments.start_byte().saturating_add(1), argument.start_byte())
     );
     for (index, pair) in pairs.iter().enumerate() {
-        let parts = significant(*pair);
+        let parts = named(*pair);
         let [key, value] = parts.as_slice() else {
             return None;
         };
@@ -170,7 +170,7 @@ pub fn literal_dict_pairs_fix(call: Node<'_>, argument: Node<'_>, source: &[u8])
 // C414: `sorted(list(x))` pasa a `sorted(x)`.
 pub fn double_cast_fix(inner: Node<'_>, source: &[u8]) -> Option<Fix> {
     let arguments = inner.child_by_field_name(ARGUMENTS_FIELD)?;
-    let first = significant(arguments)
+    let first = named(arguments)
         .into_iter()
         .find(|argument| argument.kind() != KEYWORD_ARGUMENT)?;
     Some(unsafe_fix(
@@ -218,7 +218,7 @@ pub fn call_around_sorted_fix(
             text(function, source),
             text(arguments, source)
         )
-    } else if let Some(keyword) = significant(arguments).into_iter().find(|argument| {
+    } else if let Some(keyword) = named(arguments).into_iter().find(|argument| {
         argument.kind() == KEYWORD_ARGUMENT
             && argument
                 .child_by_field_name(NAME_FIELD)
@@ -236,7 +236,7 @@ pub fn call_around_sorted_fix(
             String::from_utf8_lossy(source.get(value.end_byte()..inner.end_byte()).unwrap_or_default()),
         )
     } else {
-        let last = significant(arguments).last().copied()?;
+        let last = named(arguments).last().copied()?;
         let closing = arguments.end_byte().saturating_sub(1);
         let after_last =
             String::from_utf8_lossy(source.get(last.end_byte()..closing).unwrap_or_default()).into_owned();
@@ -266,11 +266,4 @@ fn negated(value: Node<'_>, source: &[u8]) -> String {
         FALSE_KIND => String::from(TRUE),
         _ => format!("not {}", text(value, source)),
     }
-}
-
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
 }

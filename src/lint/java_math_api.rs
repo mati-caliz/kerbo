@@ -5,9 +5,10 @@ use super::java::{
 };
 use super::java_receivers::declared_type;
 use super::{LintFinding, LintKind, finding};
+use crate::lint::java::call_arguments;
 use crate::rules::JavaRule;
-use crate::syntax::fields::{ARGUMENTS_FIELD, FIELD_FIELD, OBJECT_FIELD, OPERAND_FIELD};
-use crate::syntax::{descendants, named_children};
+use crate::syntax::descendants;
+use crate::syntax::fields::{FIELD_FIELD, OBJECT_FIELD, OPERAND_FIELD};
 
 const MATH_CLAMP_RELEASE: u32 = 21;
 const BUILDER_REPEAT_RELEASE: u32 = 21;
@@ -15,7 +16,6 @@ const INVOCATION: &str = "method_invocation";
 const FIELD_ACCESS: &str = "field_access";
 const STRING_LITERAL: &str = "string_literal";
 const UNARY: &str = "unary_expression";
-const COMMENT_SUFFIX: &str = "comment";
 const MATH_RECEIVERS: [&str; 2] = ["Math", "java.lang.Math"];
 const MATH_CLASS: &str = "Math";
 const MIN: &str = "min";
@@ -70,13 +70,7 @@ pub fn reported(root: Node<'_>, source: &[u8], release: Option<u32>) -> Vec<Lint
 }
 
 fn arguments(call: Node<'_>) -> Vec<Node<'_>> {
-    call.child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|argument| !argument.kind().ends_with(COMMENT_SUFFIX))
-        .map(unparenthesized)
-        .collect()
+    call_arguments(call).into_iter().map(unparenthesized).collect()
 }
 
 fn math_function<'call>(call: Node<'_>, source: &'call [u8]) -> Option<&'call str> {

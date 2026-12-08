@@ -5,6 +5,8 @@ use super::ast::{
     IDENTIFIER, KEYWORD_ARGUMENT, LAMBDA, LEFT_FIELD, MODULE, NAME_FIELD, RIGHT_FIELD, STRING, TYPE_FIELD,
     is_bytes, is_string, named, text,
 };
+use super::ast::{climb_containers, is_field_of};
+use crate::lint::python::ast::binding_scope;
 
 const SCOPES: [&str; 4] = [FUNCTION, CLASS, LAMBDA, MODULE];
 const TYPED_PARAMETERS: [&str; 2] = ["typed_parameter", "typed_default_parameter"];
@@ -140,20 +142,11 @@ fn bindings_in<'tree>(scope: Node<'tree>, wanted: &str, source: &[u8]) -> Vec<No
 }
 
 pub fn is_binding(identifier: Node<'_>) -> bool {
-    let mut child = identifier;
-    let mut parent = identifier.parent();
-    while let Some(container) = parent.filter(|container| CONTAINERS.contains(&container.kind())) {
-        child = container;
-        parent = container.parent();
-    }
+    let (child, parent) = climb_containers(identifier, &CONTAINERS);
     let Some(parent) = parent else {
         return false;
     };
-    let is_field = |field: &str| {
-        parent
-            .child_by_field_name(field)
-            .is_some_and(|value| value.id() == child.id())
-    };
+    let is_field = |field: &str| is_field_of(parent, field, child);
     match parent.kind() {
         kind if LEFT_BINDERS.contains(&kind) => is_field(LEFT_FIELD),
         AUGMENTED => is_field(LEFT_FIELD),
@@ -246,9 +239,7 @@ fn is_known_annotation(annotation: Node<'_>, kind: Known, source: &[u8]) -> bool
 // Después de `statement`, en su alcance, el nombre se lee antes de volver a ligarse: la lectura usa el
 // binding que dejó la sentencia, como las referencias de ruff.
 pub fn is_read_after(statement: Node<'_>, name: &str, source: &[u8]) -> bool {
-    let Some(scope) =
-        std::iter::successors(statement.parent(), Node::parent).find(|node| SCOPES.contains(&node.kind()))
-    else {
+    let Some(scope) = binding_scope(statement) else {
         return false;
     };
     let mut uses = Vec::new();

@@ -1,18 +1,19 @@
 use tree_sitter::Node;
 
-use super::builtin_calls::{Arguments, arguments, keyword_value};
+use super::builtin_calls::CallSite;
+use super::builtin_calls::{Arguments, keyword_value};
 use super::call_fixes::builtin_available;
 use super::model::Model;
 use super::named_tuple_fix::named_tuple_class_fix;
 use super::qualified::{is_builtin_named, is_typing, qualified_name};
 use super::type_hints::Hints;
 use super::unwrap_fixes::unnecessary_round_fix;
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
-    ASSIGNMENT, ATTRIBUTE, ATTRIBUTE_FIELD, CLASS, COMMENT, FALSE, FUNCTION, FUNCTION_FIELD, IDENTIFIER,
-    KEYWORD_ARGUMENT, LAMBDA, LEFT_FIELD, NAME_FIELD, OBJECT_FIELD, RIGHT_FIELD, SUBSCRIPT, SUBSCRIPT_FIELD,
-    TRUE, TUPLE, VALUE_FIELD, is_string, named, text, unparenthesized,
+    ASSIGNMENT, ATTRIBUTE, ATTRIBUTE_FIELD, CLASS, COMMENT, FALSE, FUNCTION, IDENTIFIER, KEYWORD_ARGUMENT,
+    LAMBDA, LEFT_FIELD, NAME_FIELD, OBJECT_FIELD, RIGHT_FIELD, SUBSCRIPT, SUBSCRIPT_FIELD, TRUE, TUPLE,
+    VALUE_FIELD, is_string, named, text, unparenthesized,
 };
 use crate::lint::python::codegen;
 use crate::lint::python::escapes::text_value;
@@ -52,37 +53,39 @@ const MINUS: &str = "-";
 // Llamadas sueltas: FURB192 (`sorted(x)[0]`), RUF057 (`round` que no cambia nada), FURB166
 // (`int(s[2:], 16)`), B005 (`strip` con caracteres repetidos), FURB105 (`print("")`), UP014
 // (`NamedTuple` funcional) y PLW0245 (`super.x()`).
-pub fn misc_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Vec<Report> {
-    let Some(function) = call.child_by_field_name(FUNCTION_FIELD) else {
-        return Vec::new();
-    };
-    let hints = Hints { model, source };
-    let given = arguments(call);
+pub fn misc_call_reports(site: &CallSite<'_, '_, '_>) -> Vec<Report> {
+    let &CallSite {
+        hints,
+        call,
+        function,
+        ref given,
+    } = site;
+    let Hints { model, source } = hints;
     let builtin = |name: &str| is_builtin_named(model, function, source, name);
     let mut reports = Vec::new();
     if builtin(SORTED) {
-        reports.extend(sorted_min_max(model, source, call, &given));
+        reports.extend(sorted_min_max(model, source, call, given));
     }
-    if builtin(ROUND) && is_unnecessary_round(&given, source) {
+    if builtin(ROUND) && is_unnecessary_round(given, source) {
         let fix = given
             .positional
             .first()
             .map(|number| unnecessary_round_fix(call, *number, source));
         reports.push(Report::at(PythonRule::RUF057, call, "").with_fix(fix));
     }
-    if builtin(INT) && is_prefix_stripped_int(&given, source) {
-        reports.push(Report::at(PythonRule::FURB166, call, "").with_fix(prefixed_base_fix(&given, source)));
+    if builtin(INT) && is_prefix_stripped_int(given, source) {
+        reports.push(Report::at(PythonRule::FURB166, call, "").with_fix(prefixed_base_fix(given, source)));
     }
-    if builtin(PRINT) && is_unnecessary_print_argument(&given, source) {
+    if builtin(PRINT) && is_unnecessary_print_argument(given, source) {
         reports.push(
             Report::at(PythonRule::FURB105, call, "")
-                .with_fix(Some(print_fix(call, function, &given, source))),
+                .with_fix(Some(print_fix(call, function, given, source))),
         );
     }
-    if is_repeated_strip(function, &given, source) {
+    if is_repeated_strip(function, given, source) {
         reports.push(Report::at(PythonRule::B005, call, ""));
     }
-    if is_functional_named_tuple(hints, call, function, &given) {
+    if is_functional_named_tuple(hints, call, function, given) {
         reports.extend(call.parent().map(|assignment| {
             let fix = named_tuple_class_fix(source, assignment, call);
             Report::at(PythonRule::UP014, assignment, "").with_fix(fix)
@@ -200,11 +203,7 @@ fn prefixed_base_fix(given: &Arguments<'_>, source: &[u8]) -> Option<Fix> {
     };
     let sliced = unparenthesized(*value);
     let string = sliced.child_by_field_name(VALUE_FIELD)?;
-    let rewrite = |node: Node<'_>, replacement: &str| TextEdit {
-        start: TextPoint::from_point(node.start_position()),
-        end: TextPoint::from_point(node.end_position()),
-        replacement: replacement.to_owned(),
-    };
+    let rewrite = |node: Node<'_>, replacement: &str| TextEdit::over(node, replacement.to_owned());
     let edits = vec![
         rewrite(sliced, text(string, source)),
         rewrite(*base, AUTOMATIC_BASE),

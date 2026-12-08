@@ -1,5 +1,6 @@
 use crate::lint::taint::SinkKind;
-use crate::lint::taint::responses::is_named_html_escape;
+use crate::lint::taint::escape_kind;
+use crate::lint::taint::kind_listed;
 pub use crate::lint::taint::responses::{is_content_type_header, is_html_type};
 
 // Los objetos de un pedido (Express, Koa, Next, Fastify, Lambda) y lo que traen del usuario.
@@ -208,15 +209,14 @@ pub fn sql_method_sink(receiver: &str, method: &str) -> Option<SinkKind> {
 }
 
 pub fn function_sink(qualified: &str) -> Option<SinkKind> {
-    if COMMAND_FUNCTIONS.contains(&qualified) {
-        Some(SinkKind::Command)
-    } else if PATH_FUNCTIONS.contains(&qualified) {
-        Some(SinkKind::Path)
-    } else if HTML_FUNCTIONS.contains(&qualified) {
-        Some(SinkKind::Html)
-    } else {
-        None
-    }
+    kind_listed(
+        qualified,
+        &[
+            (COMMAND_FUNCTIONS, SinkKind::Command),
+            (PATH_FUNCTIONS, SinkKind::Path),
+            (HTML_FUNCTIONS, SinkKind::Html),
+        ],
+    )
 }
 
 // `exec` pasa por una shell; `spawn` y `execFile`, sólo con `{ shell: true }`.
@@ -269,18 +269,11 @@ pub fn is_lambda_handler(name: Option<&str>, parameters: &[&str]) -> bool {
 }
 
 pub fn escapes(qualified: &str) -> Option<SinkKind> {
-    let simple = qualified
-        .rsplit(NAME_BOUNDARIES)
-        .next()
-        .unwrap_or(qualified)
-        .to_lowercase();
-    if HTML_ESCAPES.contains(&qualified) || is_named_html_escape(&simple) {
-        Some(SinkKind::Html)
-    } else if PATH_ESCAPES.contains(&qualified) {
-        Some(SinkKind::Path)
-    } else {
-        None
-    }
+    escape_kind(
+        qualified,
+        NAME_BOUNDARIES,
+        &[(HTML_ESCAPES, SinkKind::Html), (PATH_ESCAPES, SinkKind::Path)],
+    )
 }
 
 pub fn gives_clean_result(name: &str) -> bool {

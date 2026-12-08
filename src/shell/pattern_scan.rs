@@ -143,7 +143,8 @@ fn closing_double_quote(rest: &str) -> Option<usize> {
     None
 }
 
-fn nested(rest: &str, open: char, close: char) -> Option<usize> {
+// Hasta dónde llega lo que abre `open` al principio de `rest`, con el `close` que le corresponde.
+pub fn nested(rest: &str, open: char, close: char) -> Option<usize> {
     let mut depth = 0_usize;
     for (index, character) in rest.char_indices() {
         if character == open {

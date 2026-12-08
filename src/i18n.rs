@@ -12,7 +12,7 @@ pub use catalog::{
     OsvProblem, Problem, SecretLeak, Summary, Text,
 };
 
-use catalog::Catalog;
+use catalog::{Catalog, RuleText};
 
 pub const LOCALE_VARIABLES: [&str; 3] = ["LC_ALL", "LC_MESSAGES", "LANG"];
 const ENGLISH_LOCALE_PREFIX: &str = "en";
@@ -70,12 +70,19 @@ impl Lang {
         self.catalog().text(text)
     }
 
+    fn rule_text(self, rule: RuleId) -> RuleText {
+        match self {
+            Self::Spanish => spanish::rule_text(rule),
+            Self::English => english::rule_text(rule),
+        }
+    }
+
     pub fn describe(self, rule: RuleId) -> &'static str {
-        self.catalog().rule_description(rule)
+        self.rule_text(rule).description
     }
 
     pub fn explain(self, rule: RuleId) -> Explanation {
-        self.catalog().explanation(rule)
+        self.rule_text(rule).explanation
     }
 
     pub fn message(self, message: &Message) -> String {

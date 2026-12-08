@@ -1,5 +1,6 @@
 use tree_sitter::Node;
 
+use super::builtin_calls::function_and_arguments;
 use super::builtin_calls::{Arguments, arguments, keyword_value};
 use super::comprehension_fixes::{
     dict_comprehension_fix, double_cast_fix, list_call_fix, list_comprehension_set_fix, literal_dict_fix,
@@ -8,7 +9,7 @@ use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::model::Model;
 use super::qualified::{is_typing, qualified_name};
 use super::type_hints::Hints;
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
     ASSIGNMENT, CALL, COMMENT, FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, NAME_FIELD, RIGHT_FIELD,
@@ -56,10 +57,9 @@ const PAIRWISE: &str = "pairwise";
 // PLW1508 (`os.getenv` con un default que no es texto), RUF007 (`zip(x, x[1:])`) y PLC0105 (el nombre
 // de un `TypeVar` que no dice su varianza).
 pub fn cast_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Vec<Report> {
-    let Some(function) = call.child_by_field_name(FUNCTION_FIELD) else {
+    let Some((function, given)) = function_and_arguments(call) else {
         return Vec::new();
     };
-    let given = arguments(call);
     let builtin = builtin_name(model, source, function);
     let mut reports = Vec::new();
     if let Some(outer) = builtin.as_deref() {
@@ -199,11 +199,7 @@ fn pairwise_fix(model: &Model<'_>, call: Node<'_>, given: &Arguments<'_>, source
         style: ImportStyle::Import,
     };
     let (binding, import) = get_or_import_member(model, source, call, request)?;
-    let reference = TextEdit {
-        start: TextPoint::from_point(call.start_position()),
-        end: TextPoint::from_point(call.end_position()),
-        replacement: format!("{binding}({name})"),
-    };
+    let reference = TextEdit::over(call, format!("{binding}({name})"));
     Some(Fix::from_edits(source, vec![reference, import]).marked_unsafe())
 }
 

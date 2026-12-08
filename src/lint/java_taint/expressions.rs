@@ -1,19 +1,23 @@
 use tree_sitter::Node;
 
 use super::closures::{Callback, anonymous_class, argument, lambda};
-use super::collections::{collection_call, empty_collection};
+use super::collections::{COLLECTION_METHODS, empty_collection};
 use super::constants::literal_of;
 use super::receivers::{chain_root, declared_type, sink_at, sink_receiver};
 use super::statements::{BODY_FIELD, Interpreter, SWITCH, SWITCH_LABEL};
 use super::tables;
 use crate::lint::java::NAME_FIELD;
+use crate::lint::java::call_arguments;
 use crate::lint::java_receivers::{Receiver, simple_type_name};
+use crate::lint::taint::collections;
 use crate::lint::taint::commands::is_shell;
-use crate::lint::taint::folding::{fold_binary, fold_text_method, fold_unary, truth};
+use crate::lint::taint::evaluator::Evaluator;
+use crate::lint::taint::evaluator::interpreter_evaluator;
+use crate::lint::taint::folding::fold_text_method;
+use crate::lint::taint::recorded_call;
 use crate::lint::taint::{Atom, Flow, Literal, SinkKind, SinkReceiver, State, TaintCall, Value};
 use crate::syntax::fields::{
-    ALTERNATIVE_FIELD, ARGUMENTS_FIELD, ARRAY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD,
-    OBJECT_FIELD, OPERAND_FIELD, OPERATOR_FIELD, RIGHT_FIELD, TYPE_FIELD, VALUE_FIELD,
+    ARRAY_FIELD, OBJECT_FIELD, OPERAND_FIELD, OPERATOR_FIELD, TYPE_FIELD, VALUE_FIELD,
 };
 use crate::syntax::named_children;
 
@@ -75,72 +79,40 @@ fn cleaned_result(owner: Option<&str>, method: &str, arguments: &[Flow]) -> Opti
     tables::escapes_html(method).then(|| Value::Data(carried().escaped_for_html()))
 }
 
-impl Interpreter<'_, '_> {
-    pub(super) fn expression(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        let field = |name: &str| node.child_by_field_name(name);
-        if let Some(literal) = literal_of(node, self.source) {
-            return Value::Constant(literal);
+interpreter_evaluator!(literal_of, |self, node, state| {
+    let field = |name: &str| node.child_by_field_name(name);
+    match node.kind() {
+        PARENTHESIZED => named_children(node)
+            .into_iter()
+            .find(|child| !COMMENTS.contains(&child.kind()))
+            .map_or_else(Value::clean, |inner| self.expression(inner, state)),
+        CAST => field(VALUE_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state)),
+        BINARY => self.binary(node, state),
+        UNARY => self.folded_unary(node, OPERAND_FIELD, state),
+        TERNARY => self.ternary(node, state),
+        ASSIGNMENT => self.assignment(node, state),
+        INVOCATION => self.invocation(node, state),
+        CREATION => self.creation(node, state),
+        ARRAY_ACCESS => {
+            let array = field(ARRAY_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
+            Value::Data(array.flow())
         }
-        match node.kind() {
-            IDENTIFIER => state.get(self.text(node)).cloned().unwrap_or_else(Value::clean),
-            PARENTHESIZED => named_children(node)
+        SWITCH => self.switch_value(node, state),
+        ARRAY_INITIALIZER => Value::List(
+            named_children(node)
                 .into_iter()
-                .find(|child| !COMMENTS.contains(&child.kind()))
-                .map_or_else(Value::clean, |inner| self.expression(inner, state)),
-            CAST => field(VALUE_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state)),
-            BINARY => self.binary(node, state),
-            UNARY => {
-                let operand =
-                    field(OPERAND_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                let operator = field(OPERATOR_FIELD)
-                    .map(|written| self.text(written))
-                    .unwrap_or_default();
-                operand
-                    .literal()
-                    .and_then(|literal| fold_unary(operator, literal))
-                    .map_or_else(Value::clean, Value::Constant)
-            }
-            TERNARY => {
-                let condition =
-                    field(CONDITION_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                let decided = truth(condition.literal());
-                let mut branch = |name: &str, current: &mut State| {
-                    field(name).map_or_else(Value::clean, |inner| self.expression(inner, current))
-                };
-                match decided {
-                    Some(true) => branch(CONSEQUENCE_FIELD, state),
-                    Some(false) => branch(ALTERNATIVE_FIELD, state),
-                    None => {
-                        let taken = branch(CONSEQUENCE_FIELD, state);
-                        taken.join(branch(ALTERNATIVE_FIELD, state))
-                    }
-                }
-            }
-            ASSIGNMENT => self.assignment(node, state),
-            INVOCATION => self.invocation(node, state),
-            CREATION => self.creation(node, state),
-            ARRAY_ACCESS => {
-                let array =
-                    field(ARRAY_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                Value::Data(array.flow())
-            }
-            SWITCH => self.switch_value(node, state),
-            ARRAY_INITIALIZER => Value::List(
-                named_children(node)
-                    .into_iter()
-                    .filter(|item| !COMMENTS.contains(&item.kind()))
-                    .map(|item| self.expression(item, state))
-                    .collect(),
-            ),
-            ARRAY_CREATION => {
-                field(VALUE_FIELD).map_or_else(Value::clean, |items| self.expression(items, state))
-            }
-            LAMBDA => lambda(self, node, state, &Value::clean()),
-            kind if CLEAN_EXPRESSIONS.contains(&kind) => Value::clean(),
-            _ => Value::Data(self.all_children(node, state)),
-        }
+                .filter(|item| !COMMENTS.contains(&item.kind()))
+                .map(|item| self.expression(item, state))
+                .collect(),
+        ),
+        ARRAY_CREATION => field(VALUE_FIELD).map_or_else(Value::clean, |items| self.expression(items, state)),
+        LAMBDA => lambda(self, node, state, &Value::clean()),
+        kind if CLEAN_EXPRESSIONS.contains(&kind) => Value::clean(),
+        _ => Value::Data(self.all_children(node, state)),
     }
+});
 
+impl Interpreter<'_, '_> {
     fn all_children(&mut self, node: Node<'_>, state: &mut State) -> Flow {
         named_children(node)
             .into_iter()
@@ -151,38 +123,13 @@ impl Interpreter<'_, '_> {
     }
 
     fn binary(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        let left = node
-            .child_by_field_name(LEFT_FIELD)
-            .map_or_else(Value::clean, |inner| self.expression(inner, state));
-        let right = node
-            .child_by_field_name(RIGHT_FIELD)
-            .map_or_else(Value::clean, |inner| self.expression(inner, state));
-        let operator = node
-            .child_by_field_name(OPERATOR_FIELD)
-            .map(|written| self.text(written))
-            .unwrap_or_default();
-        if let Some(folded) = left
-            .literal()
-            .zip(right.literal())
-            .and_then(|(one, two)| fold_binary(operator, one, two))
-        {
-            return Value::Constant(folded);
-        }
-        if operator == PLUS {
-            Value::Data(left.flow().union(&right.flow()))
-        } else {
-            Value::clean()
-        }
+        self.carrying_binary(node, state, &[PLUS])
     }
 
     fn assignment(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        let (Some(left), Some(right)) = (
-            node.child_by_field_name(LEFT_FIELD),
-            node.child_by_field_name(RIGHT_FIELD),
-        ) else {
+        let Some((left, assigned)) = self.assigned(node, state) else {
             return Value::clean();
         };
-        let assigned = self.expression(right, state);
         let operator = node
             .child_by_field_name(OPERATOR_FIELD)
             .map_or(ASSIGN, |written| self.text(written));
@@ -206,11 +153,8 @@ impl Interpreter<'_, '_> {
     }
 
     fn arguments(&mut self, node: Node<'_>, state: &mut State, callback: &Callback) -> Vec<Value> {
-        node.child_by_field_name(ARGUMENTS_FIELD)
-            .map(named_children)
-            .unwrap_or_default()
+        call_arguments(node)
             .into_iter()
-            .filter(|argument| !COMMENTS.contains(&argument.kind()))
             .map(|written| argument(self, written, state, callback))
             .collect()
     }
@@ -237,17 +181,10 @@ impl Interpreter<'_, '_> {
         if let Some(variable) = followed
             && let Some(collection) = state.get_mut(variable)
         {
-            return collection_call(collection, name, &arguments);
+            return collections::followed_call(collection, name, &arguments, &COLLECTION_METHODS);
         }
-        if let Some(Literal::Text(written)) = receiver.as_ref().and_then(Value::literal) {
-            let constants: Option<Vec<Literal>> = arguments
-                .iter()
-                .map(|argument| argument.literal().cloned())
-                .collect();
-            if let Some(folded) = constants.and_then(|constants| fold_text_method(written, name, &constants))
-            {
-                return Value::Constant(folded);
-            }
+        if let Some(folded) = folded_text_method(receiver.as_ref(), name, &arguments) {
+            return folded;
         }
         if object
             .and_then(|inner| declared_type(self, inner))
@@ -289,13 +226,15 @@ impl Interpreter<'_, '_> {
                 }),
             _ => self.imported.receiver(node, self.source, self.variables),
         };
-        self.calls.push(TaintCall {
-            name: name.to_owned(),
-            receiver: call_receiver,
-            receiver_flow,
-            arguments: argument_flows,
-        });
-        Value::Data(Flow::of(Atom::Call(self.calls.len().saturating_sub(1))))
+        recorded_call(
+            &mut self.calls,
+            TaintCall {
+                name: name.to_owned(),
+                receiver: call_receiver,
+                receiver_flow,
+                arguments: argument_flows,
+            },
+        )
     }
 
     fn creation(&mut self, node: Node<'_>, state: &mut State) -> Value {
@@ -357,4 +296,16 @@ impl Interpreter<'_, '_> {
                 }),
         )
     }
+}
+
+// `"a".concat("b")` y los demás métodos de un texto constante con argumentos constantes, resueltos.
+fn folded_text_method(receiver: Option<&Value>, name: &str, arguments: &[Value]) -> Option<Value> {
+    let Literal::Text(written) = receiver?.literal()? else {
+        return None;
+    };
+    let constants: Option<Vec<Literal>> = arguments
+        .iter()
+        .map(|argument| argument.literal().cloned())
+        .collect();
+    fold_text_method(written, name, &constants?).map(Value::Constant)
 }

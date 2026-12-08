@@ -9,6 +9,7 @@ use tree_sitter::Node;
 use super::ast::{BasicLit, File, Ident};
 use super::position::{LineTable, Pos};
 use super::token::Token;
+pub use crate::syntax::named_without_comments as named;
 use comments::Comments;
 
 const COMMENT: &str = "comment";
@@ -54,13 +55,6 @@ pub fn file<'tree>(root: Node<'tree>, source: &str, lines: &LineTable) -> Result
 pub fn children(node: Node<'_>) -> Vec<Node<'_>> {
     let mut cursor = node.walk();
     node.children(&mut cursor)
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
-}
-
-pub fn named(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.named_children(&mut cursor)
         .filter(|child| child.kind() != COMMENT)
         .collect()
 }

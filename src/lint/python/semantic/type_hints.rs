@@ -2,7 +2,7 @@ use tree_sitter::Node;
 
 use super::Mode;
 use super::model::Model;
-use super::qualified::{is_typing, qualified_name};
+use super::qualified::{is_builtin_named, is_typing, qualified_name};
 use super::type_hint_fixes::{
     final_literal_fix, generic_last_fix, literal_dedup_fix, literal_union_fix, nested_literal_fix,
     none_literal_fix,
@@ -11,22 +11,19 @@ use super::union_duplicates::duplicate_union_fix;
 use crate::fix::Fix;
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
-    ASSIGNMENT, ATTRIBUTE, COMMENT, KEYWORD_ARGUMENT, LEFT_FIELD, PARENTHESIZED, RIGHT_FIELD, SUBSCRIPT,
-    SUBSCRIPT_FIELD, TUPLE, VALUE_FIELD, fields, named, text, unparenthesized,
+    ASSIGNMENT, ATTRIBUTE, CLASS, COMMENT, KEYWORD_ARGUMENT, LEFT_FIELD, PARENTHESIZED, RIGHT_FIELD,
+    SUBSCRIPT, SUBSCRIPT_FIELD, TUPLE, UNION_TYPE, VALUE_FIELD, fields, is_bit_or_operator, named, text,
+    unparenthesized,
 };
 use crate::lint::python::branches::equivalent;
 use crate::lint::python::fix_edits::commented_unsafe;
 use crate::rules::PythonRule;
-use crate::syntax::fields::{OPERATOR_FIELD, SUPERCLASSES_FIELD, TYPE_FIELD};
+use crate::syntax::fields::{SUPERCLASSES_FIELD, TYPE_FIELD};
 
 const TYPE_NODE: &str = "type";
 const TYPE_PARAMETER: &str = "type_parameter";
 const GENERIC_TYPE: &str = "generic_type";
-const UNION_TYPE: &str = "union_type";
-const BINARY_OPERATOR: &str = "binary_operator";
 const ARGUMENT_LIST: &str = "argument_list";
-const CLASS: &str = "class_definition";
-const BIT_OR: &str = "|";
 const NONE_LITERAL: &str = "none";
 const NONE_WORD: &str = "None";
 const UNION: &str = "Union";
@@ -191,11 +188,27 @@ impl<'tree> Hints<'_, '_, '_> {
         })
     }
 
+    pub fn definition_members(self, union: Node<'tree>) -> Vec<Node<'tree>> {
+        let mut members = Vec::new();
+        self.union_members(union, Mode::TypeDefinition, &mut members);
+        members
+    }
+
+    pub fn any_builtin(self, members: &[Node<'_>], builtin: &str) -> bool {
+        members
+            .iter()
+            .any(|member| is_builtin_named(self.model, *member, self.source, builtin))
+    }
+
     pub fn is_bit_or(self, node: Node<'_>) -> bool {
-        node.kind() == BINARY_OPERATOR
-            && node
-                .child_by_field_name(OPERATOR_FIELD)
-                .is_some_and(|operator| text(operator, self.source) == BIT_OR)
+        is_bit_or_operator(node, self.source)
+    }
+
+    // El miembro está escrito con `|` (`int | str`), no adentro de un `Union[...]`.
+    pub fn comes_from_bit_or(self, member: Node<'_>) -> bool {
+        std::iter::successors(member.parent(), Node::parent)
+            .find(|ancestor| !WRAPPERS.contains(&ancestor.kind()))
+            .is_some_and(|parent| parent.kind() == UNION_TYPE || self.is_bit_or(parent))
     }
 
     pub fn is_union(self, node: Node<'_>, mode: Mode) -> bool {

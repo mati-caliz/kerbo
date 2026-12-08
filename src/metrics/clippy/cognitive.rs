@@ -6,6 +6,7 @@ use crate::syntax::fields::{
     BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, FIELD_FIELD, FUNCTION_FIELD, PATTERN_FIELD,
     RETURN_TYPE_FIELD, VALUE_FIELD,
 };
+use crate::syntax::named_children_of;
 use crate::syntax::{children_with_fields, named_children};
 
 const BASE_COMPLEXITY: usize = 1;
@@ -255,10 +256,7 @@ fn expand_macro(invocation: Node<'_>, code: &Code<'_>, tally: &mut Tally) {
 }
 
 fn match_increment(node: Node<'_>, code: &Code<'_>) -> usize {
-    let arms: Vec<Node<'_>> = node
-        .child_by_field_name(BODY_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    let arms: Vec<Node<'_>> = named_children_of(node, BODY_FIELD)
         .into_iter()
         .filter(|arm| arm.kind() == MATCH_ARM && !super::cfg::is_compiled_out(*arm, code))
         .collect();

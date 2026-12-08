@@ -153,29 +153,41 @@ pub fn empty_character_classes(context: &Context<'_, '_>) -> Vec<LintFinding> {
         .collect()
 }
 
-// `no-regex-spaces`.
-pub fn repeated_regex_spaces(context: &Context<'_, '_>) -> Vec<LintFinding> {
+// Cada expresión regular del archivo con su patrón y sus banderas: las literales y las que se
+// construyen con `RegExp` cuyo patrón es una constante y que `accepts` deja pasar.
+fn regex_sources<'tree>(
+    context: &Context<'tree, '_>,
+    accepts: impl Fn(&Constructed<'tree>) -> bool,
+) -> impl Iterator<Item = (Node<'tree>, String, String)> {
     let literals = context.of_kind(&[REGEX]).map(|regex| {
         let (pattern, flags) = literal_parts(regex, context);
         (regex, pattern, flags)
     });
-    let constructed = constructions(context).into_iter().filter_map(|construction| {
+    let constructed = constructions(context)
+        .into_iter()
+        .filter_map(move |construction| {
+            if !accepts(&construction) {
+                return None;
+            }
+            let pattern = string_value(construction.pattern?, context)?;
+            Some((construction.node, pattern, construction.flags.unwrap_or_default()))
+        });
+    literals.chain(constructed)
+}
+
+// `no-regex-spaces`.
+pub fn repeated_regex_spaces(context: &Context<'_, '_>) -> Vec<LintFinding> {
+    regex_sources(context, |construction| {
         let raw_ok = construction
             .pattern
             .map(without_parentheses)
             .filter(|pattern| pattern.kind() == STRING)
             .is_some_and(|pattern| context.text(pattern).contains(DOUBLE_SPACE));
-        if !raw_ok || construction.has_dynamic_flags {
-            return None;
-        }
-        let pattern = string_value(construction.pattern?, context)?;
-        Some((construction.node, pattern, construction.flags.unwrap_or_default()))
-    });
-    literals
-        .chain(constructed)
-        .filter(|(_, pattern, flags)| has_repeated_spaces(pattern, Mode::of_flags(flags)))
-        .map(|(node, _, _)| report(EslintRule::NoRegexSpaces, node, ""))
-        .collect()
+        raw_ok && !construction.has_dynamic_flags
+    })
+    .filter(|(_, pattern, flags)| has_repeated_spaces(pattern, Mode::of_flags(flags)))
+    .map(|(node, _, _)| report(EslintRule::NoRegexSpaces, node, ""))
+    .collect()
 }
 
 // La expresión `( {2,})(?: [+*{?]|[^+*{?]|$)` de ESLint, afuera de una clase de caracteres.
@@ -215,16 +227,7 @@ fn has_repeated_spaces(pattern: &str, mode: Mode) -> bool {
 
 // `no-useless-backreference`.
 pub fn useless_backreferences(context: &Context<'_, '_>) -> Vec<LintFinding> {
-    let literals = context.of_kind(&[REGEX]).map(|regex| {
-        let (pattern, flags) = literal_parts(regex, context);
-        (regex, pattern, flags)
-    });
-    let constructed = constructions(context).into_iter().filter_map(|construction| {
-        let pattern = string_value(construction.pattern?, context)?;
-        Some((construction.node, pattern, construction.flags.unwrap_or_default()))
-    });
-    literals
-        .chain(constructed)
+    regex_sources(context, |_| true)
         .flat_map(|(node, pattern, flags)| {
             let count = parse(&pattern, Mode::of_flags(&flags)).map_or(0, |tree| count_useless(&tree));
             std::iter::repeat_n(report(EslintRule::NoUselessBackreference, node, ""), count)

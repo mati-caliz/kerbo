@@ -329,9 +329,13 @@ fn case_clause(printer: &mut Printer<'_, '_>, clause: &CaseClause, next_is_rbrac
     } else {
         printer.token(Token::Default);
     }
-    printer.set_pos(clause.colon);
+    clause_body(printer, (clause.colon, &clause.body), next_is_rbrace);
+}
+
+fn clause_body(printer: &mut Printer<'_, '_>, (colon, body): (Pos, &[Stmt]), next_is_rbrace: bool) {
+    printer.set_pos(colon);
     printer.token(Token::Colon);
-    stmt_list(printer, &clause.body, INDENTED, next_is_rbrace);
+    stmt_list(printer, body, INDENTED, next_is_rbrace);
 }
 
 fn type_switch(printer: &mut Printer<'_, '_>, statement: &TypeSwitchStmt) {
@@ -355,9 +359,7 @@ fn comm_clause(printer: &mut Printer<'_, '_>, clause: &CommClause, next_is_rbrac
     } else {
         printer.token(Token::Default);
     }
-    printer.set_pos(clause.colon);
-    printer.token(Token::Colon);
-    stmt_list(printer, &clause.body, INDENTED, next_is_rbrace);
+    clause_body(printer, (clause.colon, &clause.body), next_is_rbrace);
 }
 
 fn select_stmt(printer: &mut Printer<'_, '_>, statement: &SelectStmt) {

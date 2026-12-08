@@ -10,8 +10,7 @@ import os
 import re
 import sys
 
-here = os.path.dirname(os.path.abspath(__file__))
-corpus = os.environ.get('SHELL_CORPUS', os.path.join(os.environ.get('KERBO_PARITY', os.path.join(here, '..', '..', '..', '.parity')), 'shell-corpus'))
+from parity_paths import byte_column_in, corpus, here
 families = open(os.path.join(here, '..', '..', '..', 'src', 'rules', 'families', 'shell.rs'), encoding='utf-8').read()
 known = set(re.findall(r'"(sc\d+)"', families))
 lines_cache = {}
@@ -25,8 +24,7 @@ def byte_column(path, line, column):
     if path not in lines_cache:
         with open(os.path.join(corpus, path), 'rb') as handle:
             lines_cache[path] = handle.read().split(b'\n')
-    text = lines_cache[path][line - 1].decode('utf-8', 'replace') if line - 1 < len(lines_cache[path]) else ''
-    return len(text[:column - 1].encode('utf-8')) + 1 + max(0, column - 1 - len(text))
+    return byte_column_in(lines_cache[path], line, column)
 
 
 shellcheck = set()

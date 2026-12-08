@@ -3,16 +3,16 @@ use tree_sitter::Node;
 use super::expressions::CLOSURES;
 use super::statements::Interpreter;
 use super::tables;
-use crate::lint::java_receivers::Receiver;
+use crate::lint::taint::evaluator::Evaluator;
 use crate::lint::taint::folding::fold_text_method;
 use crate::lint::taint::responses::template_sinks;
-use crate::lint::taint::{
-    Atom, Flow, Literal, SinkKind, SinkReceiver, State, TaintCall, TaintSink, Value, element,
-};
+use crate::lint::taint::sink_at;
+use crate::lint::taint::{Atom, Flow, Literal, SinkKind, State, Value, element};
+use crate::lint::taint::{CallTables, ReturnedCall, returned_value};
 use crate::syntax::fields::{
     ARGUMENTS_FIELD, CONSTRUCTOR_FIELD, FUNCTION_FIELD, OBJECT_FIELD, PROPERTY_FIELD,
 };
-use crate::syntax::{named_children, one_based};
+use crate::syntax::named_children_of;
 
 const MEMBER: &str = "member_expression";
 const IDENTIFIER: &str = "identifier";
@@ -21,6 +21,11 @@ const SHELL_OPTION: &str = "shell";
 const QUALIFIER_SEPARATOR: char = '.';
 const NAME_SEPARATORS: &[char] = &['_', '$', '.'];
 const ABSORBING_METHODS: &[&str] = &["push", "unshift", "set", "append"];
+const CALL_TABLES: CallTables = CallTables {
+    escapes: tables::escapes,
+    gives_clean_result: tables::gives_clean_result,
+    absorbing: ABSORBING_METHODS,
+};
 const LIST_METHODS: &[&str] = &["push", "pop", "shift"];
 // Los callbacks que reciben lo que trae el receptor: cada elemento, o lo que resuelve la promesa.
 const RECEIVER_CALLBACKS: &[&str] = &[
@@ -36,17 +41,6 @@ const RECEIVER_CALLBACKS: &[&str] = &[
     "reduce",
     "reduceRight",
 ];
-
-pub fn sink_at(node: Node<'_>, callee: &str, kind: SinkKind, arguments: Vec<Flow>) -> TaintSink {
-    let start = node.start_position();
-    TaintSink {
-        callee: callee.to_owned(),
-        receiver: SinkReceiver::Known(kind),
-        arguments,
-        line: one_based(start.row),
-        column: one_based(start.column),
-    }
-}
 
 // El nombre completo de lo que se llama: por los imports del archivo o las funciones que se ven.
 fn qualified(interpreter: &Interpreter<'_, '_>, function: Node<'_>) -> Option<String> {
@@ -154,32 +148,16 @@ pub(super) fn call(interpreter: &mut Interpreter<'_, '_>, node: Node<'_>, state:
         receiver: receiver_text,
     };
     record_sinks(interpreter, &site, &arguments, &carried);
-    if let Some(escaped) = qualified.as_deref().and_then(tables::escapes) {
-        return Value::Data(
-            carried
-                .iter()
-                .fold(Flow::default(), Flow::union)
-                .without(escaped.bit()),
-        );
-    }
-    if tables::gives_clean_result(method) {
-        return Value::clean();
-    }
-    let receiver_flow = receiver.as_ref().map(Value::flow).unwrap_or_default();
-    if ABSORBING_METHODS.contains(&method)
-        && let Some(inner) = object.filter(|inner| inner.kind() == IDENTIFIER)
-    {
-        let absorbed = carried.iter().fold(receiver_flow, Flow::union);
-        state.insert(interpreter.text(inner).to_owned(), Value::Data(absorbed));
-        return Value::clean();
-    }
-    interpreter.calls.push(TaintCall {
-        name: method.to_owned(),
-        receiver: qualified.map_or(Receiver::Unknown, Receiver::Type),
-        receiver_flow,
-        arguments: carried,
-    });
-    Value::Data(Flow::of(Atom::Call(interpreter.calls.len().saturating_sub(1))))
+    let call = ReturnedCall {
+        qualified: qualified.as_deref(),
+        method,
+        object: object
+            .filter(|inner| inner.kind() == IDENTIFIER)
+            .map(|inner| interpreter.text(inner)),
+        receiver_flow: receiver.as_ref().map(Value::flow).unwrap_or_default(),
+        carried,
+    };
+    returned_value(&mut interpreter.calls, state, call, &CALL_TABLES)
 }
 
 // Los callbacks que se pasan corren en el lugar y reciben `callback_input`.
@@ -189,9 +167,7 @@ fn call_arguments(
     callback_input: &Value,
     state: &mut State,
 ) -> Vec<Value> {
-    node.child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(node, ARGUMENTS_FIELD)
         .into_iter()
         .filter(|argument| argument.kind() != COMMENT)
         .map(|argument| {

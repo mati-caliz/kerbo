@@ -69,19 +69,29 @@ fn is_invalid_type(sibling: Node<'_>, constants: &Constants<'_, '_, '_>, context
     }
 }
 
-// `no-compare-neg-zero`: una comparación contra `-0`, que no distingue de `0`.
-pub fn negative_zero_comparisons(context: &Context<'_, '_>) -> Vec<LintFinding> {
+// Las comparaciones (`<`, `===` y compañía) con algún lado que cumple `wanted`.
+fn relational_with_side<'context, 'tree>(
+    context: &'context Context<'tree, '_>,
+    wanted: impl Fn(Node<'tree>) -> bool + 'context,
+) -> impl Iterator<Item = Node<'tree>> + 'context {
     context
         .of_kind(&[BINARY])
         .filter(|binary| RELATIONAL.contains(&operator(*binary, context.source)))
-        .filter(|binary| {
+        .filter(move |binary| {
             [LEFT_FIELD, RIGHT_FIELD]
                 .iter()
                 .filter_map(|field| binary.child_by_field_name(field))
-                .any(|side| is_negative_zero(without_parentheses(side), context))
+                .any(&wanted)
         })
-        .map(|binary| report(EslintRule::NoCompareNegZero, binary, ""))
-        .collect()
+}
+
+// `no-compare-neg-zero`: una comparación contra `-0`, que no distingue de `0`.
+pub fn negative_zero_comparisons(context: &Context<'_, '_>) -> Vec<LintFinding> {
+    relational_with_side(context, |side| {
+        is_negative_zero(without_parentheses(side), context)
+    })
+    .map(|binary| report(EslintRule::NoCompareNegZero, binary, ""))
+    .collect()
 }
 
 fn is_negative_zero(node: Node<'_>, context: &Context<'_, '_>) -> bool {
@@ -100,15 +110,7 @@ fn is_negative_zero(node: Node<'_>, context: &Context<'_, '_>) -> bool {
 // `use-isnan`: una comparación o un `switch` contra `NaN`, que nunca es igual a nada.
 pub fn nan_comparisons(context: &Context<'_, '_>) -> Vec<LintFinding> {
     let constants = Constants::new(context);
-    let binaries = context
-        .of_kind(&[BINARY])
-        .filter(|binary| RELATIONAL.contains(&operator(*binary, context.source)))
-        .filter(|binary| {
-            [LEFT_FIELD, RIGHT_FIELD]
-                .iter()
-                .filter_map(|field| binary.child_by_field_name(field))
-                .any(|side| is_nan(side, &constants, context))
-        });
+    let binaries = relational_with_side(context, |side| is_nan(side, &constants, context));
     let switches = context.of_kind(&[SWITCH]).filter(|switch| {
         switch
             .child_by_field_name(VALUE_FIELD)

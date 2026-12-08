@@ -2,14 +2,13 @@ use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, text};
 use super::java_calls::TYPE_DECLARATIONS;
+use super::java_javadoc_checks::type_parameter_nodes;
 use super::java_receivers::{simple_type_name, supertype_nodes, type_arguments};
 use super::java_type_variables::declared_bound_is_nullable;
 use crate::syntax::fields::{PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::{descendants, named_children, one_based};
 
 const METHODS: &[&str] = &["method_declaration", "constructor_declaration"];
-const TYPE_PARAMETERS: &str = "type_parameters";
-const TYPE_PARAMETER: &str = "type_parameter";
 const TYPE_IDENTIFIER: &str = "type_identifier";
 const FORMAL_PARAMETER: &str = "formal_parameter";
 const FORMAL_PARAMETERS: &[&str] = &["formal_parameter", "spread_parameter"];
@@ -163,16 +162,8 @@ fn mentions(declared: &[Node<'_>], parameter: &str, source: &[u8]) -> usize {
 }
 
 fn type_parameters(declaration: Node<'_>, source: &[u8]) -> Vec<String> {
-    named_children(declaration)
+    type_parameter_nodes(declaration, source)
         .into_iter()
-        .filter(|child| child.kind() == TYPE_PARAMETERS)
-        .flat_map(named_children)
-        .filter(|parameter| parameter.kind() == TYPE_PARAMETER)
-        .filter_map(|parameter| {
-            named_children(parameter)
-                .into_iter()
-                .find(|part| part.kind() == TYPE_IDENTIFIER)
-        })
-        .map(|identifier| text(identifier, source).to_owned())
+        .map(|parameter| parameter.name)
         .collect()
 }

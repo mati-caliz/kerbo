@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::discovery::subdirectories;
+use super::discovery::{files_in, subdirectories};
 
 const SETTINGS_VARIABLE: &str = "DJANGO_SETTINGS_MODULE";
 const PYTHON_EXTENSION: &str = "py";
@@ -22,19 +22,13 @@ pub fn declared_modules(source_root: &Path) -> Vec<PathBuf> {
 }
 
 pub(super) fn python_files(directory: &Path) -> Vec<PathBuf> {
-    let mut files: Vec<PathBuf> = fs::read_dir(directory)
-        .map(|entries| {
-            entries
-                .filter_map(Result::ok)
-                .map(|entry| entry.path())
-                .filter(|path| path.is_file())
-                .filter(|path| {
-                    path.extension()
-                        .is_some_and(|extension| extension == PYTHON_EXTENSION)
-                })
-                .collect()
+    let mut files: Vec<PathBuf> = files_in(directory)
+        .into_iter()
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == PYTHON_EXTENSION)
         })
-        .unwrap_or_default();
+        .collect();
     files.sort();
     for child in subdirectories(directory) {
         files.extend(python_files(&child));

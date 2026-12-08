@@ -19,8 +19,9 @@ use super::java_null_returns::returned_by_method;
 use super::java_receivers::{StaticImports, Variables, enclosing_types};
 use super::java_throws::ArgumentKind;
 use super::java_unboxing::unboxed_at;
-use crate::syntax::fields::{ARGUMENTS_FIELD, LEFT_FIELD, OBJECT_FIELD};
-use crate::syntax::{named_children, one_based};
+use crate::lint::java::call_arguments;
+use crate::syntax::fields::{LEFT_FIELD, OBJECT_FIELD};
+use crate::syntax::one_based;
 
 const INVOCATION: &str = "method_invocation";
 const IDENTIFIER: &str = "identifier";
@@ -28,7 +29,6 @@ const FIELD_ACCESS: &str = "field_access";
 const QUALIFIER_SEPARATOR: char = '.';
 const ASSIGNMENT: &str = "assignment_expression";
 const NULL: &str = "null_literal";
-const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 const STRING_LITERAL: &str = "string_literal";
 const STANDARD_CHARSETS: &str = "StandardCharsets";
 const CHARSET_TYPE: &str = "Charset";
@@ -97,6 +97,23 @@ pub struct Chain {
     pub enclosing: Vec<String>,
     pub forwarded: Vec<(usize, NullOrigin)>,
     pub exact_root: Option<ExactRoot>,
+}
+
+impl Chain {
+    // Una cadena que es sólo su raíz: sin llamadas encima ni nada de lo que se aprende al recorrerla.
+    pub const fn bare(root: ChainRoot) -> Self {
+        Self {
+            root,
+            steps: Vec::new(),
+            dereferenced_at: None,
+            passed_as: None,
+            returned: None,
+            nullable_root_arguments: Vec::new(),
+            enclosing: Vec::new(),
+            forwarded: Vec::new(),
+            exact_root: None,
+        }
+    }
 }
 
 // Lo que se sabe del archivo hasta el punto que se recorre: lo que ya se chequeó contra null (por
@@ -335,16 +352,6 @@ fn walk(
         steps.reverse();
         return receiver_root(object, source, variables).map(|root| (root, steps, Vec::new()));
     }
-}
-
-pub(super) fn call_arguments(invocation: Node<'_>) -> Vec<Node<'_>> {
-    invocation
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|argument| !COMMENTS.contains(&argument.kind()))
-        .collect()
 }
 
 pub(super) fn argument_kind(argument: Node<'_>, source: &[u8]) -> ArgumentKind {

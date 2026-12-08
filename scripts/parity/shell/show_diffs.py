@@ -7,8 +7,7 @@ import os
 import re
 import sys
 
-here = os.path.dirname(os.path.abspath(__file__))
-corpus = os.environ.get('SHELL_CORPUS', os.path.join(os.environ.get('KERBO_PARITY', os.path.join(here, '..', '..', '..', '.parity')), 'shell-corpus'))
+from parity_paths import byte_column_in, corpus, here
 DIRECTIVE = re.compile(rb'^[ \t]*#[ \t]*shellcheck[ \t]')
 arguments = sys.argv[1:]
 without_directives = '--no-directives' in arguments
@@ -31,8 +30,7 @@ def lines_of(path):
 
 def byte_column(path, line, column):
     lines = lines_of(path)
-    text = lines[line - 1].decode('utf-8', 'replace') if line - 1 < len(lines) else ''
-    return len(text[:column - 1].encode('utf-8')) + 1 + max(0, column - 1 - len(text))
+    return byte_column_in(lines, line, column)
 
 
 out = os.path.join(here, 'out')

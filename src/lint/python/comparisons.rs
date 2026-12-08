@@ -5,7 +5,7 @@ use super::ast::{
     ARGUMENT_FIELD, COMPARISON, FALSE, NONE, NOT_OPERATOR, OPERATORS_FIELD, TRUE, TUPLE, fields, is_f_string,
     is_string, named, text, unparenthesized,
 };
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
 use crate::rules::PythonRule;
 
 const EQUAL: &str = "==";
@@ -167,11 +167,7 @@ fn spaced_edit(operator: Node<'_>, replacement: &str, source: &[u8]) -> TextEdit
             SPACE
         }
     };
-    TextEdit {
-        start: TextPoint::from_point(operator.start_position()),
-        end: TextPoint::from_point(operator.end_position()),
-        replacement: format!("{}{replacement}{}", pad(before), pad(after)),
-    }
+    TextEdit::over(operator, format!("{}{replacement}{}", pad(before), pad(after)))
 }
 
 fn identity_with_literal(comparison: Comparison<'_, '_>, source: &[u8]) -> Vec<Report> {

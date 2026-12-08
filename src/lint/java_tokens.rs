@@ -60,6 +60,15 @@ impl<'tree> Token<'tree> {
     }
 }
 
+// Los tokens que son código: sin los comentarios.
+pub fn code_tokens<'tree>(tokens: &[Token<'tree>]) -> Vec<Token<'tree>> {
+    tokens
+        .iter()
+        .copied()
+        .filter(|token| !token.is_comment())
+        .collect()
+}
+
 pub fn tokens(root: Node<'_>) -> Vec<Token<'_>> {
     let mut found = Vec::new();
     let mut pending: Vec<(Node<'_>, Option<Node<'_>>, Option<Node<'_>>)> = vec![(root, None, None)];

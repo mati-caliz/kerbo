@@ -1,5 +1,5 @@
 use super::segments::{Graph, HEAD, SegmentId, WHOLE};
-use super::state::{ChoiceKind, Loop, LoopKind, State};
+use super::state::{Choice, ChoiceKind, Loop, LoopKind, State};
 
 pub fn push_loop(state: &mut State, graph: &mut Graph, kind: LoopKind, label: Option<String>) {
     let fork = state.fork;
@@ -58,15 +58,21 @@ fn close_do_while(state: &mut State, graph: &mut Graph, context: &Loop, head: Ve
     let Some(choice) = state.pop_choice(graph) else {
         return;
     };
+    join_loop_choice(graph, &choice, head, context);
+    for segments in graph.segments_list(choice.true_fork) {
+        graph.make_looped(&segments, &context.entry);
+    }
+}
+
+// Une la condición del bucle: si nadie las cerró, las dos ramas siguen desde la cabeza, y los
+// `break` salen por la rama falsa salvo que la condición sea siempre verdadera.
+fn join_loop_choice(graph: &mut Graph, choice: &Choice, head: Vec<SegmentId>, context: &Loop) {
     if !choice.processed {
         graph.add(choice.true_fork, head.clone());
         graph.add(choice.false_fork, head);
     }
     if context.test != Some(true) {
         graph.add_all(context.broken, choice.false_fork);
-    }
-    for segments in graph.segments_list(choice.true_fork) {
-        graph.make_looped(&segments, &context.entry);
     }
 }
 
@@ -84,13 +90,7 @@ pub fn make_while_body(state: &State, graph: &mut Graph) {
     let (Some(context), Some(choice)) = (state.loops.last(), state.choices.last()) else {
         return;
     };
-    if !choice.processed {
-        graph.add(choice.true_fork, head.clone());
-        graph.add(choice.false_fork, head);
-    }
-    if context.test != Some(true) {
-        graph.add_all(context.broken, choice.false_fork);
-    }
+    join_loop_choice(graph, choice, head, context);
     state.replace_head_with_next(graph, choice.true_fork, WHOLE);
 }
 

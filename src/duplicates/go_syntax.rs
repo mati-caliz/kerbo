@@ -5,6 +5,7 @@ use super::go_kinds::{
     PAREN_EXPR, SELECTOR_EXPR, SLICE_EXPR, STAR_EXPR, TYPE_ASSERT_EXPR, UNARY_EXPR,
 };
 use super::{go_statements, go_types};
+pub use crate::syntax::anonymous_child as token;
 use crate::syntax::named_children;
 
 const MAX_SERIALIZED_CHILDREN: usize = 10_001;
@@ -96,12 +97,6 @@ pub fn significant_children(node: Node<'_>) -> Vec<Node<'_>> {
         .into_iter()
         .filter(|child| child.kind() != COMMENT_KIND)
         .collect()
-}
-
-pub fn token<'tree>(node: Node<'tree>, text: &str) -> Option<Node<'tree>> {
-    (0..node.child_count())
-        .filter_map(|index| node.child(index))
-        .find(|child| !child.is_named() && child.kind() == text)
 }
 
 pub fn token_start(node: Node<'_>, text: &str) -> usize {

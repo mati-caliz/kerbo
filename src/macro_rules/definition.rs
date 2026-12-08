@@ -1,4 +1,4 @@
-use super::tokens::{Delimiter, Leaf, LeafKind, Origin, TokenTree};
+use super::tokens::{Delimiter, Group, Leaf, LeafKind, Origin, TokenTree};
 
 const METAVARIABLE_MARK: &str = "$";
 const KIND_SEPARATOR: &str = ":";
@@ -181,10 +181,12 @@ pub fn parse_rules(trees: &[TokenTree]) -> Option<Vec<Rule>> {
 }
 
 fn matcher_items(trees: &[TokenTree]) -> Option<Vec<Matcher>> {
-    let mut items = Vec::new();
-    let mut rest = trees;
-    while let Some((first, after)) = rest.split_first() {
-        let (item, remaining) = match (first, after) {
+    items_of(trees, |first, after| {
+        if let Some((group, suffix)) = repetition_start(first, after) {
+            return repetition(group, suffix, matcher_items)
+                .map(|(repetition, remaining)| (Matcher::Repetition(repetition), remaining));
+        }
+        match (first, after) {
             (
                 mark,
                 [
@@ -197,42 +199,27 @@ fn matcher_items(trees: &[TokenTree]) -> Option<Vec<Matcher>> {
                 && name.kind == LeafKind::Ident
                 && separator.is_punct(KIND_SEPARATOR) =>
             {
-                (
+                Some((
                     Matcher::Fragment(name.text.clone(), FragmentKind::named(&kind.text)?),
                     remaining,
-                )
+                ))
             }
-            (mark, [TokenTree::Group(group), suffix @ ..])
-                if mark.is_punct(METAVARIABLE_MARK) && group.delimiter == Delimiter::Parenthesis =>
-            {
-                let (separator, repeat, remaining) = repetition_suffix(suffix)?;
-                let repeated = matcher_items(&group.trees)?;
-                (
-                    Matcher::Repetition(Repetition {
-                        items: repeated,
-                        separator,
-                        repeat,
-                    }),
-                    remaining,
-                )
-            }
-            (TokenTree::Group(group), _) => (
+            (TokenTree::Group(group), _) => Some((
                 Matcher::Group(group.delimiter, matcher_items(&group.trees)?),
                 after,
-            ),
-            (TokenTree::Leaf(leaf), _) => (Matcher::Token(leaf.clone()), after),
-        };
-        items.push(item);
-        rest = remaining;
-    }
-    Some(items)
+            )),
+            (TokenTree::Leaf(leaf), _) => Some((Matcher::Token(leaf.clone()), after)),
+        }
+    })
 }
 
 fn transcriber_items(trees: &[TokenTree]) -> Option<Vec<Transcriber>> {
-    let mut items = Vec::new();
-    let mut rest = trees;
-    while let Some((first, after)) = rest.split_first() {
-        let (item, remaining) = match (first, after) {
+    items_of(trees, |first, after| {
+        if let Some((group, suffix)) = repetition_start(first, after) {
+            return repetition(group, suffix, transcriber_items)
+                .map(|(repetition, remaining)| (Transcriber::Repetition(repetition), remaining));
+        }
+        match (first, after) {
             (TokenTree::Leaf(mark), [TokenTree::Leaf(name), remaining @ ..])
                 if mark.text == METAVARIABLE_MARK && name.kind == LeafKind::Ident =>
             {
@@ -241,23 +228,9 @@ fn transcriber_items(trees: &[TokenTree]) -> Option<Vec<Transcriber>> {
                 } else {
                     Transcriber::Variable(name.text.clone())
                 };
-                (item, remaining)
+                Some((item, remaining))
             }
-            (mark, [TokenTree::Group(group), suffix @ ..])
-                if mark.is_punct(METAVARIABLE_MARK) && group.delimiter == Delimiter::Parenthesis =>
-            {
-                let (separator, repeat, remaining) = repetition_suffix(suffix)?;
-                let repeated = transcriber_items(&group.trees)?;
-                (
-                    Transcriber::Repetition(Repetition {
-                        items: repeated,
-                        separator,
-                        repeat,
-                    }),
-                    remaining,
-                )
-            }
-            (TokenTree::Group(group), _) => (
+            (TokenTree::Group(group), _) => Some((
                 Transcriber::Group(
                     group.delimiter,
                     group.open,
@@ -265,13 +238,53 @@ fn transcriber_items(trees: &[TokenTree]) -> Option<Vec<Transcriber>> {
                     transcriber_items(&group.trees)?,
                 ),
                 after,
-            ),
-            (TokenTree::Leaf(leaf), _) => (Transcriber::Token(leaf.clone()), after),
-        };
-        items.push(item);
+            )),
+            (TokenTree::Leaf(leaf), _) => Some((Transcriber::Token(leaf.clone()), after)),
+        }
+    })
+}
+
+// Los elementos de una secuencia de árboles, leídos de a uno: `item` lee el primero (con lo que
+// le sigue a la vista) y devuelve dónde sigue la secuencia. Nada si alguno no se puede leer.
+fn items_of<'trees, Item>(
+    trees: &'trees [TokenTree],
+    item: impl Fn(&'trees TokenTree, &'trees [TokenTree]) -> Option<(Item, &'trees [TokenTree])>,
+) -> Option<Vec<Item>> {
+    let mut items = Vec::new();
+    let mut rest = trees;
+    while let Some((first, after)) = rest.split_first() {
+        let (parsed, remaining) = item(first, after)?;
+        items.push(parsed);
         rest = remaining;
     }
     Some(items)
+}
+
+// `$( ... )` al principio: el grupo y lo que sigue, si es el comienzo de una repetición.
+fn repetition_start<'trees>(
+    mark: &TokenTree,
+    after: &'trees [TokenTree],
+) -> Option<(&'trees Group, &'trees [TokenTree])> {
+    let [TokenTree::Group(group), suffix @ ..] = after else {
+        return None;
+    };
+    (mark.is_punct(METAVARIABLE_MARK) && group.delimiter == Delimiter::Parenthesis).then_some((group, suffix))
+}
+
+// La repetición que empieza con `group`, con su separador y su marca; nada si está mal escrita.
+// `items` lee lo que va entre paréntesis.
+fn repetition<'trees, Item>(
+    group: &Group,
+    suffix: &'trees [TokenTree],
+    items: fn(&[TokenTree]) -> Option<Vec<Item>>,
+) -> Option<(Repetition<Item>, &'trees [TokenTree])> {
+    let (separator, repeat, remaining) = repetition_suffix(suffix)?;
+    let repetition = Repetition {
+        items: items(&group.trees)?,
+        separator,
+        repeat,
+    };
+    Some((repetition, remaining))
 }
 
 fn repetition_suffix(suffix: &[TokenTree]) -> Option<(Option<Leaf>, Repeat, &[TokenTree])> {

@@ -19,7 +19,6 @@ const MINIMUM_TYPE_MEMBERS: usize = 2;
 const UNION: &str = "Union";
 const UNION_SEPARATOR: &str = " | ";
 const ELEMENT_SEPARATOR: &str = ", ";
-const WRAPPERS: [&str; 3] = ["type", "parenthesized_expression", "type_parameter"];
 
 // PYI055 fuera de un string: sólo donde Python no evalúa la anotación (con el import del futuro, en
 // un stub o adentro de `if TYPE_CHECKING:`).
@@ -54,7 +53,7 @@ pub fn merged_type_union(hints: Hints<'_, '_, '_>, union: Node<'_>, mode: Mode) 
         .iter()
         .filter_map(|member| subscript_parts(*member).and_then(|(_, slices)| slices.first().copied()))
         .collect();
-    let from_bit_or = members.iter().any(|member| comes_from_bit_or(hints, *member));
+    let from_bit_or = members.iter().any(|member| hints.comes_from_bit_or(*member));
     if from_bit_or || !hints.is_typing_subscript(union, UNION) {
         let merged = format!("{TYPE_BUILTIN}[{}]", bit_or_join(&inner, source));
         let rest = others
@@ -95,12 +94,6 @@ fn bit_or_join(members: &[Node<'_>], source: &[u8]) -> String {
         })
         .collect::<Vec<String>>()
         .join(UNION_SEPARATOR)
-}
-
-fn comes_from_bit_or(hints: Hints<'_, '_, '_>, member: Node<'_>) -> bool {
-    std::iter::successors(member.parent(), Node::parent)
-        .find(|ancestor| !WRAPPERS.contains(&ancestor.kind()))
-        .is_some_and(|parent| parent.kind() == UNION_TYPE || hints.is_bit_or(parent))
 }
 
 // PYI055: una unión (la de afuera, no las anidadas) con más de un `type[...]`, que se juntan en uno.

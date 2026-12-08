@@ -1,4 +1,4 @@
-use crate::i18n::catalog::RuleText;
+use crate::i18n::catalog::{RuleText, family_lookup};
 use crate::rules::{ComposeRule, MigrationRule};
 
 const UNKNOWN_MIGRATION: RuleText = RuleText::new(
@@ -310,12 +310,7 @@ const MIGRATION_TEXTS: [RuleText; MigrationRule::ALL.len()] = [
     ),
 ];
 
-pub fn migration(rule: MigrationRule) -> RuleText {
-    MIGRATION_TEXTS
-        .get(rule.position())
-        .copied()
-        .unwrap_or(UNKNOWN_MIGRATION)
-}
+family_lookup!(migration);
 
 pub const fn compose(rule: ComposeRule) -> RuleText {
     match rule {

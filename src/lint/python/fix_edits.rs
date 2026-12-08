@@ -2,6 +2,7 @@ use tree_sitter::{Node, Point};
 
 use super::ast::{COMMENT, named};
 use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::line_bounds::line_start;
 
 const COMMA: &str = ",";
 const EMPTY_ARGUMENTS: &str = "()";
@@ -176,10 +177,7 @@ pub fn point_of(source: &[u8], offset: usize) -> TextPoint {
 // El `delete_comment` de ruff: la línea entera si es sólo el comentario; hasta el final de la línea
 // si no sigue nada; sólo la directiva si después viene otro comentario.
 pub fn delete_comment(start: usize, end: usize, source: &[u8]) -> Fix {
-    let line_start = source
-        .get(..start)
-        .and_then(|before| before.iter().rposition(|byte| *byte == LINE_FEED))
-        .map_or(0, |newline| newline.saturating_add(1));
+    let line_start = line_start(source, start);
     let full_line_end = source
         .get(end..)
         .and_then(|rest| rest.iter().position(|byte| *byte == LINE_FEED))
@@ -242,10 +240,7 @@ pub fn indentation_unit(node: Node<'_>, source: &[u8]) -> String {
                 .is_some_and(|parent| parent.start_position().row < current.start_position().row)
         {
             let start = current.start_byte();
-            let line_start = source
-                .get(..start)
-                .and_then(|before| before.iter().rposition(|byte| *byte == LINE_FEED))
-                .map_or(0, |position| position.saturating_add(1));
+            let line_start = line_start(source, start);
             return String::from_utf8_lossy(source.get(line_start..start).unwrap_or_default()).into_owned();
         }
         let mut children = named(current);

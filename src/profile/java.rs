@@ -1,7 +1,8 @@
+use super::C_STYLE_LOGICAL;
 use super::{
     CaseShape, CognitiveShape, CommentedCodeStyle, CountedLines, DuplicateStyle, GuardShape, LineSpan,
-    LintStyle, LogicalShape, MagicNumberStyle, MetricsStyle, NestingStyle, ParameterShape, PartialUnits,
-    PmdShape, Profile, ShortNameStyle, SpanBounds, TestFiles,
+    LintStyle, MagicNumberStyle, MetricsStyle, NestingStyle, ParameterShape, PartialUnits, PmdShape, Profile,
+    ShortNameStyle, SpanBounds, TestFiles,
 };
 
 pub static JAVA: Profile = Profile {
@@ -76,12 +77,7 @@ pub static JAVA: Profile = Profile {
         default_marker: Some("default"),
         wildcard_pattern: None,
     },
-    logical: LogicalShape {
-        kinds: &["binary_expression"],
-        sequence_operators: &["&&", "||"],
-        cognitive_operators: &["&&", "||"],
-        cyclomatic_operators: &["&&", "||"],
-    },
+    logical: C_STYLE_LOGICAL,
     cognitive: CognitiveShape {
         if_kind: "if_statement",
         else_wrapper: None,

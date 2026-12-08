@@ -75,11 +75,7 @@ fn starmap_fix(call: Node<'_>, given: &Arguments<'_>, source: &[u8]) -> Option<F
         inner
     };
     let edits = vec![
-        TextEdit {
-            start: TextPoint::from_point(function.start_position()),
-            end: TextPoint::from_point(function.end_position()),
-            replacement: MAP.to_owned(),
-        },
+        TextEdit::over(function, MAP.to_owned()),
         TextEdit {
             start: TextPoint::from_point(given.positional.get(1)?.start_position()),
             end: TextPoint::from_point(given.positional.get(1)?.end_position()),

@@ -4,13 +4,16 @@ use super::calls::{attribute, call, qualified};
 use super::collections::{assign_subscript, subscript};
 use super::operators::{binary, boolean, comparison, conditional};
 use super::statements::Interpreter;
+use crate::lint::taint::evaluator::interpreter_evaluator;
+use crate::lint::taint::evaluator::no_literal;
+use crate::lint::taint::evaluator::{Evaluator, integer_literal};
 use crate::lint::taint::folding::{fold_binary, fold_unary};
-use crate::lint::taint::{Flow, Literal, SinkKind, SinkReceiver, State, TaintSink, Value};
+use crate::lint::taint::{Flow, Literal, State, Value};
 use crate::syntax::fields::{
     ARGUMENT_FIELD, FUNCTION_FIELD, KEY_FIELD, LEFT_FIELD, NAME_FIELD, OPERATOR_FIELD, RIGHT_FIELD,
     SUBSCRIPT_FIELD, VALUE_FIELD,
 };
-use crate::syntax::{named_children, one_based};
+use crate::syntax::named_children;
 
 const IDENTIFIER: &str = "identifier";
 const ATTRIBUTE: &str = "attribute";
@@ -44,7 +47,6 @@ const SLASH: &str = "/";
 const METHOD_NAME_FIELD: &str = "attribute";
 const PATH_OBJECT: &str = "pathlib.Path";
 const NEGATION: &str = "!";
-const DIGIT_SEPARATOR: char = '_';
 const PYTHON_TRUE: &str = "True";
 const PYTHON_FALSE: &str = "False";
 
@@ -72,81 +74,60 @@ pub fn response_body(written: Node<'_>, value: &Value) -> Flow {
     }
 }
 
-pub fn sink_at(node: Node<'_>, callee: &str, kind: SinkKind, arguments: Vec<Flow>) -> TaintSink {
-    let start = node.start_position();
-    TaintSink {
-        callee: callee.to_owned(),
-        receiver: SinkReceiver::Known(kind),
-        arguments,
-        line: one_based(start.row),
-        column: one_based(start.column),
+interpreter_evaluator!(no_literal, |self, node, state| {
+    let field = |name: &str| node.child_by_field_name(name);
+    match node.kind() {
+        STRING => self.interpolated(node, (STRING_CONTENT, INTERPOLATION), state),
+        INTEGER => integer_literal(self.text(node)).map_or_else(Value::clean, Value::Constant),
+        TRUE => Value::Constant(Literal::Boolean(true)),
+        FALSE => Value::Constant(Literal::Boolean(false)),
+        PARENTHESIZED => named_children(node)
+            .first()
+            .map_or_else(Value::clean, |inner| self.expression(*inner, state)),
+        BINARY => binary(self, node, state),
+        UNARY | NOT => {
+            let operand =
+                field(ARGUMENT_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
+            let operator = if node.kind() == NOT {
+                NEGATION
+            } else {
+                field(OPERATOR_FIELD)
+                    .map(|written| self.text(written))
+                    .unwrap_or_default()
+            };
+            operand
+                .literal()
+                .and_then(|literal| fold_unary(operator, literal))
+                .map_or_else(Value::clean, Value::Constant)
+        }
+        BOOLEAN => boolean(self, node, state),
+        COMPARISON => comparison(self, node, state),
+        CONDITIONAL => conditional(self, node, state),
+        CALL => call(self, node, state),
+        ATTRIBUTE => attribute(self, node, state),
+        SUBSCRIPT => {
+            let collection =
+                field(VALUE_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
+            let index =
+                field(SUBSCRIPT_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
+            subscript(&collection, &index)
+        }
+        LIST | TUPLE => Value::List(
+            named_children(node)
+                .into_iter()
+                .map(|item| self.expression(item, state))
+                .collect(),
+        ),
+        DICTIONARY => self.dictionary(node, state),
+        ASSIGNMENT => self.assignment(node, state),
+        AUGMENTED => self.augmented(node, state),
+        NAMED => self.named(node, state),
+        kind if CLEAN_EXPRESSIONS.contains(&kind) => Value::clean(),
+        _ => self.children_flow(node, state),
     }
-}
+});
 
 impl Interpreter<'_, '_> {
-    pub(super) fn expression(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        let field = |name: &str| node.child_by_field_name(name);
-        match node.kind() {
-            IDENTIFIER => state.get(self.text(node)).cloned().unwrap_or_else(Value::clean),
-            STRING => self.string(node, state),
-            INTEGER => self.text(node).replace(DIGIT_SEPARATOR, "").parse().map_or_else(
-                |_| Value::clean(),
-                |number| Value::Constant(Literal::Integer(number)),
-            ),
-            TRUE => Value::Constant(Literal::Boolean(true)),
-            FALSE => Value::Constant(Literal::Boolean(false)),
-            PARENTHESIZED => named_children(node)
-                .first()
-                .map_or_else(Value::clean, |inner| self.expression(*inner, state)),
-            BINARY => binary(self, node, state),
-            UNARY | NOT => {
-                let operand =
-                    field(ARGUMENT_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                let operator = if node.kind() == NOT {
-                    NEGATION
-                } else {
-                    field(OPERATOR_FIELD)
-                        .map(|written| self.text(written))
-                        .unwrap_or_default()
-                };
-                operand
-                    .literal()
-                    .and_then(|literal| fold_unary(operator, literal))
-                    .map_or_else(Value::clean, Value::Constant)
-            }
-            BOOLEAN => boolean(self, node, state),
-            COMPARISON => comparison(self, node, state),
-            CONDITIONAL => conditional(self, node, state),
-            CALL => call(self, node, state),
-            ATTRIBUTE => attribute(self, node, state),
-            SUBSCRIPT => {
-                let collection =
-                    field(VALUE_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                let index =
-                    field(SUBSCRIPT_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                subscript(&collection, &index)
-            }
-            LIST | TUPLE => Value::List(
-                named_children(node)
-                    .into_iter()
-                    .map(|item| self.expression(item, state))
-                    .collect(),
-            ),
-            DICTIONARY => self.dictionary(node, state),
-            ASSIGNMENT => self.assignment(node, state),
-            AUGMENTED => self.augmented(node, state),
-            NAMED => self.named(node, state),
-            kind if CLEAN_EXPRESSIONS.contains(&kind) => Value::clean(),
-            _ => Value::Data(
-                named_children(node)
-                    .into_iter()
-                    .fold(Flow::default(), |flow, child| {
-                        flow.union(&self.expression(child, state).flow())
-                    }),
-            ),
-        }
-    }
-
     // `x = valor`, también a una tupla o a una posición.
     fn assignment(&mut self, node: Node<'_>, state: &mut State) -> Value {
         let field = |name: &str| node.child_by_field_name(name);
@@ -261,27 +242,6 @@ impl Interpreter<'_, '_> {
                 self.instances.remove(&name);
             }
         }
-    }
-
-    fn string(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        let parts = named_children(node);
-        if parts.iter().all(|part| part.kind() != INTERPOLATION) {
-            let written: String = parts
-                .iter()
-                .filter(|part| part.kind() == STRING_CONTENT)
-                .map(|part| self.text(*part))
-                .collect();
-            return Value::Constant(Literal::Text(written));
-        }
-        Value::Data(
-            parts
-                .into_iter()
-                .filter(|part| part.kind() == INTERPOLATION)
-                .flat_map(named_children)
-                .fold(Flow::default(), |flow, inner| {
-                    flow.union(&self.expression(inner, state).flow())
-                }),
-        )
     }
 
     fn dictionary(&mut self, node: Node<'_>, state: &mut State) -> Value {

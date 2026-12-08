@@ -3,10 +3,10 @@ use tree_sitter::Node;
 use super::model::Model;
 use super::qualified::qualified_name;
 use crate::lint::python::Report;
+use crate::lint::python::ast::named;
 use crate::lint::python::ast::{
-    ALIAS_FIELD, ASSIGNMENT, BLOCK, BODY_FIELD, CALL, CLASS, COMMENT, DECORATED, EXPRESSION_STATEMENT,
-    FUNCTION, FUNCTION_FIELD, IDENTIFIER, LEFT_FIELD, RIGHT_FIELD, TYPE_FIELD, VALUE_FIELD, named, text,
-    unparenthesized,
+    ALIAS_FIELD, ASSIGNMENT, BLOCK, BODY_FIELD, CALL, CLASS, DECORATED, EXPRESSION_STATEMENT, FUNCTION,
+    FUNCTION_FIELD, IDENTIFIER, LEFT_FIELD, RIGHT_FIELD, TYPE_FIELD, VALUE_FIELD, text, unparenthesized,
 };
 use crate::rules::PythonRule;
 use crate::syntax::fields::{
@@ -14,6 +14,10 @@ use crate::syntax::fields::{
     RETURN_TYPE_FIELD, SUPERCLASSES_FIELD,
 };
 
+const NAMED_EXPRESSION: &str = "named_expression";
+const GENERATOR: &str = "generator_expression";
+const FOR_IN_CLAUSE: &str = "for_in_clause";
+const PAIR: &str = "pair";
 const GROUPBY: &str = "itertools.groupby";
 const GROUPBY_TARGETS: [&str; 2] = ["pattern_list", "tuple_pattern"];
 const FOR: &str = "for_statement";
@@ -34,20 +38,16 @@ const UNVISITED: [&str; 5] = [
 const EXCEPT_CLAUSES: [&str; 2] = ["except_clause", "except_group_clause"];
 const AS_PATTERN: &str = "as_pattern";
 const CLAUSE_SUFFIX: &str = "_clause";
-const NAMED_EXPRESSION: &str = "named_expression";
 const ELEMENT_COMPREHENSIONS: [&str; 3] = [
     "list_comprehension",
     "set_comprehension",
     "dictionary_comprehension",
 ];
-const GENERATOR: &str = "generator_expression";
-const FOR_IN_CLAUSE: &str = "for_in_clause";
 const DEFAULT_PARAMETER: &str = "default_parameter";
 const TYPED_PARAMETERS: [&str; 2] = ["typed_parameter", "typed_default_parameter"];
 const SUBJECT_FIELD: &str = "subject";
 const GUARD_FIELD: &str = "guard";
 const DECORATOR: &str = "decorator";
-const PAIR: &str = "pair";
 
 // B031: `for key, group in itertools.groupby(...)` donde el cuerpo usa `group` más de una vez, o
 // adentro de un loop: el generador se agota con el primer uso. Avisa en cada uso de más.
@@ -71,7 +71,7 @@ fn groupby_group<'tree>(model: &Model<'_>, source: &[u8], statement: Node<'tree>
     if !GROUPBY_TARGETS.contains(&target.kind()) {
         return None;
     }
-    let parts = significant(target);
+    let parts = named(target);
     let [_, group] = parts.as_slice() else {
         return None;
     };
@@ -82,13 +82,6 @@ fn groupby_group<'tree>(model: &Model<'_>, source: &[u8], statement: Node<'tree>
             .and_then(|function| qualified_name(model, function, source))
             .is_some_and(|name| name == GROUPBY);
     (is_groupby && group.kind() == IDENTIFIER).then_some(*group)
-}
-
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
 }
 
 // El `GroupNameFinder` de ruff: cuenta los usos del grupo, por rama en un `if` o un `match` (vale la
@@ -137,7 +130,7 @@ impl<'source, 'tree> GroupFinder<'source, 'tree> {
     }
 
     fn block(&mut self, block: Node<'tree>) {
-        for statement in significant(block) {
+        for statement in named(block) {
             self.statement(statement);
         }
     }
@@ -160,13 +153,13 @@ impl<'source, 'tree> GroupFinder<'source, 'tree> {
             IF => self.if_statement(statement),
             MATCH => self.match_statement(statement),
             EXPRESSION_STATEMENT => {
-                for child in significant(statement) {
+                for child in named(statement) {
                     self.statement_part(child);
                 }
             }
             kind if LOOP_EXITS.contains(&kind) => self.reset(),
             RETURN => {
-                for value in significant(statement) {
+                for value in named(statement) {
                     self.expression(value);
                 }
                 self.reset();
@@ -261,7 +254,7 @@ impl<'source, 'tree> GroupFinder<'source, 'tree> {
         self.branches.push(Vec::new());
         let cases = statement
             .child_by_field_name(BODY_FIELD)
-            .map(significant)
+            .map(named)
             .unwrap_or_default();
         for case in cases.into_iter().filter(|case| case.kind() == CASE) {
             self.open_branch();
@@ -307,7 +300,7 @@ impl<'source, 'tree> GroupFinder<'source, 'tree> {
     }
 
     fn decorated(&mut self, statement: Node<'tree>) {
-        for decorator in significant(statement)
+        for decorator in named(statement)
             .into_iter()
             .filter(|child| child.kind() == DECORATOR)
         {
@@ -332,7 +325,7 @@ impl<'source, 'tree> GroupFinder<'source, 'tree> {
 
     // Los nombres de los parámetros no son expresiones: sólo cuentan los defaults y las anotaciones.
     fn parameters(&mut self, parameters: Node<'tree>) {
-        let parts: Vec<Node<'tree>> = significant(parameters)
+        let parts: Vec<Node<'tree>> = named(parameters)
             .into_iter()
             .filter(|parameter| {
                 parameter.kind() == DEFAULT_PARAMETER || TYPED_PARAMETERS.contains(&parameter.kind())
@@ -353,7 +346,7 @@ impl<'source, 'tree> GroupFinder<'source, 'tree> {
     fn compound(&mut self, statement: Node<'tree>) {
         let handler = EXCEPT_CLAUSES.contains(&statement.kind());
         let alias = statement.child_by_field_name(ALIAS_FIELD);
-        for child in significant(statement) {
+        for child in named(statement) {
             if alias.is_some_and(|alias| alias.id() == child.id()) {
                 continue;
             }
@@ -362,7 +355,7 @@ impl<'source, 'tree> GroupFinder<'source, 'tree> {
             } else if child.kind().ends_with(CLAUSE_SUFFIX) {
                 self.compound(child);
             } else if handler && child.kind() == AS_PATTERN {
-                self.optional(significant(child).first().copied());
+                self.optional(named(child).first().copied());
             } else {
                 self.expression(child);
             }

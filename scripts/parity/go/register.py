@@ -6,13 +6,15 @@ Uso: python register.py reglas.json
 reglas.json es una lista de {"variant": "Sa4004", "code": "sa4004", "en": [4 textos], "es": [4 textos]},
 con los textos en el orden de RuleText::new: título, qué hacer, por qué y ejemplo.
 """
-import io
 import json
-import os
+import pathlib
 import re
 import sys
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+from kerbo_source import exists, read, write
+
 CATALOG_HEADER = '''use crate::i18n::catalog::RuleText;
 use crate::rules::GoRule;
 
@@ -24,16 +26,6 @@ COMMENTS = {
     'english': 'The staticcheck rules the type helper decides on its own.',
     'spanish': 'Las reglas de staticcheck que decide el helper de tipos.',
 }
-
-
-def read(path):
-    return io.open(os.path.join(ROOT, path), encoding='utf-8', newline='').read()
-
-
-def write(path, text):
-    full = os.path.join(ROOT, path)
-    os.makedirs(os.path.dirname(full), exist_ok=True)
-    io.open(full, 'w', encoding='utf-8', newline='\n').write(text)
 
 
 def replace_once(text, old, new, path):
@@ -69,8 +61,7 @@ def register_scan(rules):
 
 def register_texts(rules, language, key):
     path = f'src/i18n/{language}/go/staticcheck.rs'
-    full = os.path.join(ROOT, path)
-    text = read(path) if os.path.exists(full) else CATALOG_HEADER.format(comment=COMMENTS[language])
+    text = read(path) if exists(path) else CATALOG_HEADER.format(comment=COMMENTS[language])
     count = int(re.search(r'\[\(GoRule, RuleText\); (\d+)\]', text).group(1))
     text = text.replace(f'[(GoRule, RuleText); {count}]', f'[(GoRule, RuleText); {count + len(rules)}]')
     entries = ''
@@ -82,7 +73,7 @@ def register_texts(rules, language, key):
 
 
 def main():
-    rules = json.load(io.open(sys.argv[1], encoding='utf-8'))
+    rules = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))
     for rule in rules:
         assert len(rule['en']) == 4 and len(rule['es']) == 4, rule['code']
     register_family(rules)

@@ -1,6 +1,5 @@
+use crate::syntax::leaves_and_comments;
 use tree_sitter::Node;
-
-use super::nodes::COMMENT;
 
 // Los tokens del archivo en orden, sin comentarios, para `getTokenBefore`, `getTokenAfter` y
 // `getCommentsBefore`. Un token es una hoja del árbol que ocupa al menos un byte.
@@ -11,24 +10,8 @@ pub struct TokenIndex<'tree> {
 
 impl<'tree> TokenIndex<'tree> {
     pub fn new(root: Node<'tree>) -> Self {
-        let mut tokens = Vec::new();
-        let mut comments = Vec::new();
-        let mut pending = vec![root];
-        while let Some(node) = pending.pop() {
-            if node.kind() == COMMENT {
-                comments.push(node);
-                continue;
-            }
-            if node.child_count() == 0 {
-                tokens.extend(Some(node).filter(|leaf| leaf.end_byte() > leaf.start_byte()));
-                continue;
-            }
-            let mut cursor = node.walk();
-            let first_pending = pending.len();
-            pending.extend(node.children(&mut cursor));
-            pending.get_mut(first_pending..).unwrap_or_default().reverse();
-        }
-        comments.sort_by_key(Node::start_byte);
+        let (mut tokens, comments) = leaves_and_comments(root);
+        tokens.retain(|leaf| leaf.end_byte() > leaf.start_byte());
         Self { tokens, comments }
     }
 

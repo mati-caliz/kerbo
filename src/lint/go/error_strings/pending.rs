@@ -5,6 +5,7 @@ use tree_sitter::Node;
 use super::constants::constant_text;
 use super::spec_names;
 use crate::syntax::fields::{LEFT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD};
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
 
 const IDENTIFIER: &str = "identifier";
@@ -115,10 +116,7 @@ pub fn package_constants(root: Node<'_>, source: &[u8], names: &FileNames<'_>) -
         .flat_map(descendants)
         .filter(|spec| spec.kind() == CONST_SPEC)
         .flat_map(|spec| {
-            let values = spec
-                .child_by_field_name(VALUE_FIELD)
-                .map(named_children)
-                .unwrap_or_default();
+            let values = named_children_of(spec, VALUE_FIELD);
             spec_names(spec)
                 .into_iter()
                 .zip(values)

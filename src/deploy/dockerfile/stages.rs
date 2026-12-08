@@ -124,36 +124,19 @@ fn last_root_users(instructions: &[&Instruction], findings: &mut Findings) {
     let mut root_users: BTreeMap<usize, (usize, String)> = BTreeMap::new();
     let mut stage_line = None;
     for instruction in instructions {
-        match instruction.keyword {
-            Keyword::From => stage_line = Some(instruction.line),
-            Keyword::User => {
-                let Some(stage) = stage_line else {
-                    continue;
-                };
-                let user = instruction.arguments.trim();
-                let is_root =
-                    ROOT_USERS.contains(&user) || ROOT_PREFIXES.iter().any(|prefix| user.starts_with(prefix));
-                if is_root {
-                    root_users.insert(stage, (instruction.line, user.to_owned()));
-                } else {
-                    root_users.remove(&stage);
-                }
+        if instruction.keyword == Keyword::From {
+            stage_line = Some(instruction.line);
+        } else if instruction.keyword == Keyword::User
+            && let Some(stage) = stage_line
+        {
+            let user = instruction.arguments.trim();
+            let is_root =
+                ROOT_USERS.contains(&user) || ROOT_PREFIXES.iter().any(|prefix| user.starts_with(prefix));
+            if is_root {
+                root_users.insert(stage, (instruction.line, user.to_owned()));
+            } else {
+                root_users.remove(&stage);
             }
-            Keyword::Run
-            | Keyword::Copy
-            | Keyword::Add
-            | Keyword::Workdir
-            | Keyword::Env
-            | Keyword::Arg
-            | Keyword::Cmd
-            | Keyword::Entrypoint
-            | Keyword::Healthcheck
-            | Keyword::Shell
-            | Keyword::Maintainer
-            | Keyword::Expose
-            | Keyword::Onbuild
-            | Keyword::Label
-            | Keyword::Other => {}
         }
     }
     for (line, user) in root_users.into_values() {
@@ -191,34 +174,19 @@ impl StageFlags {
 fn relative_copies(instructions: &[&Instruction], findings: &mut Findings) {
     let mut workdirs = StageFlags::default();
     for instruction in instructions {
-        match instruction.keyword {
-            Keyword::From => workdirs.enter(&BaseImage::parse(instruction)),
-            Keyword::Workdir => workdirs.mark(),
-            Keyword::Copy if instruction.heredoc.is_none() => {
-                let target = copy_target(instruction);
-                let destination = unquoted(&target);
-                let absolute = destination.starts_with('/')
-                    || is_windows_absolute(destination)
-                    || destination.starts_with(VARIABLE_PREFIX);
-                if !workdirs.is_set() && !absolute {
-                    findings.report(DockerfileRule::Dl3045, instruction.line, destination);
-                }
+        if instruction.keyword == Keyword::From {
+            workdirs.enter(&BaseImage::parse(instruction));
+        } else if instruction.keyword == Keyword::Workdir {
+            workdirs.mark();
+        } else if instruction.keyword == Keyword::Copy && instruction.heredoc.is_none() {
+            let target = copy_target(instruction);
+            let destination = unquoted(&target);
+            let absolute = destination.starts_with('/')
+                || is_windows_absolute(destination)
+                || destination.starts_with(VARIABLE_PREFIX);
+            if !workdirs.is_set() && !absolute {
+                findings.report(DockerfileRule::Dl3045, instruction.line, destination);
             }
-            Keyword::Run
-            | Keyword::Copy
-            | Keyword::Add
-            | Keyword::User
-            | Keyword::Env
-            | Keyword::Arg
-            | Keyword::Cmd
-            | Keyword::Entrypoint
-            | Keyword::Healthcheck
-            | Keyword::Shell
-            | Keyword::Maintainer
-            | Keyword::Expose
-            | Keyword::Onbuild
-            | Keyword::Label
-            | Keyword::Other => {}
         }
     }
 }

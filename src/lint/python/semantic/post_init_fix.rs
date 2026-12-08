@@ -3,6 +3,7 @@ use tree_sitter::Node;
 use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::model::Model;
 use crate::fix::{Fix, TextEdit};
+use crate::line_bounds::line_start;
 use crate::lint::python::ast::{
     ASSIGNMENT, BODY_FIELD, CLASS, DECORATED, EXPRESSION_STATEMENT, FUNCTION, IDENTIFIER, LEFT_FIELD,
     NAME_FIELD, TYPE_FIELD, VALUE_FIELD, named, text,
@@ -12,7 +13,6 @@ use crate::syntax::fields::{DEFINITION_FIELD, TYPE_PARAMETERS_FIELD};
 
 const DATACLASSES: &str = "dataclasses";
 const INIT_VAR: &str = "InitVar";
-const LINE_FEED: u8 = b'\n';
 const HORIZONTAL_SPACE: &[u8] = b" \t";
 
 pub struct PostInit<'tree> {
@@ -134,11 +134,4 @@ fn identifiers(node: Node<'_>) -> Vec<Node<'_>> {
         pending.extend(named(current));
     }
     found
-}
-
-fn line_start(source: &[u8], offset: usize) -> usize {
-    source
-        .get(..offset)
-        .and_then(|before| before.iter().rposition(|byte| *byte == LINE_FEED))
-        .map_or(0, |position| position.saturating_add(1))
 }

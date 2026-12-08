@@ -118,6 +118,20 @@ impl Expr {
         }
     }
 
+    // Un tipo escrito como expresión: `[]T`, `struct{...}`, `func(...)`, `interface{...}`, `map[K]V`
+    // o `chan T`.
+    pub const fn is_type_literal(&self) -> bool {
+        matches!(
+            self,
+            Self::ArrayType { .. }
+                | Self::StructType(_)
+                | Self::FuncType(_)
+                | Self::InterfaceType(_)
+                | Self::MapType { .. }
+                | Self::ChanType(_)
+        )
+    }
+
     pub fn unparen_ident(&self) -> Option<IdentId> {
         if let Self::Ident(ident) = self.unparen() {
             Some(*ident)

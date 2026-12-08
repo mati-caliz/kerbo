@@ -2,13 +2,15 @@ use std::collections::HashSet;
 
 use tree_sitter::Node;
 
-use super::builtin_calls::{Arguments, arguments, keyword_value};
+use super::builtin_calls::function_and_arguments;
+use super::builtin_calls::{Arguments, keyword_value};
 use super::call_rewrites::environ_copy_fix;
 use super::cast_calls::is_non_string_default;
-use super::handlers::is_logger_candidate;
+use super::logging_calls::is_logger_candidate;
 use super::model::Model;
 use super::qualified::{is_builtin_named, qualified_name};
 use crate::lint::python::Report;
+use crate::lint::python::ast::without_alias;
 use crate::lint::python::ast::{
     ATTRIBUTE, ATTRIBUTE_FIELD, CALL, FUNCTION_FIELD, IDENTIFIER, NAME_FIELD, NONE, OBJECT_FIELD, STRING,
     is_bytes, is_f_string, is_string, named, text, unparenthesized,
@@ -63,10 +65,9 @@ const UNIVERSAL_NEWLINES: char = 'U';
 // PLE1507 (`os.getenv` con una clave que no es texto), PLW1501 (modo inválido de `open`) y PLW1507
 // (`copy.copy(os.environ)`).
 pub fn pylint_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Vec<Report> {
-    let Some(function) = call.child_by_field_name(FUNCTION_FIELD) else {
+    let Some((function, given)) = function_and_arguments(call) else {
         return Vec::new();
     };
-    let given = arguments(call);
     let mut reports = repeated_keywords(&given, source);
     reports.extend(logging_arguments(model, source, function, &given));
     reports.extend(duplicated_strip_characters(source, function, &given));
@@ -310,13 +311,7 @@ fn is_useless_with_item(model: &Model<'_>, source: &[u8], call: Node<'_>) -> boo
         .into_iter()
         .take_while(|other| other.id() != item.id())
         .filter_map(|other| named(other).first().copied())
-        .map(|value| {
-            if value.kind() == AS_PATTERN {
-                named(value).first().copied().unwrap_or(value)
-            } else {
-                value
-            }
-        })
+        .map(without_alias)
         .filter(|value| value.kind() == CALL)
         .all(|value| {
             value

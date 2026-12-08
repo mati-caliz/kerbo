@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
 use crate::fix::{Fix, TextEdit};
+use crate::line_bounds::line_start;
 use crate::lint::python::ast::{COMMENT, named};
 use crate::lint::python::fix_edits::{delete_between, point_of};
 use crate::lint::python::statement_removal::delete_statement;
@@ -137,13 +138,6 @@ fn replace_bytes(source: &[u8], start: usize, end: usize, replacement: &str) -> 
             replacement: replacement.to_owned(),
         }],
     )
-}
-
-fn line_start(source: &[u8], offset: usize) -> usize {
-    source
-        .get(..offset)
-        .and_then(|before| before.iter().rposition(|byte| *byte == LINE_FEED))
-        .map_or(0, |position| position.saturating_add(1))
 }
 
 // El `indentation` de ruff: lo que hay antes en la línea, si es todo espacio.

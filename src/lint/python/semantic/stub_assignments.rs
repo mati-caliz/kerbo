@@ -5,7 +5,7 @@ use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::model::{MODULE_SCOPE, Model};
 use super::mutability::{Resolver, without_subscript};
 use super::qualified::{is_typing, qualified_name_from};
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
     ASSIGNMENT, ATTRIBUTE, CALL, CLASS, COMMENT, FUNCTION, FUNCTION_FIELD, IDENTIFIER, LEFT_FIELD, MODULE,
@@ -141,11 +141,7 @@ impl<'model> Context<'model, '_> {
             };
             let fix = get_or_import_member(self.resolver.model, self.resolver.source, target, request).map(
                 |(binding, import)| {
-                    let annotated = TextEdit {
-                        start: TextPoint::from_point(target.start_position()),
-                        end: TextPoint::from_point(target.end_position()),
-                        replacement: format!("{}: {binding}", self.text(target)),
-                    };
+                    let annotated = TextEdit::over(target, format!("{}: {binding}", self.text(target)));
                     Fix::from_edits(self.resolver.source, vec![annotated, import])
                 },
             );

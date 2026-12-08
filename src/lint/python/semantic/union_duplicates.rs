@@ -1,6 +1,5 @@
 use tree_sitter::Node;
 
-use super::Mode;
 use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::qualified::{is_builtin_named, is_typing, qualified_name};
 use super::type_hints::{Hints, unwrapped};
@@ -16,10 +15,8 @@ const FLOAT: &str = "float";
 const COMPLEX: &str = "complex";
 const UNION: &str = "Union";
 const OPTIONAL: &str = "Optional";
-const UNION_TYPE: &str = "union_type";
 const NONE_LITERAL: &str = "none";
 const NONE_WORD: &str = "None";
-const WRAPPERS: [&str; 3] = ["type", "parenthesized_expression", "type_parameter"];
 const UNION_SEPARATOR: &str = " | ";
 const ELEMENT_SEPARATOR: &str = ", ";
 
@@ -49,13 +46,8 @@ pub fn duplicate_union_fix(hints: Hints<'_, '_, '_>, union: Node<'_>, members: &
 
 // PYI041: `int | float` pasa a `float` y `float | complex` a `complex`, con el resto de la unión.
 pub fn numeric_union_fix(hints: Hints<'_, '_, '_>, union: Node<'_>) -> Option<Fix> {
-    let mut members = Vec::new();
-    hints.union_members(union, Mode::TypeDefinition, &mut members);
-    let has = |builtin: &str| {
-        members
-            .iter()
-            .any(|member| is_builtin_named(hints.model, *member, hints.source, builtin))
-    };
+    let members = hints.definition_members(union);
+    let has = |builtin: &str| hints.any_builtin(&members, builtin);
     let redundant: &[&str] = if has(COMPLEX) { &[INT, FLOAT] } else { &[INT] };
     let kept: Vec<Node<'_>> = members
         .iter()
@@ -81,7 +73,7 @@ fn rewritten_union_fix(
     let mut edits = Vec::new();
     let replacement = if let [only] = unique {
         codegen::unparse(*only, 0, source)
-    } else if members.iter().any(|member| comes_from_bit_or(hints, *member)) {
+    } else if members.iter().any(|member| hints.comes_from_bit_or(*member)) {
         let mut printed = unique
             .iter()
             .map(|member| codegen::unparse(*member, codegen::BIT_OR.saturating_add(1), source));
@@ -126,10 +118,4 @@ fn typing_head(member: Node<'_>) -> Node<'_> {
 fn is_none(member: Node<'_>, source: &[u8]) -> bool {
     let member = unwrapped(member);
     member.kind() == NONE_LITERAL || text(member, source) == NONE_WORD
-}
-
-fn comes_from_bit_or(hints: Hints<'_, '_, '_>, member: Node<'_>) -> bool {
-    std::iter::successors(member.parent(), Node::parent)
-        .find(|ancestor| !WRAPPERS.contains(&ancestor.kind()))
-        .is_some_and(|parent| parent.kind() == UNION_TYPE || hints.is_bit_or(parent))
 }

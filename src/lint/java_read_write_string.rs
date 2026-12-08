@@ -3,8 +3,9 @@ use tree_sitter::Node;
 use super::java::{IDENTIFIER, NAME_FIELD, TYPE_FIELD, VARIABLE_DECLARATOR, text, unparenthesized};
 use super::java_receivers::declared_type;
 use super::{LintFinding, LintKind, finding};
+use crate::lint::java::call_arguments;
 use crate::rules::JavaRule;
-use crate::syntax::fields::{ARGUMENTS_FIELD, OBJECT_FIELD, VALUE_FIELD};
+use crate::syntax::fields::{OBJECT_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const READ_STRING_RELEASE: u32 = 11;
@@ -14,7 +15,6 @@ const OBJECT_CREATION: &str = "object_creation_expression";
 const FIELD_ACCESS: &str = "field_access";
 const CLASS_BODY: &str = "class_body";
 const LOCAL_VARIABLE: &str = "local_variable_declaration";
-const COMMENT_SUFFIX: &str = "comment";
 const FILES: [&str; 2] = ["Files", "java.nio.file.Files"];
 const STRINGS: [&str; 2] = ["String", "java.lang.String"];
 const CHARSET_HOLDERS: [&str; 2] = ["StandardCharsets", "java.nio.charset.StandardCharsets"];
@@ -41,25 +41,16 @@ pub fn reported(root: Node<'_>, source: &[u8], release: Option<u32>) -> Vec<Lint
         .collect()
 }
 
-fn arguments(call: Node<'_>) -> Vec<Node<'_>> {
-    call.child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|argument| !argument.kind().ends_with(COMMENT_SUFFIX))
-        .collect()
-}
-
 fn read_string(creation: Node<'_>, source: &[u8]) -> Option<LintFinding> {
     let created = creation.child_by_field_name(TYPE_FIELD)?;
     let anonymous = named_children(creation)
         .iter()
         .any(|child| child.kind() == CLASS_BODY);
-    let [bytes, charset] = arguments(creation)[..] else {
+    let [bytes, charset] = call_arguments(creation)[..] else {
         return None;
     };
     let reads = is_files_call(unparenthesized(bytes), READ_ALL_BYTES, source)
-        && arguments(unparenthesized(bytes)).len() == 1;
+        && call_arguments(unparenthesized(bytes)).len() == 1;
     (STRINGS.contains(&text(created, source)) && !anonymous && reads && is_charset(charset, source)).then(
         || {
             finding(
@@ -76,14 +67,14 @@ fn write_string(call: Node<'_>, source: &[u8]) -> Option<LintFinding> {
     if !is_files_call(call, WRITE, source) {
         return None;
     }
-    let listed = arguments(call);
+    let listed = call_arguments(call);
     let bytes = resolved(*listed.get(1)?, source);
     let encodes = bytes.kind() == INVOCATION
         && bytes
             .child_by_field_name(NAME_FIELD)
             .is_some_and(|name| text(name, source) == GET_BYTES)
         && bytes.child_by_field_name(OBJECT_FIELD).is_some()
-        && matches!(arguments(bytes)[..], [charset] if is_charset(charset, source));
+        && matches!(call_arguments(bytes)[..], [charset] if is_charset(charset, source));
     let name = call.child_by_field_name(NAME_FIELD)?;
     encodes.then(|| finding(LintKind::Java(JavaRule::ReadWriteString), name, WRITE, None))
 }

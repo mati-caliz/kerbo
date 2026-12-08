@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use crate::syntax::fields::BODY_FIELD;
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
 const EXPRESSION_STATEMENT: &str = "expression_statement";
 const SWITCH_RULE: &str = "switch_rule";
@@ -28,10 +29,7 @@ pub fn yields_value(switch: Node<'_>) -> bool {
 }
 
 pub fn rule_bodies(switch: Node<'_>) -> Vec<usize> {
-    switch
-        .child_by_field_name(BODY_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(switch, BODY_FIELD)
         .into_iter()
         .filter(|rule| rule.kind() == SWITCH_RULE)
         .flat_map(named_children)

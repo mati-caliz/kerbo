@@ -12,12 +12,11 @@ use crate::lint::python::ast::{
     ATTRIBUTE, ATTRIBUTE_FIELD, BODY_FIELD, CALL, COMMENT, FUNCTION_FIELD, IDENTIFIER, NAME_FIELD, is_string,
     named, text, unparenthesized,
 };
-use crate::lint::python::escapes::text_value;
+use crate::lint::python::escapes::quoted_expression;
 use crate::lint::python::methods::{MethodKind, method_kind};
 use crate::lint::python::statement_removal::delete_statement;
 use crate::rules::PythonRule;
 use crate::syntax::fields::{PARAMETERS_FIELD, RETURN_TYPE_FIELD, TYPE_FIELD};
-use crate::syntax::{SnippetLanguage, parse_snippet};
 
 const OBJECT: &str = "object";
 const DECORATED_DEFINITION: &str = "decorated_definition";
@@ -178,22 +177,9 @@ fn quoted_typing_named(hints: Hints<'_, '_, '_>, annotation: Node<'_>, member: &
     if !is_string(annotation) {
         return false;
     }
-    let Some(value) = text_value(annotation, hints.source) else {
-        return false;
-    };
-    let Some(tree) = parse_snippet(SnippetLanguage::Python, value.trim()) else {
-        return false;
-    };
-    let root = tree.root_node();
-    let expression = named(root)
-        .into_iter()
-        .next()
-        .and_then(|statement| named(statement).into_iter().next());
-    !root.has_error()
-        && expression.is_some_and(|expression| {
-            qualified_name(hints.model, expression, value.trim().as_bytes())
-                .is_some_and(|name| is_typing(&name, member))
-        })
+    quoted_expression(annotation, hints.source, |expression, source| {
+        qualified_name(hints.model, expression, source).is_some_and(|name| is_typing(&name, member))
+    })
 }
 
 // `@f.register` de `functools.singledispatch`, donde la anotación elige la sobrecarga.
@@ -228,13 +214,8 @@ fn is_redundant_numeric_union(hints: Hints<'_, '_, '_>, annotation: Node<'_>) ->
     if !hints.is_union(annotation, Mode::TypeDefinition) {
         return false;
     }
-    let mut members = Vec::new();
-    hints.union_members(annotation, Mode::TypeDefinition, &mut members);
-    let has = |builtin: &str| {
-        members
-            .iter()
-            .any(|member| is_builtin_named(hints.model, *member, hints.source, builtin))
-    };
+    let members = hints.definition_members(annotation);
+    let has = |builtin: &str| hints.any_builtin(&members, builtin);
     let [int, float, complex] = NUMERIC.map(has);
     if complex { float || int } else { float && int }
 }

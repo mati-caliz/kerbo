@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
 use super::braces;
+use super::fstring_fix::{QuotedSegment, quoted_segment, string_segments};
 use super::template::{self, FieldPart, FieldType};
 use crate::lint::python::ast::{
     ARGUMENTS_FIELD, ATTRIBUTE, ATTRIBUTE_FIELD, COMMENT, FUNCTION_FIELD, KEYWORD_ARGUMENT, NAME_FIELD,
@@ -13,11 +14,6 @@ const GENERATOR: &str = "generator_expression";
 const SPLATS: [&str; 2] = ["list_splat", "dictionary_splat"];
 const QUOTES: [char; 2] = ['\'', '"'];
 const LINE_BREAKS: [char; 2] = ['\n', '\r'];
-const TRIPLE_QUOTES: [&str; 2] = ["\"\"\"", "'''"];
-const TRIPLE_QUOTE_LENGTH: usize = 3;
-const QUOTE_LENGTH: usize = 1;
-const UNICODE_PREFIXES: [char; 2] = ['u', 'U'];
-const RAW_PREFIXES: [char; 2] = ['r', 'R'];
 const TEMPLATE_PREFIXES: [char; 2] = ['t', 'T'];
 const BACKSLASH: char = '\\';
 const SINGLE_QUOTE: char = '\'';
@@ -83,14 +79,7 @@ pub fn is_convertible_format_call(
     let Some(arguments) = format_arguments(call, source) else {
         return false;
     };
-    let segments = if object.kind() == STRING {
-        vec![object]
-    } else {
-        named(object)
-            .into_iter()
-            .filter(|segment| segment.kind() == STRING)
-            .collect()
-    };
+    let segments = string_segments(object);
     let mut kinds = FieldKinds::default();
     let all_convertible = segments
         .iter()
@@ -162,25 +151,10 @@ fn is_convertible_segment(
     kinds: &mut FieldKinds,
     has_effect: &dyn Fn(Node<'_>) -> bool,
 ) -> bool {
-    let unprefixed = segment.strip_prefix(UNICODE_PREFIXES).unwrap_or(segment);
-    let raw = unprefixed.starts_with(RAW_PREFIXES);
-    let quoted = unprefixed.strip_prefix(RAW_PREFIXES).unwrap_or(unprefixed);
-    let quote_length = if TRIPLE_QUOTES.iter().any(|quote| quoted.starts_with(quote)) {
-        TRIPLE_QUOTE_LENGTH
-    } else {
-        QUOTE_LENGTH
-    };
-    let Some(contents) = quoted.get(quote_length..quoted.len().saturating_sub(quote_length)) else {
+    let Some(QuotedSegment { raw, quote, contents }) = quoted_segment(segment) else {
         return false;
     };
-    let trailing_quote = quoted
-        .get(quoted.len().saturating_sub(quote_length)..)
-        .unwrap_or_default();
-    let fstring_quote = if trailing_quote == "\"" {
-        SINGLE_QUOTE
-    } else {
-        DOUBLE_QUOTE
-    };
+    let fstring_quote = if quote == "\"" { SINGLE_QUOTE } else { DOUBLE_QUOTE };
     let Some(replacements) = template::replacements(contents, raw) else {
         return false;
     };

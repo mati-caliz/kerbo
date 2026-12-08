@@ -1,5 +1,6 @@
 use tree_sitter::Node;
 
+use super::builtin_calls::function_and_arguments;
 use super::builtin_calls::{Arguments, arguments, keyword_value};
 use super::model::Model;
 use super::qualified::{is_builtin_named, qualified_name};
@@ -40,10 +41,9 @@ const ROUNDING: [&str; 3] = ["math.ceil", "math.floor", "math.trunc"];
 // RUF017 (`sum(listas, [])`, que copia la lista acumulada en cada paso) y RUF046 (`int(...)` de algo
 // que ya es un entero).
 pub fn integer_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Vec<Report> {
-    let Some(function) = call.child_by_field_name(FUNCTION_FIELD) else {
+    let Some((function, given)) = function_and_arguments(call) else {
         return Vec::new();
     };
-    let given = arguments(call);
     let mut reports = Vec::new();
     if is_builtin_named(model, function, source, SUM)
         && !given.positional.is_empty()

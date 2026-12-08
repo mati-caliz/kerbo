@@ -58,7 +58,7 @@ fn same_values(
             })
             .collect();
         for (index, parameter) in target.parameters.iter().enumerate() {
-            if let Some(value) = shared_value(&matching, index) {
+            if let Some(value) = shared_value(matching.iter().map(|call| call.arguments.as_slice()), index) {
                 let name = text(*parameter, source);
                 findings.push(finding(
                     LintKind::Java(JavaRule::SameParameterValue),
@@ -79,10 +79,12 @@ fn is_candidate(callable: &Callable<'_>) -> bool {
         && !callable.parameters.is_empty()
 }
 
-pub fn shared_value(calls: &[&Call], index: usize) -> Option<String> {
-    let mut values = calls
-        .iter()
-        .map(|call| call.arguments.get(index).cloned().flatten());
+// El valor que todas las llamadas pasan en esa posición, si es siempre el mismo y se conoce.
+pub fn shared_value<'calls>(
+    arguments: impl Iterator<Item = &'calls [Option<String>]>,
+    index: usize,
+) -> Option<String> {
+    let mut values = arguments.map(|passed| passed.get(index).cloned().flatten());
     let first = values.next()??;
     values
         .all(|value| value.as_deref() == Some(first.as_str()))

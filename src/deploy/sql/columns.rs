@@ -104,13 +104,20 @@ pub struct Column<'tokens> {
     pub constraints: Vec<Constraint<'tokens>>,
 }
 
-pub fn table_columns(arguments: &[Token]) -> Vec<Column<'_>> {
+// Las definiciones de columnas de un `CREATE TABLE`, sin las restricciones de la tabla.
+pub fn column_definitions(arguments: &[Token]) -> Vec<&[Token]> {
     top_level_items(arguments)
         .into_iter()
         .filter(|item| {
             item.first()
                 .is_some_and(|first| !TABLE_CONSTRAINT_STARTS.iter().any(|word| first.is_word(word)))
         })
+        .collect()
+}
+
+pub fn table_columns(arguments: &[Token]) -> Vec<Column<'_>> {
+    column_definitions(arguments)
+        .into_iter()
         .map(|item| column(item.get(1..).unwrap_or_default()))
         .collect()
 }

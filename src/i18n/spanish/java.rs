@@ -1,5 +1,5 @@
 use super::{java_inspections, javadoc};
-use crate::i18n::catalog::RuleText;
+use crate::i18n::catalog::{RuleText, family_lookup};
 use crate::rules::JavaRule;
 
 const UNKNOWN: RuleText = RuleText::new(
@@ -389,9 +389,4 @@ const TEXTS: [RuleText; JavaRule::ALL.len() - javadoc::RULE_COUNT - java_inspect
     ),
 ];
 
-pub fn java(rule: JavaRule) -> RuleText {
-    javadoc::rule_text(rule)
-        .or_else(|| java_inspections::rule_text(rule))
-        .or_else(|| TEXTS.get(rule.position()).copied())
-        .unwrap_or(UNKNOWN)
-}
+family_lookup!(java);

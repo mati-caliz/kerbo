@@ -104,6 +104,14 @@ pub struct LogicalShape {
     pub cyclomatic_operators: Kinds,
 }
 
+// `&&` y `||` como expresiones binarias que suman en los tres conteos, como en C, Go y Java.
+pub const C_STYLE_LOGICAL: LogicalShape = LogicalShape {
+    kinds: &["binary_expression"],
+    sequence_operators: &["&&", "||"],
+    cognitive_operators: &["&&", "||"],
+    cyclomatic_operators: &["&&", "||"],
+};
+
 #[derive(Debug)]
 pub struct CognitiveShape {
     pub if_kind: &'static str,

@@ -1,4 +1,4 @@
-use super::{ComposeRule, DockerfileRule, EslintRule, MigrationRule, PythonRule, RuleId};
+use super::RuleId;
 
 rule_family!(ShellRule {
     Sc2004 => "sc2004",
@@ -381,14 +381,4 @@ pub const fn wrap_shell<'slots>(
             (free, _) => return free,
         }
     }
-}
-
-pub fn shell_index(rule: ShellRule, code_rules: usize) -> usize {
-    code_rules
-        .saturating_add(MigrationRule::ALL.len())
-        .saturating_add(DockerfileRule::ALL.len())
-        .saturating_add(ComposeRule::ALL.len())
-        .saturating_add(PythonRule::ALL.len())
-        .saturating_add(EslintRule::ALL.len())
-        .saturating_add(rule.position())
 }

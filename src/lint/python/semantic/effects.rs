@@ -1,8 +1,9 @@
 use tree_sitter::Node;
 
+use crate::lint::python::ast::unparenthesized;
 use crate::lint::python::ast::{
-    ARGUMENTS_FIELD, ATTRIBUTE, CALL, COMPARISON, CONCATENATED_STRING, FUNCTION_FIELD, IDENTIFIER,
-    PARENTHESIZED, STRING, is_bytes, named, string_prefix, text,
+    ARGUMENTS_FIELD, ATTRIBUTE, CALL, COMPARISON, CONCATENATED_STRING, FUNCTION_FIELD, IDENTIFIER, STRING,
+    is_bytes, named, string_prefix, text,
 };
 use crate::syntax::fields::{LEFT_FIELD, RIGHT_FIELD};
 
@@ -59,17 +60,6 @@ pub fn useless_expression<'tree>(
         .iter()
         .any(|part| contains_effect(*part, source, is_builtin));
     (!effect || value.kind() == ATTRIBUTE).then_some(value)
-}
-
-fn unparenthesized(node: Node<'_>) -> Node<'_> {
-    let mut current = node;
-    while current.kind() == PARENTHESIZED {
-        match named(current).as_slice() {
-            [inner] => current = *inner,
-            _ => return current,
-        }
-    }
-    current
 }
 
 // Una comparación (B015), un string (docstrings y similares) o `...` no son B018.

@@ -1,3 +1,4 @@
+use super::java_tokens::code_tokens;
 use super::java_tokens::{Lines, Token};
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
@@ -14,11 +15,7 @@ const RESOURCES: &str = "resource_specification";
 // actualización ni el `)` de un try con recursos que sigue a un `;`. Un `(` al final de la línea o
 // un `)` al principio tampoco.
 pub fn reported(tokens: &[Token<'_>], lines: &Lines<'_>) -> Vec<LintFinding> {
-    let code: Vec<Token<'_>> = tokens
-        .iter()
-        .copied()
-        .filter(|token| !token.is_comment())
-        .collect();
+    let code = code_tokens(tokens);
     code.iter()
         .enumerate()
         .filter(|(_, token)| token.parent_kind() != CAST)

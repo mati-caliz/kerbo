@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
 use super::{Expr, File, Ident, IdentId, UnaryOp, declarations};
+pub use crate::syntax::named_without_comments as children;
 
 const COMMENT: &str = "comment";
 const IDENTIFIER_KINDS: [&str; 10] = [
@@ -45,13 +46,6 @@ pub fn file(root: Node<'_>, source: &[u8]) -> File {
         idents: converter.idents,
         decls,
     }
-}
-
-pub fn children(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.named_children(&mut cursor)
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
 }
 
 pub fn field_nodes<'tree>(node: Node<'tree>, field: &str) -> Vec<Node<'tree>> {

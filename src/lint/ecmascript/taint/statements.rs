@@ -2,17 +2,23 @@ use std::collections::HashMap;
 
 use tree_sitter::Node;
 
-use super::calls::sink_at;
 use super::imports::Imports;
 use super::parameter_patterns;
+use crate::lint::taint::closures::leave_loop;
+use crate::lint::taint::closures::repeat_loop;
+use crate::lint::taint::closures::{closure_scope, drop_html_sinks_from, merge_closure_assignments};
+use crate::lint::taint::evaluator::Evaluator;
 use crate::lint::taint::folding::{same_label, truth};
 use crate::lint::taint::responses::lambda_html_body;
-use crate::lint::taint::{Flow, SinkKind, SinkReceiver, State, TaintCall, TaintSink, Value, join_states};
+use crate::lint::taint::sink_at;
+use crate::lint::taint::{Flow, SinkKind, State, TaintCall, TaintSink, Value, join_states};
 use crate::syntax::fields::{
     ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, INCREMENT_FIELD, INITIALIZER_FIELD,
-    LEFT_FIELD, NAME_FIELD, PARAMETER_FIELD, RIGHT_FIELD, VALUE_FIELD,
+    NAME_FIELD, PARAMETER_FIELD, VALUE_FIELD,
 };
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
+use crate::syntax::named_without_comments;
 
 const BLOCK: &str = "statement_block";
 const EXPORT: &str = "export_statement";
@@ -39,11 +45,9 @@ const RETURN: &str = "return_statement";
 const THROW: &str = "throw_statement";
 const BREAK: &str = "break_statement";
 const CONTINUE: &str = "continue_statement";
-const COMMENT: &str = "comment";
 const HANDLER_FIELD: &str = "handler";
 const FINALIZER_FIELD: &str = "finalizer";
 // Dos vueltas alcanzan para que lo que entra en una vuelta llegue a la siguiente.
-const LOOP_PASSES: usize = 2;
 
 // Recorre una función con lo que se sabe de cada variable. Los caminos que salen (`return`,
 // `throw`) no siguen; un `break` o un `continue` terminan el bucle o el `switch` que los contiene.
@@ -56,7 +60,7 @@ pub struct Interpreter<'source, 'context> {
     pub(super) sinks: Vec<TaintSink>,
     pub(super) plain_response: bool,
     pub(super) lambda: bool,
-    exits: Vec<Option<State>>,
+    pub(super) exits: Vec<Option<State>>,
 }
 
 impl<'source, 'context> Interpreter<'source, 'context> {
@@ -78,20 +82,16 @@ impl<'source, 'context> Interpreter<'source, 'context> {
         }
     }
 
-    pub(super) fn text(&self, node: Node<'_>) -> &'source str {
-        node.utf8_text(self.source).unwrap_or_default()
-    }
-
     // Una función de flecha con una expresión como cuerpo devuelve esa expresión. Si la función
     // declara que la respuesta no es HTML, sus escrituras no son un XSS.
     pub fn run_module(&mut self, root: Node<'_>) {
         self.sequence(root, State::new());
-        self.drop_html_sinks_from(0);
+        self.drop_plain_html_sinks(0);
     }
 
     pub fn run(&mut self, body: Node<'_>, state: State) {
         self.walk_body(body, state);
-        self.drop_html_sinks_from(0);
+        self.drop_plain_html_sinks(0);
     }
 
     fn walk_body(&mut self, body: Node<'_>, mut state: State) -> Option<State> {
@@ -103,17 +103,11 @@ impl<'source, 'context> Interpreter<'source, 'context> {
         Some(state)
     }
 
-    fn drop_html_sinks_from(&mut self, first: usize) {
+    fn drop_plain_html_sinks(&mut self, first: usize) {
         if !self.plain_response {
             return;
         }
-        let mut position = 0;
-        self.sinks.retain(|sink| {
-            position += 1;
-            position <= first
-                || !matches!(sink.receiver, SinkReceiver::Known(SinkKind::Html))
-                || sink.callee == DANGEROUS_HTML
-        });
+        drop_html_sinks_from(&mut self.sinks, first, |sink| sink.callee == DANGEROUS_HTML);
     }
 
     // Una función escrita dentro de otra (un callback de `.then`, `.map` o de una ruta) corre en el
@@ -127,31 +121,19 @@ impl<'source, 'context> Interpreter<'source, 'context> {
         for parameter in parameter_patterns(function) {
             self.bind(parameter, arguments, &mut parameters);
         }
-        let mut inner = state.clone();
-        inner.extend(
-            parameters
-                .iter()
-                .map(|(name, value)| (name.clone(), value.clone())),
-        );
+        let inner = closure_scope(state, &parameters);
         let outer_returns = std::mem::take(&mut self.returns);
         let outer_exits = std::mem::take(&mut self.exits);
         let outer_lambda = std::mem::replace(&mut self.lambda, false);
         let outer_plain = std::mem::replace(&mut self.plain_response, false);
         let first_sink = self.sinks.len();
         let after = self.walk_body(body, inner);
-        self.drop_html_sinks_from(first_sink);
+        self.drop_plain_html_sinks(first_sink);
         let returned = std::mem::replace(&mut self.returns, outer_returns);
         self.exits = outer_exits;
         self.lambda = outer_lambda;
         self.plain_response = outer_plain;
-        for (name, value) in after.into_iter().flatten() {
-            if parameters.contains_key(&name) {
-                continue;
-            }
-            if let Some(existing) = state.remove(&name) {
-                state.insert(name, existing.join(value));
-            }
-        }
+        merge_closure_assignments(state, after, &parameters);
         Value::Data(returned)
     }
 
@@ -186,17 +168,10 @@ impl<'source, 'context> Interpreter<'source, 'context> {
                 None
             }
             THROW => {
-                for child in named_children(node) {
-                    self.expression(child, &mut state);
-                }
+                self.evaluate_children(node, &mut state);
                 None
             }
-            BREAK | CONTINUE => {
-                if let Some(exit) = self.exits.last_mut() {
-                    *exit = join_states(exit.take(), Some(state));
-                }
-                None
-            }
+            BREAK | CONTINUE => leave_loop(&mut self.exits, state),
             _ => Some(state),
         }
     }
@@ -214,9 +189,8 @@ impl<'source, 'context> Interpreter<'source, 'context> {
     }
 
     fn sequence(&mut self, node: Node<'_>, state: State) -> Option<State> {
-        named_children(node)
+        named_without_comments(node)
             .into_iter()
-            .filter(|child| child.kind() != COMMENT)
             .try_fold(state, |current, child| self.statement(child, current))
     }
 
@@ -264,35 +238,25 @@ impl<'source, 'context> Interpreter<'source, 'context> {
         {
             state = after;
         }
-        if node.kind() == FOR_IN
-            && let (Some(target), Some(iterable)) = (
-                node.child_by_field_name(LEFT_FIELD),
-                node.child_by_field_name(RIGHT_FIELD),
-            )
-        {
-            let items = self.expression(iterable, &mut state).flow();
-            self.bind(target, &Value::Data(items), &mut state);
+        if node.kind() == FOR_IN {
+            self.bind_iteration(node, &mut state, Self::bind);
         }
-        self.exits.push(None);
-        let mut entry = Some(state);
-        for _ in 0..LOOP_PASSES {
-            let Some(mut current) = entry.clone() else {
-                break;
-            };
-            if let Some(condition) = node.child_by_field_name(CONDITION_FIELD) {
-                self.expression(condition, &mut current);
-            }
-            let mut after = node
-                .child_by_field_name(BODY_FIELD)
-                .and_then(|body| self.statement(body, current));
-            if let (Some(increment), Some(updated)) =
-                (node.child_by_field_name(INCREMENT_FIELD), after.as_mut())
-            {
-                self.expression(increment, updated);
-            }
-            entry = join_states(entry, after);
-        }
-        let broken = self.exits.pop().flatten();
+        let (entry, broken) = repeat_loop(
+            self,
+            state,
+            node.child_by_field_name(CONDITION_FIELD),
+            |interpreter, current| {
+                let mut after = node
+                    .child_by_field_name(BODY_FIELD)
+                    .and_then(|body| interpreter.statement(body, current));
+                if let (Some(increment), Some(updated)) =
+                    (node.child_by_field_name(INCREMENT_FIELD), after.as_mut())
+                {
+                    interpreter.expression(increment, updated);
+                }
+                after
+            },
+        );
         join_states(entry, broken)
     }
 
@@ -321,14 +285,8 @@ impl<'source, 'context> Interpreter<'source, 'context> {
     // Con el valor del `switch` constante, sólo corre el caso que toca (y los que siguen hasta un
     // `break`); si no, todos.
     fn switch(&mut self, node: Node<'_>, mut state: State) -> Option<State> {
-        let subject = node
-            .child_by_field_name(VALUE_FIELD)
-            .map(|written| self.expression(written, &mut state))
-            .and_then(|value| value.literal().cloned());
-        let cases: Vec<Node<'_>> = node
-            .child_by_field_name(BODY_FIELD)
-            .map(named_children)
-            .unwrap_or_default()
+        let subject = self.field_value(node, VALUE_FIELD, &mut state).literal().cloned();
+        let cases: Vec<Node<'_>> = named_children_of(node, BODY_FIELD)
             .into_iter()
             .filter(|case| case.kind() == SWITCH_CASE || case.kind() == SWITCH_DEFAULT)
             .collect();

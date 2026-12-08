@@ -1,3 +1,4 @@
+pub use crate::syntax::named_without_comments as named_children;
 use tree_sitter::{Node, Point};
 
 const LINE_FEED: u8 = b'\n';
@@ -131,13 +132,6 @@ fn continues_the_line(source: &[u8], after_backslash: usize) -> bool {
 pub fn children(node: Node<'_>) -> Vec<Node<'_>> {
     let mut cursor = node.walk();
     node.children(&mut cursor).collect()
-}
-
-pub fn named_children(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.named_children(&mut cursor)
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
 }
 
 pub fn field_children<'tree>(node: Node<'tree>, field: &str) -> Vec<Node<'tree>> {

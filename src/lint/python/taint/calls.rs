@@ -1,16 +1,18 @@
 use tree_sitter::Node;
 
-use super::collections::{collection_call, config_call};
+use super::collections::{COLLECTION_METHODS, config_call};
 use super::sinks::{builds_statement, record_sinks, response};
 use super::statements::Interpreter;
 use super::tables;
-use crate::lint::java_receivers::Receiver;
+use crate::lint::taint::collections;
+use crate::lint::taint::evaluator::Evaluator;
 use crate::lint::taint::folding::fold_text_method;
-use crate::lint::taint::{Atom, Flow, Literal, State, TaintCall, Value};
+use crate::lint::taint::{Atom, Flow, Literal, State, Value};
+use crate::lint::taint::{CallTables, ReturnedCall, returned_value};
 use crate::syntax::fields::{
     ARGUMENTS_FIELD, ATTRIBUTE_FIELD, FUNCTION_FIELD, NAME_FIELD, OBJECT_FIELD, VALUE_FIELD,
 };
-use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
 const ABSORBING_METHODS: &[&str] = &[
     "append",
@@ -21,6 +23,11 @@ const ABSORBING_METHODS: &[&str] = &[
     "appendleft",
     "write",
 ];
+const CALL_TABLES: CallTables = CallTables {
+    escapes: tables::escapes,
+    gives_clean_result: tables::gives_clean_result,
+    absorbing: ABSORBING_METHODS,
+};
 const ATTRIBUTE: &str = "attribute";
 const BUILTINS: &str = "builtins";
 const IDENTIFIER: &str = "identifier";
@@ -141,11 +148,7 @@ fn arguments<'source>(
         positional: Vec::new(),
         keywords: Vec::new(),
     };
-    for argument in node
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-    {
+    for argument in named_children_of(node, ARGUMENTS_FIELD) {
         if argument.kind() != KEYWORD_ARGUMENT {
             found.positional.push(interpreter.expression(argument, state));
             continue;
@@ -217,7 +220,12 @@ pub(super) fn call(interpreter: &mut Interpreter<'_, '_>, node: Node<'_>, state:
 fn followed_call(collection: &mut Value, parser: bool, method: &str, positional: &[Value]) -> Option<Value> {
     match collection {
         Value::Map(entries) if parser => Some(config_call(entries, method, positional)),
-        Value::List(_) | Value::Map(_) => Some(collection_call(collection, method, positional)),
+        Value::List(_) | Value::Map(_) => Some(collections::followed_call(
+            collection,
+            method,
+            positional,
+            &COLLECTION_METHODS,
+        )),
         Value::Constant(_) | Value::Data(_) => None,
     }
 }
@@ -271,30 +279,15 @@ fn result(
     if qualified.is_some_and(tables::builds_query) || builds_statement(interpreter, site) {
         return Value::clean();
     }
-    if let Some(escaped) = qualified.and_then(tables::escapes) {
-        return Value::Data(
-            carried
-                .iter()
-                .fold(Flow::default(), Flow::union)
-                .without(escaped.bit()),
-        );
-    }
-    if tables::gives_clean_result(site.method) {
-        return Value::clean();
-    }
-    let receiver_flow = site.receiver.as_ref().map(Value::flow).unwrap_or_default();
-    if ABSORBING_METHODS.contains(&site.method)
-        && let Some(inner) = site.object.filter(|inner| inner.kind() == IDENTIFIER)
-    {
-        let absorbed = carried.iter().fold(receiver_flow, Flow::union);
-        state.insert(interpreter.text(inner).to_owned(), Value::Data(absorbed));
-        return Value::clean();
-    }
-    interpreter.calls.push(TaintCall {
-        name: site.method.to_owned(),
-        receiver: site.qualified.clone().map_or(Receiver::Unknown, Receiver::Type),
-        receiver_flow,
-        arguments: carried,
-    });
-    Value::Data(Flow::of(Atom::Call(interpreter.calls.len().saturating_sub(1))))
+    let call = ReturnedCall {
+        qualified,
+        method: site.method,
+        object: site
+            .object
+            .filter(|inner| inner.kind() == IDENTIFIER)
+            .map(|inner| interpreter.text(inner)),
+        receiver_flow: site.receiver.as_ref().map(Value::flow).unwrap_or_default(),
+        carried,
+    };
+    returned_value(&mut interpreter.calls, state, call, &CALL_TABLES)
 }

@@ -1,4 +1,5 @@
 mod commands;
+mod common_commands;
 mod context;
 mod dialect;
 mod directives;

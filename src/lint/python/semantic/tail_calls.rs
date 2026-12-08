@@ -1,14 +1,15 @@
 use tree_sitter::Node;
 
+use super::builtin_calls::CallSite;
 use super::builtin_calls::{Arguments, arguments, keyword_value};
 use super::map_fix::{Comprehension, map_comprehension_fix};
-use super::model::Model;
 use super::qualified::{is_builtin_named, is_typing, qualified_name};
 use super::tail_call_fixes::{
     MATH_LOG_FUNCTION, bit_count_fix, checkpoint_fix, get_logger_fix, identity_check_fix, log_base_fix,
 };
 use super::type_hints::Hints;
 use crate::lint::python::Report;
+use crate::lint::python::ast::in_async_function;
 use crate::lint::python::ast::{
     ASSIGNMENT, ATTRIBUTE, ATTRIBUTE_FIELD, CALL, CLASS, COMMENT, FUNCTION, FUNCTION_FIELD, IDENTIFIER,
     LAMBDA, LEFT_FIELD, OBJECT_FIELD, RIGHT_FIELD, TUPLE, is_string, named, text, unparenthesized,
@@ -45,7 +46,6 @@ const PY_PATH: &str = "py.path.local";
 const BLOCKING_OPEN: [&str; 3] = ["builtins.open", "io.open", "io.open_code"];
 const ZERO_SLEEPS: [&str; 2] = ["trio.sleep", "anyio.sleep"];
 const ZERO: &str = "0";
-const ASYNC: &str = "async";
 const INTERPOLATION: &str = "interpolation";
 const CONCATENATED_STRING: &str = "concatenated_string";
 const SCOPES: [&str; 3] = [FUNCTION, CLASS, LAMBDA];
@@ -55,17 +55,19 @@ const SCOPES: [&str; 3] = [FUNCTION, CLASS, LAMBDA];
 // (`math.log(x, 2)`), DTZ004 (`utcfromtimestamp`), PTH124 (`py.path.local`), TRY401 (la excepción
 // repetida en `logger.exception`) y ASYNC251, ASYNC230, ASYNC222 y ASYNC115 (llamadas que bloquean
 // en una función async).
-pub fn tail_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Vec<Report> {
-    let Some(function) = call.child_by_field_name(FUNCTION_FIELD) else {
-        return Vec::new();
-    };
-    let hints = Hints { model, source };
-    let given = arguments(call);
+pub fn tail_call_reports(site: &CallSite<'_, '_, '_>) -> Vec<Report> {
+    let &CallSite {
+        hints,
+        call,
+        function,
+        ref given,
+    } = site;
+    let Hints { model, source } = hints;
     let qualified = qualified_name(model, function, source);
     let qualified = qualified.as_deref();
     let mut reports = Vec::new();
     if qualified.is_some_and(|name| TYPE_VARIABLES.iter().any(|member| is_typing(name, member)))
-        && is_misnamed_type_variable(call, &given, source)
+        && is_misnamed_type_variable(call, given, source)
     {
         reports.push(Report::at(PythonRule::PLC0132, call, ""));
     }
@@ -73,21 +75,21 @@ pub fn tail_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Ve
         let fix = get_logger_fix(model, function, source);
         reports.push(Report::at(PythonRule::LOG001, function, "").with_fix(fix));
     }
-    reports.extend(unnecessary_map(hints, call, function, &given));
-    if let Some(counted) = bit_count_argument(hints, function, &given) {
+    reports.extend(unnecessary_map(hints, call, function, given));
+    if let Some(counted) = bit_count_argument(hints, function, given) {
         reports.push(
             Report::at(PythonRule::FURB161, call, "").with_fix(Some(bit_count_fix(call, counted, source))),
         );
     }
     if is_builtin_named(model, function, source, ISINSTANCE)
-        && is_type_none_check(hints, &given)
+        && is_type_none_check(hints, given)
         && let Some(checked) = given.positional.first()
     {
         let fix = identity_check_fix(call, *checked, false, source);
         reports.push(Report::at(PythonRule::FURB168, call, "").with_fix(Some(fix)));
     }
     if qualified == Some(MATH_LOG)
-        && let Some(replacement) = redundant_log_base(hints, &given)
+        && let Some(replacement) = redundant_log_base(hints, given)
     {
         let fix = log_base_fix(model, call, replacement, source);
         reports.push(Report::at(PythonRule::FURB163, call, "").with_fix(fix));
@@ -98,17 +100,15 @@ pub fn tail_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Ve
     if qualified == Some(UTCFROMTIMESTAMP) {
         reports.push(Report::at(PythonRule::DTZ004, call, ""));
     }
-    reports.extend(verbose_log_message(hints, call, function, &given));
-    reports.extend(
-        blocking_async_call(source, call, qualified, &given).map(|report| {
-            if report.rule == PythonRule::ASYNC115 {
-                let fix = qualified.and_then(|name| checkpoint_fix(model, call, name, source));
-                report.with_fix(fix)
-            } else {
-                report
-            }
-        }),
-    );
+    reports.extend(verbose_log_message(hints, call, function, given));
+    reports.extend(blocking_async_call(source, call, qualified, given).map(|report| {
+        if report.rule == PythonRule::ASYNC115 {
+            let fix = qualified.and_then(|name| checkpoint_fix(model, call, name, source));
+            report.with_fix(fix)
+        } else {
+            report
+        }
+    }));
     reports
 }
 
@@ -290,29 +290,11 @@ fn verbose_log_message(
     let mut candidates = Vec::new();
     for value in values {
         candidates.push(value);
-        candidates.extend(
-            named(value)
-                .into_iter()
-                .filter(|part| part.kind() == INTERPOLATION)
-                .filter_map(|interpolation| {
-                    named(interpolation)
-                        .into_iter()
-                        .find(|inner| inner.kind() != COMMENT)
-                }),
-        );
+        let mut strings = vec![value];
         if value.kind() == CONCATENATED_STRING {
-            candidates.extend(
-                named(value)
-                    .into_iter()
-                    .flat_map(named)
-                    .filter(|part| part.kind() == INTERPOLATION)
-                    .filter_map(|interpolation| {
-                        named(interpolation)
-                            .into_iter()
-                            .find(|inner| inner.kind() != COMMENT)
-                    }),
-            );
+            strings.extend(named(value));
         }
+        candidates.extend(strings.into_iter().flat_map(interpolated_expressions));
     }
     candidates
         .into_iter()
@@ -360,12 +342,7 @@ fn blocking_async_call(
     given: &Arguments<'_>,
 ) -> Option<Report> {
     let qualified = qualified?;
-    let in_async = std::iter::successors(call.parent(), Node::parent)
-        .find(|ancestor| SCOPES.contains(&ancestor.kind()))
-        .is_some_and(|scope| {
-            scope.kind() == FUNCTION && scope.child(0).is_some_and(|first| text(first, source) == ASYNC)
-        });
-    if !in_async {
+    if !in_async_function(call, source) {
         return None;
     }
     let rule = if qualified == BLOCKING_SLEEP {
@@ -382,4 +359,16 @@ fn blocking_async_call(
         return None;
     };
     Some(Report::at(rule, call, ""))
+}
+
+// Lo que va adentro de cada `{...}` de un f-string.
+fn interpolated_expressions(string: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    named(string)
+        .into_iter()
+        .filter(|part| part.kind() == INTERPOLATION)
+        .filter_map(|interpolation| {
+            named(interpolation)
+                .into_iter()
+                .find(|inner| inner.kind() != COMMENT)
+        })
 }

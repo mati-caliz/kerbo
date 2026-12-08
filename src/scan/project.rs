@@ -73,17 +73,10 @@ pub fn diagnostics(files: &[IndexedFile], root: &Path) -> Vec<Diagnostic> {
             in_tests: file.in_tests,
         })
         .collect();
-    project_lints(&summaries, &library)
-        .into_iter()
-        .zip(files)
-        .flat_map(|(findings, file)| {
-            let kept: Vec<LintFinding> = findings
-                .into_iter()
-                .filter(|finding| file.limits.get(finding.kind.rule()).is_some())
-                .collect();
-            finding_diagnostics(&file.identity, &kept).collect::<Vec<_>>()
-        })
-        .collect()
+    kept_diagnostics(
+        project_lints(&summaries, &library),
+        files.iter().map(|file| (&file.identity, &file.limits)),
+    )
 }
 
 // Lo que llega del usuario a las consultas, comandos, rutas y respuestas, lenguaje por lenguaje.
@@ -109,7 +102,10 @@ fn go_diagnostics(files: &[&TaintedFile]) -> Vec<Diagnostic> {
             taints: &file.taints,
         })
         .collect();
-    kept_diagnostics(go_tainted(&packages), files)
+    kept_diagnostics(
+        go_tainted(&packages),
+        files.iter().map(|file| (&file.identity, &file.limits)),
+    )
 }
 
 fn python_diagnostics(files: &[&TaintedFile], templates: &Templates) -> Vec<Diagnostic> {
@@ -120,7 +116,10 @@ fn python_diagnostics(files: &[&TaintedFile], templates: &Templates) -> Vec<Diag
             taints: &file.taints,
         })
         .collect();
-    kept_diagnostics(python_tainted(&modules, templates), files)
+    kept_diagnostics(
+        python_tainted(&modules, templates),
+        files.iter().map(|file| (&file.identity, &file.limits)),
+    )
 }
 
 // Lo que el archivo aporta a las reglas que miran el proyecto entero.
@@ -156,19 +155,26 @@ fn ecmascript_diagnostics(files: &[&TaintedFile], templates: &Templates) -> Vec<
             taints: &file.taints,
         })
         .collect();
-    kept_diagnostics(ecmascript_tainted(&modules, templates), files)
+    kept_diagnostics(
+        ecmascript_tainted(&modules, templates),
+        files.iter().map(|file| (&file.identity, &file.limits)),
+    )
 }
 
-fn kept_diagnostics(found: Vec<Vec<LintFinding>>, files: &[&TaintedFile]) -> Vec<Diagnostic> {
+// Los avisos de cada archivo, sin los de las reglas que su configuración apaga.
+fn kept_diagnostics<'file>(
+    found: Vec<Vec<LintFinding>>,
+    files: impl Iterator<Item = (&'file FileIdentity, &'file Limits)>,
+) -> Vec<Diagnostic> {
     found
         .into_iter()
         .zip(files)
-        .flat_map(|(findings, file)| {
+        .flat_map(|(findings, (identity, limits))| {
             let kept: Vec<LintFinding> = findings
                 .into_iter()
-                .filter(|finding| file.limits.get(finding.kind.rule()).is_some())
+                .filter(|finding| limits.get(finding.kind.rule()).is_some())
                 .collect();
-            finding_diagnostics(&file.identity, &kept).collect::<Vec<_>>()
+            finding_diagnostics(identity, &kept).collect::<Vec<_>>()
         })
         .collect()
 }

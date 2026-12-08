@@ -3,7 +3,8 @@ use tree_sitter::Node;
 use super::java::{IDENTIFIER, NAME_FIELD, TYPE_FIELD, text, unparenthesized};
 use super::java_sequenced_receivers::simple_name;
 use super::java_switch_assignment::local_declarator;
-use crate::syntax::fields::{ARGUMENTS_FIELD, OBJECT_FIELD, VALUE_FIELD};
+use crate::lint::java::call_arguments;
+use crate::syntax::fields::{OBJECT_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const INVOCATION: &str = "method_invocation";
@@ -35,20 +36,11 @@ pub(super) fn built_elements<'tree>(
     }
 }
 
-fn arguments(call: Node<'_>) -> Vec<Node<'_>> {
-    call.child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|argument| !argument.kind().ends_with(COMMENT_SUFFIX))
-        .collect()
-}
-
 fn creates_empty(creation: Node<'_>, created: &str, source: &[u8]) -> bool {
     let anonymous = named_children(creation)
         .iter()
         .any(|child| child.kind() == CLASS_BODY);
-    let capacity_only = match arguments(creation)[..] {
+    let capacity_only = match call_arguments(creation)[..] {
         [] => true,
         [capacity] => unparenthesized(capacity).kind() == NUMERIC_LITERAL,
         _ => false,
@@ -84,7 +76,7 @@ fn added<'tree>(
             object.is_some_and(|object| object.kind() == IDENTIFIER && text(object, source) == variable)
         },
     );
-    let listed = arguments(call);
+    let listed = call_arguments(call);
     (named && receives && listed.len() == adder.1).then_some(listed)
 }
 
@@ -136,7 +128,7 @@ fn from_double_brace<'tree>(
     source: &[u8],
 ) -> Option<Vec<Node<'tree>>> {
     let written = creation.child_by_field_name(TYPE_FIELD)?;
-    if simple_name(text(written, source)) != created || !arguments(creation).is_empty() {
+    if simple_name(text(written, source)) != created || !call_arguments(creation).is_empty() {
         return None;
     }
     let body = named_children(creation)

@@ -4,8 +4,9 @@ use super::java::{NAME_FIELD, text, unparenthesized};
 use super::java_sequenced_receivers::{inside_type_named, receiver_type, simple_name};
 use super::{LintFinding, LintKind, finding};
 use crate::fix::Fix;
+use crate::lint::java::call_arguments;
 use crate::rules::JavaRule;
-use crate::syntax::fields::{ARGUMENTS_FIELD, LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, RIGHT_FIELD};
+use crate::syntax::fields::{LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, RIGHT_FIELD};
 use crate::syntax::{descendants, named_children, one_based};
 
 const SEQUENCED_COLLECTIONS_RELEASE: u32 = 21;
@@ -82,7 +83,7 @@ pub fn reported(root: Node<'_>, source: &[u8], release: Option<u32>) -> Vec<Lint
                 return None;
             }
             let rest = if found.method.starts_with(ADD) {
-                arguments(call)
+                call_arguments(call)
                     .get(ADDED_ELEMENT)
                     .map_or_else(String::new, |element| text(*element, source).to_owned())
             } else {
@@ -157,7 +158,7 @@ struct Detected<'tree> {
 
 fn detected<'tree>(call: Node<'tree>, name: &str, source: &[u8]) -> Option<Detected<'tree>> {
     let receiver = call.child_by_field_name(OBJECT_FIELD)?;
-    let listed = arguments(call);
+    let listed = call_arguments(call);
     let in_list = |method: String, typed: Typed| Detected {
         receiver,
         method,
@@ -187,7 +188,7 @@ fn detected<'tree>(call: Node<'tree>, name: &str, source: &[u8]) -> Option<Detec
                 && iterator
                     .child_by_field_name(NAME_FIELD)
                     .is_some_and(|called| text(called, source) == ITERATOR)
-                && arguments(iterator).is_empty();
+                && call_arguments(iterator).is_empty();
             let collection = iterator.child_by_field_name(OBJECT_FIELD)?;
             let collection_type = typed(collection, false, source).filter(|_| is_iterator_call)?;
             Some(Detected {
@@ -199,15 +200,6 @@ fn detected<'tree>(call: Node<'tree>, name: &str, source: &[u8]) -> Option<Detec
         }
         _ => None,
     }
-}
-
-fn arguments(call: Node<'_>) -> Vec<Node<'_>> {
-    call.child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|argument| !argument.kind().ends_with(COMMENT_SUFFIX))
-        .collect()
 }
 
 fn is_zero(index: Node<'_>, source: &[u8]) -> bool {
@@ -234,7 +226,7 @@ fn is_last_index(index: Node<'_>, list: Node<'_>, source: &[u8]) -> bool {
                 && left
                     .child_by_field_name(NAME_FIELD)
                     .is_some_and(|called| text(called, source) == SIZE)
-                && arguments(left).is_empty()
+                && call_arguments(left).is_empty()
                 && left
                     .child_by_field_name(OBJECT_FIELD)
                     .is_some_and(|sized| same_text(unparenthesized(sized), list, source))
@@ -305,7 +297,7 @@ fn has_different_index_nearby(call: Node<'_>, name: &str, list: Node<'_>, source
                 && other
                     .child_by_field_name(OBJECT_FIELD)
                     .is_some_and(|object| same_text(unparenthesized(object), list, source))
-                && arguments(other).first().is_some_and(|index| {
+                && call_arguments(other).first().is_some_and(|index| {
                     let index = unparenthesized(*index);
                     index.kind() == DECIMAL_LITERAL
                         && text(index, source)

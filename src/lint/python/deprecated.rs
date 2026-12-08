@@ -4,7 +4,9 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{ALIASED_IMPORT, IMPORT_FROM, MODULE_NAME_FIELD, NAME_FIELD, fields, text};
+use super::modern::future_features;
 use crate::fix::Fix;
+use crate::line_bounds::leading_indentation;
 use crate::rules::PythonRule;
 use tables::{MOVED_MEMBERS, RENAMED_TYPING_MEMBERS};
 
@@ -81,15 +83,7 @@ fn moved_import_fix(statement: Node<'_>, target: &str, moved: &[&str], source: &
     if matched.len() == names.len() {
         return Some(Fix::replace(statement, &new_import, source));
     }
-    let line_start = source
-        .get(..statement.start_byte())?
-        .iter()
-        .rposition(|byte| *byte == b'\n')
-        .map_or(0, |position| position.saturating_add(1));
-    let indentation = source.get(line_start..statement.start_byte())?;
-    if !indentation.iter().all(|byte| matches!(byte, b' ' | b'\t')) {
-        return None;
-    }
+    let indentation = leading_indentation(source, statement.start_byte())?;
     let commas: Vec<Node<'_>> = (0..statement.child_count())
         .filter_map(|index| statement.child(index))
         .filter(|child| child.kind() == COMMA)
@@ -125,16 +119,8 @@ fn moved_import_fix(statement: Node<'_>, target: &str, moved: &[&str], source: &
 }
 
 fn imported_members<'source>(statement: Node<'_>, source: &'source [u8]) -> Vec<&'source str> {
-    let mut cursor = statement.walk();
-    statement
-        .children_by_field_name(NAME_FIELD, &mut cursor)
-        .filter_map(|name| {
-            if name.kind() == ALIASED_IMPORT {
-                name.child_by_field_name(NAME_FIELD)
-            } else {
-                Some(name)
-            }
-        })
+    future_features(statement)
+        .into_iter()
         .map(|name| text(name, source))
         .collect()
 }

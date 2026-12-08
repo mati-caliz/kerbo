@@ -1,8 +1,7 @@
 use tree_sitter::Node;
 
 use super::nodes::{
-    ARGUMENTS, ARGUMENTS_FIELD, CALL, FUNCTION_FIELD, IDENTIFIER, MEMBER, OBJECT_FIELD,
-    parent_without_parentheses, without_parentheses,
+    FUNCTION_FIELD, IDENTIFIER, MEMBER, OBJECT_FIELD, parent_without_parentheses, without_parentheses,
 };
 use super::scope::ScopeKind;
 use super::{Context, report};
@@ -24,11 +23,7 @@ const NON_ARROW_FUNCTIONS: &[&str] = &[
 pub fn require_imports(context: &Context<'_, '_>) -> Vec<LintFinding> {
     let tree = context.scopes();
     let calls = context
-        .of_kind(&[CALL])
-        .filter(|call| {
-            call.child_by_field_name(ARGUMENTS_FIELD)
-                .is_some_and(|arguments| arguments.kind() == ARGUMENTS)
-        })
+        .plain_calls()
         .filter(|call| {
             call.child_by_field_name(FUNCTION_FIELD)
                 .map(without_parentheses)

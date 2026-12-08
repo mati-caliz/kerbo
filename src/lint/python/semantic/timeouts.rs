@@ -3,6 +3,7 @@ use tree_sitter::Node;
 use super::model::Model;
 use super::qualified::qualified_name;
 use crate::lint::python::Report;
+use crate::lint::python::ast::without_alias;
 use crate::lint::python::ast::{
     BODY_FIELD, CALL, CLASS, DECORATED, FUNCTION, FUNCTION_FIELD, VALUE_FIELD, named,
 };
@@ -12,7 +13,6 @@ const ASYNC: &str = "async";
 const AWAIT: &str = "await";
 const YIELD: &str = "yield";
 const WITH_CLAUSE: &str = "with_clause";
-const AS_PATTERN: &str = "as_pattern";
 const ASYNC_STATEMENTS: [&str; 3] = ["with_statement", "for_statement", "for_in_clause"];
 const DEFINITIONS: [&str; 3] = [FUNCTION, CLASS, DECORATED];
 const TIMEOUTS: [&str; 10] = [
@@ -36,13 +36,7 @@ pub fn timeout_without_checkpoint(model: &Model<'_>, source: &[u8], statement: N
         .filter(|child| child.kind() == WITH_CLAUSE)
         .flat_map(named)
         .filter_map(|item| item.child_by_field_name(VALUE_FIELD))
-        .map(|value| {
-            if value.kind() == AS_PATTERN {
-                named(value).first().copied().unwrap_or(value)
-            } else {
-                value
-            }
-        })
+        .map(without_alias)
         .collect();
     let (position, method) = contexts
         .iter()

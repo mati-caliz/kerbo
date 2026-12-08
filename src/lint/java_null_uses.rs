@@ -5,8 +5,7 @@ use super::java_called_receivers::receiver_facts;
 use super::java_chains::argument_count;
 use super::java_null_conditions::without_cast;
 use super::java_null_flow::{
-    ARGUMENTS_FIELD, Analysis, COMMENTS, Dereference, IDENTIFIER, INVOCATION, NullFlow, NullOrigin,
-    OBJECT_FIELD, State,
+    Analysis, COMMENTS, Dereference, IDENTIFIER, INVOCATION, NullFlow, NullOrigin, OBJECT_FIELD, State,
 };
 use super::java_null_forwarding::forwarding_chain;
 use super::java_null_getters::note_dereferenced;
@@ -15,6 +14,7 @@ use super::java_null_keys::{forget, reread, spellings, tracked_key};
 use super::java_null_origin::ArgumentShape;
 use super::java_receiver_arguments::ReceiverArguments;
 use super::java_receivers::declared_type;
+use crate::lint::java::call_arguments;
 use crate::syntax::fields::{
     ARRAY_FIELD, DIMENSIONS_FIELD, FIELD_FIELD, INDEX_FIELD, LEFT_FIELD, TYPE_FIELD, VALUE_FIELD,
 };
@@ -39,14 +39,7 @@ pub(super) fn passed(analysis: &mut Analysis<'_, '_>, call: Node<'_>, mut state:
     if analysis.only_dereferences {
         return state;
     }
-    let arguments: Vec<Node<'_>> = call
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|argument| !COMMENTS.contains(&argument.kind()))
-        .map(without_cast)
-        .collect();
+    let arguments: Vec<Node<'_>> = call_arguments(call).into_iter().map(without_cast).collect();
     for argument in &arguments {
         if let Some(key) = tracked_key(analysis, *argument) {
             state = reread(analysis, state, &key);

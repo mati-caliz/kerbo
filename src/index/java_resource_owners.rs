@@ -18,17 +18,7 @@ pub(super) fn keeps_its_type(
 ) -> bool {
     let mut extended = match &candidate.origin {
         ResourceOrigin::Call(chain) => (**chain).clone(),
-        ResourceOrigin::Construction(class) => Chain {
-            root: ChainRoot::Instance(class.clone()),
-            steps: Vec::new(),
-            dereferenced_at: None,
-            passed_as: None,
-            returned: None,
-            nullable_root_arguments: Vec::new(),
-            enclosing: Vec::new(),
-            forwarded: Vec::new(),
-            exact_root: None,
-        },
+        ResourceOrigin::Construction(class) => Chain::bare(ChainRoot::Instance(class.clone())),
     };
     let Some(created) = created_place(types, library, summary, &extended) else {
         return false;

@@ -263,28 +263,28 @@ fn push_not(x: &Constraint, negate: bool) -> Constraint {
                 x.clone()
             }
         }
-        Constraint::And(left, right) => {
-            let (left, right) = (
-                Box::new(push_not(left, negate)),
-                Box::new(push_not(right, negate)),
-            );
-            if negate {
-                Constraint::Or(left, right)
-            } else {
-                Constraint::And(left, right)
-            }
-        }
-        Constraint::Or(left, right) => {
-            let (left, right) = (
-                Box::new(push_not(left, negate)),
-                Box::new(push_not(right, negate)),
-            );
-            if negate {
-                Constraint::And(left, right)
-            } else {
-                Constraint::Or(left, right)
-            }
-        }
+        Constraint::And(left, right) => pushed_pair(left, right, negate, (Constraint::And, Constraint::Or)),
+        Constraint::Or(left, right) => pushed_pair(left, right, negate, (Constraint::Or, Constraint::And)),
+    }
+}
+
+type Combinator = fn(Box<Constraint>, Box<Constraint>) -> Constraint;
+
+// Empuja la negación a los dos lados de un `&&` o un `||`: negado, De Morgan lo da vuelta.
+fn pushed_pair(
+    left: &Constraint,
+    right: &Constraint,
+    negate: bool,
+    (same, flipped): (Combinator, Combinator),
+) -> Constraint {
+    let (left, right) = (
+        Box::new(push_not(left, negate)),
+        Box::new(push_not(right, negate)),
+    );
+    if negate {
+        flipped(left, right)
+    } else {
+        same(left, right)
     }
 }
 

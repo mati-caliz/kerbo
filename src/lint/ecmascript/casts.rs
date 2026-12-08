@@ -2,8 +2,8 @@ use tree_sitter::Node;
 
 use super::constants::{BOOLEAN, Constants, NOT, UNARY};
 use super::nodes::{
-    ARGUMENTS, ARGUMENTS_FIELD, CALL, CONDITION_FIELD, FUNCTION_FIELD, IDENTIFIER, IF, first_named_child,
-    operator, parent_without_parentheses, without_parentheses,
+    ARGUMENTS, CALL, CONDITION_FIELD, FUNCTION_FIELD, IDENTIFIER, IF, first_named_child, operator,
+    parent_without_parentheses, without_parentheses,
 };
 use super::{Context, report};
 use crate::lint::LintFinding;
@@ -29,11 +29,7 @@ pub fn extra_boolean_casts(context: &Context<'_, '_>) -> Vec<LintFinding> {
         .filter_map(|inner| parent_without_parentheses(inner))
         .filter(|outer| outer.kind() == UNARY && operator(*outer, context.source) == NOT);
     let calls = context
-        .of_kind(&[CALL])
-        .filter(|call| {
-            call.child_by_field_name(ARGUMENTS_FIELD)
-                .is_some_and(|arguments| arguments.kind() == ARGUMENTS)
-        })
+        .plain_calls()
         .filter(|call| is_boolean_callee(call.child_by_field_name(FUNCTION_FIELD), &constants, context));
     negations
         .chain(calls)

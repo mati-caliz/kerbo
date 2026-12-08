@@ -75,14 +75,7 @@ pub fn fstring_fix(call: Node<'_>, source: &[u8]) -> Option<Fix> {
         let found = function.children(&mut cursor).find(|child| child.kind() == DOT);
         found?.start_byte()
     };
-    let segments = if object.kind() == STRING {
-        vec![object]
-    } else {
-        named(object)
-            .into_iter()
-            .filter(|segment| segment.kind() == STRING)
-            .collect()
-    };
+    let segments = string_segments(object);
     let mut next_auto = 0;
     let mut conversions = Vec::new();
     for segment in &segments {
@@ -126,13 +119,25 @@ pub fn fstring_fix(call: Node<'_>, source: &[u8]) -> Option<Fix> {
     Some(Fix::replace(call, &contents, source))
 }
 
-// `FStringConversion::try_convert` de ruff sobre una parte del string, con su prefijo y comillas.
-fn converted(
-    segment: &str,
-    arguments: &Arguments<'_, '_>,
-    next_auto: &mut usize,
-    source: &[u8],
-) -> Option<Conversion> {
+// Las partes de un string que puede estar escrito en varias (`"a" "b"`).
+pub fn string_segments(object: Node<'_>) -> Vec<Node<'_>> {
+    if object.kind() == STRING {
+        return vec![object];
+    }
+    named(object)
+        .into_iter()
+        .filter(|segment| segment.kind() == STRING)
+        .collect()
+}
+
+// Una parte de un string sin su prefijo: si es cruda, sus comillas y lo que va entre ellas.
+pub struct QuotedSegment<'segment> {
+    pub raw: bool,
+    pub quote: &'segment str,
+    pub contents: &'segment str,
+}
+
+pub fn quoted_segment(segment: &str) -> Option<QuotedSegment<'_>> {
     let unprefixed = segment.strip_prefix(UNICODE_PREFIXES).unwrap_or(segment);
     let raw = unprefixed.starts_with(RAW_PREFIXES);
     let quoted = unprefixed.strip_prefix(RAW_PREFIXES).unwrap_or(unprefixed);
@@ -141,8 +146,21 @@ fn converted(
     } else {
         QUOTE_LENGTH
     };
-    let quote = quoted.get(..quote_length)?;
-    let contents = quoted.get(quote_length..quoted.len().saturating_sub(quote_length))?;
+    Some(QuotedSegment {
+        raw,
+        quote: quoted.get(..quote_length)?,
+        contents: quoted.get(quote_length..quoted.len().saturating_sub(quote_length))?,
+    })
+}
+
+// `FStringConversion::try_convert` de ruff sobre una parte del string, con su prefijo y comillas.
+fn converted(
+    segment: &str,
+    arguments: &Arguments<'_, '_>,
+    next_auto: &mut usize,
+    source: &[u8],
+) -> Option<Conversion> {
+    let QuotedSegment { raw, quote, contents } = quoted_segment(segment)?;
     if contents.is_empty() {
         return Some(Conversion::EmptyLiteral);
     }

@@ -93,15 +93,37 @@ impl RuleId {
             Self::FinalClass => 19,
             Self::CommittedSecret => 20,
             Self::VulnerableDependency => 21,
-            Self::Migration(rule) => families::migration_index(rule, Self::CODE_RULES.len()),
-            Self::Dockerfile(rule) => families::dockerfile_index(rule, Self::CODE_RULES.len()),
-            Self::Compose(rule) => families::compose_index(rule, Self::CODE_RULES.len()),
-            Self::Python(rule) => families::python_index(rule, Self::CODE_RULES.len()),
-            Self::Eslint(rule) => families::eslint_index(rule, Self::CODE_RULES.len()),
-            Self::Shell(rule) => families::shell_index(rule, Self::CODE_RULES.len()),
-            Self::Go(rule) => families::go_index(rule, Self::CODE_RULES.len()),
-            Self::Java(rule) => families::java_index(rule, Self::CODE_RULES.len()),
-            Self::Taint(rule) => families::taint_index(rule, Self::CODE_RULES.len()),
+            Self::Migration(rule) => families::family_index(
+                families::Family::Migration,
+                rule.position(),
+                Self::CODE_RULES.len(),
+            ),
+            Self::Dockerfile(rule) => families::family_index(
+                families::Family::Dockerfile,
+                rule.position(),
+                Self::CODE_RULES.len(),
+            ),
+            Self::Compose(rule) => {
+                families::family_index(families::Family::Compose, rule.position(), Self::CODE_RULES.len())
+            }
+            Self::Python(rule) => {
+                families::family_index(families::Family::Python, rule.position(), Self::CODE_RULES.len())
+            }
+            Self::Eslint(rule) => {
+                families::family_index(families::Family::Eslint, rule.position(), Self::CODE_RULES.len())
+            }
+            Self::Shell(rule) => {
+                families::family_index(families::Family::Shell, rule.position(), Self::CODE_RULES.len())
+            }
+            Self::Go(rule) => {
+                families::family_index(families::Family::Go, rule.position(), Self::CODE_RULES.len())
+            }
+            Self::Java(rule) => {
+                families::family_index(families::Family::Java, rule.position(), Self::CODE_RULES.len())
+            }
+            Self::Taint(rule) => {
+                families::family_index(families::Family::Taint, rule.position(), Self::CODE_RULES.len())
+            }
         }
     }
 

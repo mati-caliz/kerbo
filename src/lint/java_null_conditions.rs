@@ -9,8 +9,10 @@ use super::java_null_flow::{
 };
 use super::java_null_getters::{begin_condition, end_condition, note_checked};
 use super::java_null_keys::{forget, join, tracked_key};
+use crate::lint::java::call_arguments;
 use crate::syntax::fields::{ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, VALUE_FIELD};
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
 // Llamadas que, si dan verdadero, prueban que su primer argumento no es null, y las que lo prueban
 // si dan falso.
@@ -246,10 +248,7 @@ pub(super) fn is_logical(node: Node<'_>) -> bool {
 }
 
 pub(super) fn first_argument(invocation: Node<'_>) -> Option<Node<'_>> {
-    invocation
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(invocation, ARGUMENTS_FIELD)
         .into_iter()
         .find(|argument| !COMMENTS.contains(&argument.kind()))
 }
@@ -278,10 +277,7 @@ pub(super) fn asserted_condition(
     state: State,
 ) -> State {
     let mut current = branch_states(analysis, condition, state).0;
-    for argument in call
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    for argument in named_children_of(call, ARGUMENTS_FIELD)
         .into_iter()
         .filter(|argument| argument.id() != condition.id())
     {
@@ -306,13 +302,7 @@ pub(super) fn condition_asserted<'tree>(expression: Node<'tree>, source: &[u8]) 
 // `assertThat(x, notNullValue())` o `assertThat("motivo", x, is(not(nullValue())))` de Hamcrest:
 // el valor es el anteúltimo argumento.
 fn matched_not_null<'tree>(assertion: Node<'tree>, source: &[u8]) -> Option<Node<'tree>> {
-    let arguments: Vec<Node<'tree>> = assertion
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|argument| !COMMENTS.contains(&argument.kind()))
-        .collect();
+    let arguments: Vec<Node<'tree>> = call_arguments(assertion).into_iter().collect();
     let [.., value, matcher] = arguments.as_slice() else {
         return None;
     };

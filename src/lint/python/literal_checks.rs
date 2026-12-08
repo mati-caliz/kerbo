@@ -2,19 +2,22 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{
-    ATTRIBUTE, CALL, COMMENT, FALSE, FUNCTION_FIELD, IDENTIFIER, LEFT_FIELD, PARENTHESIZED, RIGHT_FIELD,
-    TRUE, TUPLE, is_string, named, string_prefix, text, unparenthesized,
+    ATTRIBUTE, CALL, FALSE, FUNCTION_FIELD, IDENTIFIER, LEFT_FIELD, PARENTHESIZED, RIGHT_FIELD, TRUE, TUPLE,
+    is_string, string_prefix, text, unparenthesized,
 };
 use super::branches::equivalent;
 use super::codegen;
 use super::fix_edits::{commented_unsafe, pad};
 use super::loop_variable_reads::is_read_in_scope;
 use super::spread_fix::unnecessary_spread_fix;
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
+use crate::lint::python::ast::comparison_operators;
+use crate::lint::python::ast::named;
+use crate::lint::python::ast::sole_expression;
 use crate::rules::PythonRule;
 use crate::syntax::fields::{
     ALTERNATIVE_FIELD, ARGUMENT_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD,
-    OPERATORS_FIELD, TYPE_FIELD, VALUE_FIELD,
+    TYPE_FIELD, VALUE_FIELD,
 };
 
 const BOOL: &str = "bool";
@@ -55,7 +58,6 @@ const ORDERINGS: [&str; 4] = [LESS, LESS_EQUAL, GREATER, GREATER_EQUAL];
 const MAX: &str = "max";
 const MIN: &str = "min";
 const ASSIGNMENT: &str = "assignment";
-const EXPRESSION_STATEMENT: &str = "expression_statement";
 
 // Chequeos sobre literales y sentencias simples: B030, B016, PLW0129, PIE800, SIM208, SIM211, RUF034,
 // PERF102 y PLR1730.
@@ -77,26 +79,19 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
     found
 }
 
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
-}
-
 // B030: un `except` con algo que no puede ser una clase de excepción (un literal, por ejemplo).
 fn non_exception_classes(handler: Node<'_>) -> Vec<Report> {
     let Some(value) = handler.child_by_field_name(VALUE_FIELD) else {
         return Vec::new();
     };
     let caught = if value.kind() == AS_PATTERN {
-        significant(value).first().copied().unwrap_or(value)
+        named(value).first().copied().unwrap_or(value)
     } else {
         value
     };
     let caught = unparenthesized(caught);
     let elements = if caught.kind() == TUPLE {
-        significant(caught)
+        named(caught)
     } else {
         vec![caught]
     };
@@ -115,26 +110,22 @@ fn is_plain_literal(node: Node<'_>, source: &[u8]) -> bool {
 
 // B016: `raise` de un literal.
 fn raised_literal(statement: Node<'_>, source: &[u8]) -> Option<Report> {
-    let exception = unparenthesized(*significant(statement).first()?);
+    let exception = unparenthesized(*named(statement).first()?);
     is_plain_literal(exception, source).then(|| Report::at(PythonRule::B016, exception, ""))
 }
 
 // PLW0129: `assert` de un string, que siempre pasa (o nunca, si está vacío).
 fn asserted_string(statement: Node<'_>) -> Option<Report> {
-    let test = unparenthesized(*significant(statement).first()?);
+    let test = unparenthesized(*named(statement).first()?);
     is_string(test).then(|| Report::at(PythonRule::PLW0129, test, ""))
 }
 
 // PIE800: `{**base, **{"a": 1}}`, donde el diccionario de adentro se puede escribir directo.
 fn unnecessary_spreads(dictionary: Node<'_>, source: &[u8]) -> Vec<Report> {
-    significant(dictionary)
+    named(dictionary)
         .into_iter()
         .filter(|item| item.kind() == DICTIONARY_SPLAT)
-        .filter_map(|splat| {
-            significant(splat)
-                .first()
-                .map(|inner| (splat, unparenthesized(*inner)))
-        })
+        .filter_map(|splat| named(splat).first().map(|inner| (splat, unparenthesized(*inner))))
         .filter(|(_, inner)| inner.kind() == DICTIONARY)
         .map(|(splat, inner)| {
             Report::at(PythonRule::PIE800, inner, "").with_fix(unnecessary_spread_fix(splat, inner, source))
@@ -172,14 +163,12 @@ fn in_boolean_test(node: Node<'_>) -> bool {
                     .is_some_and(|condition| condition.id() == child.id());
             }
             ASSERT => {
-                return significant(ancestor)
+                return named(ancestor)
                     .first()
                     .is_some_and(|test| test.id() == child.id());
             }
             CONDITIONAL => {
-                return significant(ancestor)
-                    .get(1)
-                    .is_some_and(|test| test.id() == child.id());
+                return named(ancestor).get(1).is_some_and(|test| test.id() == child.id());
             }
             _ => return false,
         }
@@ -189,7 +178,7 @@ fn in_boolean_test(node: Node<'_>) -> bool {
 
 // SIM211 (`False if x else True`) y RUF034 (las dos ramas iguales).
 fn conditional_reports(conditional: Node<'_>, source: &[u8]) -> Vec<Report> {
-    let parts = significant(conditional);
+    let parts = named(conditional);
     let [body, _, orelse] = parts.as_slice() else {
         return Vec::new();
     };
@@ -214,7 +203,7 @@ fn incorrect_dict_iterator(statement: Node<'_>, source: &[u8]) -> Option<Report>
     if !PAIR_TARGETS.contains(&target.kind()) {
         return None;
     }
-    let elements = significant(target);
+    let elements = named(target);
     let [key, value] = elements.as_slice() else {
         return None;
     };
@@ -224,7 +213,7 @@ fn incorrect_dict_iterator(statement: Node<'_>, source: &[u8]) -> Option<Report>
         .filter(|_| iterable.kind() == CALL)?;
     let no_arguments = iterable
         .child_by_field_name(ARGUMENTS_FIELD)
-        .is_some_and(|arguments| significant(arguments).is_empty());
+        .is_some_and(|arguments| named(arguments).is_empty());
     let calls_items = function.kind() == ATTRIBUTE
         && function
             .child_by_field_name(ATTRIBUTE_FIELD)
@@ -237,16 +226,8 @@ fn incorrect_dict_iterator(statement: Node<'_>, source: &[u8]) -> Option<Report>
     (key_used != value_used).then(|| {
         let (subset, kept) = if key_used { (KEYS, *key) } else { (VALUES, *value) };
         let fix = function.child_by_field_name(ATTRIBUTE_FIELD).map(|attribute| {
-            let replacement = TextEdit {
-                start: TextPoint::from_point(attribute.start_position()),
-                end: TextPoint::from_point(attribute.end_position()),
-                replacement: subset.to_owned(),
-            };
-            let target_edit = TextEdit {
-                start: TextPoint::from_point(target.start_position()),
-                end: TextPoint::from_point(target.end_position()),
-                replacement: pad(text(kept, source).to_owned(), target, source),
-            };
+            let replacement = TextEdit::over(attribute, subset.to_owned());
+            let target_edit = TextEdit::over(target, pad(text(kept, source).to_owned(), target, source));
             Fix::from_edits(source, vec![target_edit, replacement]).marked_unsafe()
         });
         Report::at(PythonRule::PERF102, iterable, "").with_fix(fix)
@@ -258,9 +239,7 @@ fn is_any_read(target: Node<'_>, source: &[u8]) -> bool {
     if target.kind() == IDENTIFIER {
         return is_read_in_scope(target, source);
     }
-    significant(target)
-        .into_iter()
-        .any(|inner| is_any_read(inner, source))
+    named(target).into_iter().any(|inner| is_any_read(inner, source))
 }
 
 // PLR1730: `if a > b: b = a`, que es `b = max(b, a)`.
@@ -269,29 +248,16 @@ fn min_max_if(statement: Node<'_>, source: &[u8]) -> Option<Report> {
         return None;
     }
     let condition = unparenthesized(statement.child_by_field_name(CONDITION_FIELD)?);
-    let operands = significant(condition);
+    let operands = named(condition);
     let [left, right] = operands.as_slice() else {
         return None;
     };
-    let mut cursor = condition.walk();
-    let operators: Vec<&str> = condition
-        .children_by_field_name(OPERATORS_FIELD, &mut cursor)
-        .map(|operator| text(operator, source))
-        .collect();
+    let operators = comparison_operators(condition, source);
     if !matches!(operators.as_slice(), [operator] if ORDERINGS.contains(operator)) {
         return None;
     }
-    let body = significant(statement.child_by_field_name(CONSEQUENCE_FIELD)?);
-    let [only] = body.as_slice() else {
-        return None;
-    };
-    let assignment = significant(*only)
-        .first()
-        .copied()
-        .filter(|_| only.kind() == EXPRESSION_STATEMENT)
-        .filter(|assignment| {
-            assignment.kind() == ASSIGNMENT && assignment.child_by_field_name(TYPE_FIELD).is_none()
-        })?;
+    let assignment = sole_expression(statement, CONSEQUENCE_FIELD, ASSIGNMENT)
+        .filter(|assignment| assignment.child_by_field_name(TYPE_FIELD).is_none())?;
     let target = assignment.child_by_field_name(LEFT_FIELD)?;
     let value = assignment.child_by_field_name(RIGHT_FIELD)?;
     if value.kind() == ASSIGNMENT {

@@ -15,11 +15,11 @@ use comments::CommentCursor;
 pub const MAX_NEWLINES: i64 = 2;
 pub const ESCAPE: u8 = 0xff;
 const WHITESPACE_CAPACITY: usize = 16;
-const TAB: u8 = b'\t';
-const VERTICAL_TAB: u8 = 0x0b;
-const NEWLINE: u8 = b'\n';
-const FORMFEED: u8 = 0x0c;
-const SPACE: u8 = b' ';
+pub const TAB: u8 = b'\t';
+pub const VERTICAL_TAB: u8 = 0x0b;
+pub const NEWLINE: u8 = b'\n';
+pub const FORMFEED: u8 = 0x0c;
+pub const SPACE: u8 = b' ';
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Whitespace {

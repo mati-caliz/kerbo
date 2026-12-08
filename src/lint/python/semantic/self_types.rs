@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use tree_sitter::Node;
 
 use super::Pending;
-use super::classes::{DEFINITION_FIELD, any_base, bases};
+use super::classes::{any_base, bases};
 use super::decorators::{decorators_of, is_abstract, is_final, is_overload};
 use super::model::{BindingId, BindingKind, Model, Resolution};
 use super::mutability::{Resolver, without_subscript};
@@ -16,9 +16,10 @@ use super::type_hints::{Hints, subscript_parts, unwrapped};
 use super::type_parameters::type_parameter_parts;
 use super::type_variable_fix::{SelfTypeVariable, TypeVariable, self_type_variable_fix};
 use crate::lint::python::Report;
+use crate::lint::python::ast::enclosing_class;
+use crate::lint::python::ast::undecorated;
 use crate::lint::python::ast::{
-    ARGUMENTS_FIELD, BODY_FIELD, CALL, CLASS, DECORATED, FUNCTION, FUNCTION_FIELD, IDENTIFIER, LAMBDA,
-    NAME_FIELD, named, text,
+    ARGUMENTS_FIELD, BODY_FIELD, CALL, FUNCTION, FUNCTION_FIELD, IDENTIFIER, NAME_FIELD, named, text,
 };
 use crate::lint::python::methods::{MethodKind, method_kind};
 use crate::rules::PythonRule;
@@ -142,17 +143,6 @@ fn method_of<'tree>(
         name,
     };
     Some((method, metaclass(resolver, class)))
-}
-
-// La clase cuando la función está definida en su cuerpo (aunque sea adentro de un `if`).
-fn enclosing_class(function: Node<'_>) -> Option<Node<'_>> {
-    let holder = function
-        .parent()
-        .filter(|parent| parent.kind() == DECORATED)
-        .unwrap_or(function);
-    std::iter::successors(holder.parent(), Node::parent)
-        .find(|ancestor| matches!(ancestor.kind(), FUNCTION | CLASS | LAMBDA))
-        .filter(|owner| owner.kind() == CLASS)
 }
 
 // PYI034: `__enter__`, `__new__`, `__aenter__` y los operadores en el lugar que devuelven el nombre
@@ -344,15 +334,7 @@ fn has_metaclass_new(resolver: &Resolver<'_, '_>, class: Node<'_>) -> bool {
         .map(named)
         .unwrap_or_default()
         .into_iter()
-        .map(|statement| {
-            if statement.kind() == DECORATED {
-                statement
-                    .child_by_field_name(DEFINITION_FIELD)
-                    .unwrap_or(statement)
-            } else {
-                statement
-            }
-        })
+        .map(undecorated)
         .filter(|function| function.kind() == FUNCTION)
         .filter(|function| {
             function

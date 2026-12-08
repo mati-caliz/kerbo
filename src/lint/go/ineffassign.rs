@@ -71,15 +71,5 @@ fn is_conversion_target(function: &Expr) -> bool {
     if let Expr::Star(inner) = target {
         target = inner;
     }
-    matches!(
-        target,
-        Expr::Ident(_)
-            | Expr::Selector { .. }
-            | Expr::ArrayType { .. }
-            | Expr::StructType(_)
-            | Expr::FuncType(_)
-            | Expr::InterfaceType(_)
-            | Expr::MapType { .. }
-            | Expr::ChanType(_)
-    )
+    matches!(target, Expr::Ident(_) | Expr::Selector { .. }) || target.is_type_literal()
 }

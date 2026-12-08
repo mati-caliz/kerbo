@@ -6,6 +6,7 @@ use super::java_owner::annotation_names;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
 use crate::syntax::fields::{BODY_FIELD, FIELD_FIELD, LEFT_FIELD, VALUE_FIELD};
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
 
 const CLASSES: &[&str] = &["class_declaration", "enum_declaration"];
@@ -98,10 +99,7 @@ fn writes_in<'tree>(top_level: Node<'tree>, source: &[u8]) -> Vec<Write<'tree>> 
 }
 
 fn body_members(class: Node<'_>) -> Vec<Node<'_>> {
-    class
-        .child_by_field_name(BODY_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(class, BODY_FIELD)
         .into_iter()
         .flat_map(|member| {
             if member.kind() == ENUM_BODY_DECLARATIONS {
@@ -169,10 +167,7 @@ fn assigned_once_per_constructor(constructors: &[Node<'_>], assigned: &[&Write<'
     }
     let mut expected = 0;
     for constructor in constructors {
-        let statements = constructor
-            .child_by_field_name(BODY_FIELD)
-            .map(named_children)
-            .unwrap_or_default();
+        let statements = named_children_of(*constructor, BODY_FIELD);
         let delegates = statements.first().is_some_and(|first| {
             first.kind() == EXPLICIT_CONSTRUCTOR
                 && first

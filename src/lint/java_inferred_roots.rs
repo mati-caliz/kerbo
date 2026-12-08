@@ -1,8 +1,8 @@
 use tree_sitter::Node;
 
-use super::java::{NAME_FIELD, text};
+use super::java::{NAME_FIELD, call_arguments, text};
 use super::java_called_receivers::receiver_facts;
-use super::java_chains::{ChainRoot, argument_count, call_arguments, origin_chain};
+use super::java_chains::{ChainRoot, argument_count, origin_chain};
 use super::java_null_inference::{ArgumentShape, CallTarget, NullArgument, call_target};
 use super::java_receivers::{StaticImports, Variables, inferred_parameters, simple_type_name};
 use crate::syntax::fields::{TYPE_FIELD, VALUE_FIELD};

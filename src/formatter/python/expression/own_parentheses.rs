@@ -25,40 +25,29 @@ pub fn arguments_are_empty(f: &Formatter<'_>, arguments: NodeId) -> bool {
 // Si la expresión trae sus propios paréntesis, corchetes o llaves (los de una llamada cuentan), y
 // si tienen algo adentro.
 pub fn has_own_parentheses(f: &Formatter<'_>, expression: NodeId) -> Option<OwnParentheses> {
-    match f.ast.expr(expression)? {
-        Expr::ListComp { .. } | Expr::SetComp { .. } | Expr::DictComp { .. } | Expr::Subscript { .. } => {
-            Some(OwnParentheses::NonEmpty)
-        }
-        Expr::Generator { parenthesized, .. } => parenthesized.then_some(OwnParentheses::NonEmpty),
-        Expr::List { elts } | Expr::Set { elts } => Some(non_empty_if(f, expression, !elts.is_empty())),
-        Expr::Tuple { elts, parenthesized } => {
-            parenthesized.then(|| non_empty_if(f, expression, !elts.is_empty()))
-        }
-        Expr::Dict { items } => Some(non_empty_if(f, expression, !items.is_empty())),
-        Expr::Call { arguments, .. } => {
-            Some(non_empty_if(f, expression, !arguments_are_empty(f, *arguments)))
-        }
-        Expr::BoolOp { .. }
-        | Expr::Named { .. }
-        | Expr::BinOp { .. }
-        | Expr::UnaryOp { .. }
-        | Expr::Lambda { .. }
-        | Expr::IfExp { .. }
-        | Expr::Await { .. }
-        | Expr::Yield { .. }
-        | Expr::YieldFrom { .. }
-        | Expr::Compare { .. }
-        | Expr::StringLiteral { .. }
-        | Expr::BytesLiteral { .. }
-        | Expr::NumberLiteral(_)
-        | Expr::BooleanLiteral(_)
-        | Expr::NoneLiteral
-        | Expr::EllipsisLiteral
-        | Expr::Attribute { .. }
-        | Expr::Starred { .. }
-        | Expr::Name
-        | Expr::Slice { .. } => None,
+    let node = f.ast.expr(expression)?;
+    if matches!(
+        node,
+        Expr::ListComp { .. } | Expr::SetComp { .. } | Expr::DictComp { .. } | Expr::Subscript { .. }
+    ) {
+        return Some(OwnParentheses::NonEmpty);
     }
+    if let Expr::Generator { parenthesized, .. } = node {
+        return parenthesized.then_some(OwnParentheses::NonEmpty);
+    }
+    if let Expr::Tuple { elts, parenthesized } = node {
+        return parenthesized.then(|| non_empty_if(f, expression, !elts.is_empty()));
+    }
+    let has_content = if let Expr::List { elts } | Expr::Set { elts } = node {
+        !elts.is_empty()
+    } else if let Expr::Dict { items } = node {
+        !items.is_empty()
+    } else if let Expr::Call { arguments, .. } = node {
+        !arguments_are_empty(f, *arguments)
+    } else {
+        return None;
+    };
+    Some(non_empty_if(f, expression, has_content))
 }
 
 pub fn has_parentheses(f: &Formatter<'_>, expression: NodeId) -> Option<OwnParentheses> {

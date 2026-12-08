@@ -10,8 +10,10 @@ use super::ast::{
     unparenthesized,
 };
 use crate::fix::Fix;
+use crate::line_bounds::line_start;
 use crate::rules::PythonRule;
 use crate::syntax::fields::{CONDITION_FIELD, CONSEQUENCE_FIELD, SUPERCLASSES_FIELD};
+use crate::syntax::leaves_and_comments;
 use fixes::{future_import_fix, line_deletion, placeholder_fix, unicode_prefix_fix};
 
 mod fixes;
@@ -127,7 +129,8 @@ fn undefined_future_features(statement: Node<'_>, source: &[u8]) -> Vec<Report> 
         .collect()
 }
 
-fn future_features(statement: Node<'_>) -> Vec<Node<'_>> {
+// Los nombres que trae un `from x import a, b as c`: el original de cada alias.
+pub(super) fn future_features(statement: Node<'_>) -> Vec<Node<'_>> {
     let mut cursor = statement.walk();
     statement
         .children_by_field_name(NAME_FIELD, &mut cursor)
@@ -182,7 +185,7 @@ fn position_without_byte_order_mark(point: Point, source: &[u8]) -> Point {
 fn leading_codings(root: Node<'_>, source: &[u8]) -> Vec<Coding> {
     let mut codings = Vec::new();
     let mut previous_end = 0;
-    for comment in comments_in_order(root) {
+    for comment in leaves_and_comments(root).1 {
         let before = source.get(previous_end..comment.start_byte()).unwrap_or_default();
         if !String::from_utf8_lossy(before)
             .trim_start_matches(BYTE_ORDER_MARK)
@@ -192,10 +195,7 @@ fn leading_codings(root: Node<'_>, source: &[u8]) -> Vec<Coding> {
             break;
         }
         previous_end = comment.end_byte();
-        let line_start = source
-            .get(..comment.start_byte())
-            .and_then(|head| head.iter().rposition(|byte| *byte == b'\n'))
-            .map_or(0, |newline| newline.saturating_add(1));
+        let line_start = line_start(source, comment.start_byte());
         let line = String::from_utf8_lossy(source.get(line_start..comment.end_byte()).unwrap_or_default())
             .trim_start_matches(BYTE_ORDER_MARK)
             .to_owned();
@@ -212,21 +212,6 @@ fn leading_codings(root: Node<'_>, source: &[u8]) -> Vec<Coding> {
         });
     }
     codings
-}
-
-fn comments_in_order(root: Node<'_>) -> Vec<Node<'_>> {
-    let mut comments = Vec::new();
-    let mut pending = vec![root];
-    while let Some(node) = pending.pop() {
-        if node.kind() == COMMENT {
-            comments.push(node);
-            continue;
-        }
-        let mut cursor = node.walk();
-        pending.extend(node.children(&mut cursor));
-    }
-    comments.sort_by_key(Node::start_byte);
-    comments
 }
 
 // UP005: `self.assertEquals(...)` y los demás alias que `unittest` sacó en Python 3.12.

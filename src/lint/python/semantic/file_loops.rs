@@ -4,10 +4,11 @@ use super::model::{BindingKind, Model, Resolution};
 use super::qualified::{is_typing, qualified_name};
 use crate::fix::{Fix, TextEdit, TextPoint};
 use crate::lint::python::Report;
+use crate::lint::python::ast::sole_expression;
 use crate::lint::python::ast::{
-    ARGUMENTS_FIELD, ASSIGNMENT, ATTRIBUTE, ATTRIBUTE_FIELD, BODY_FIELD, CALL, COMMENT, EXPRESSION_STATEMENT,
-    FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, LEFT_FIELD, OBJECT_FIELD, PARENTHESIZED, RIGHT_FIELD,
-    TYPE_FIELD, VALUE_FIELD, named, text, unparenthesized,
+    ARGUMENTS_FIELD, ASSIGNMENT, ATTRIBUTE, ATTRIBUTE_FIELD, BODY_FIELD, CALL, COMMENT, FUNCTION_FIELD,
+    IDENTIFIER, KEYWORD_ARGUMENT, LEFT_FIELD, OBJECT_FIELD, PARENTHESIZED, RIGHT_FIELD, TYPE_FIELD,
+    VALUE_FIELD, named, text, unparenthesized,
 };
 use crate::lint::python::fix_edits::{commented_unsafe, point_of};
 use crate::lint::python::known_types::is_read_after;
@@ -63,17 +64,7 @@ pub fn loop_writes(model: &Model<'_>, source: &[u8], statement: Node<'_>) -> Opt
     {
         return None;
     }
-    let body: Vec<Node<'_>> = named(statement.child_by_field_name(BODY_FIELD)?)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect();
-    let [only] = body.as_slice() else {
-        return None;
-    };
-    let call = named(*only)
-        .first()
-        .copied()
-        .filter(|call| only.kind() == EXPRESSION_STATEMENT && call.kind() == CALL)?;
+    let call = sole_expression(statement, BODY_FIELD, CALL)?;
     let function = call
         .child_by_field_name(FUNCTION_FIELD)
         .filter(|function| function.kind() == ATTRIBUTE)?;

@@ -4,7 +4,8 @@ use super::java::{METHOD, NAME_FIELD};
 use super::java_calls::annotated_with;
 use super::java_null_origin::NullOrigin;
 use crate::syntax::fields::{DIMENSIONS_FIELD, PARAMETERS_FIELD};
-use crate::syntax::{named_children, one_based};
+use crate::syntax::named_children_of;
+use crate::syntax::one_based;
 
 const OVERRIDE: &str = "Override";
 const FORMAL_PARAMETER: &str = "formal_parameter";
@@ -25,10 +26,7 @@ pub(super) fn inherited_parameters(method: Node<'_>, source: &[u8]) -> Vec<Inher
     };
     let start = name.start_position();
     let (line, column) = (one_based(start.row), one_based(start.column));
-    method
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(method, PARAMETERS_FIELD)
         .into_iter()
         .enumerate()
         .filter(|(_, parameter)| {

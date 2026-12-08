@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::java::{IDENTIFIER, NAME_FIELD, TYPE_FIELD, VARIABLE_DECLARATOR, text, unparenthesized};
 use super::java_math_api::is_builder;
+use super::java_pattern_variable::assigns;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
 use crate::syntax::fields::{
@@ -180,15 +181,4 @@ fn single_append<'tree>(loop_statement: Node<'tree>, source: &[u8]) -> Option<No
             .is_some_and(|arguments| named_children(arguments).len() == 1);
     let builder = call.child_by_field_name(OBJECT_FIELD)?;
     (is_append && builder.kind() == IDENTIFIER && is_builder(builder, source)).then_some(call)
-}
-
-fn assigns(body: Node<'_>, counter: &str, source: &[u8]) -> bool {
-    descendants(body).into_iter().any(|node| {
-        let target = match node.kind() {
-            ASSIGNMENT => node.child_by_field_name(LEFT_FIELD),
-            UPDATE => named_children(node).into_iter().next(),
-            _ => None,
-        };
-        target.is_some_and(|target| target.kind() == IDENTIFIER && text(target, source) == counter)
-    })
 }

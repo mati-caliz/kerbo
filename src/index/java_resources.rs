@@ -118,18 +118,18 @@ fn is_closeable(
 ) -> bool {
     let inherited = match owner {
         ResourceOrigin::Call(chain) => match created_place(types, library, summary, chain) {
-            Some(Place::Library(created)) => ancestors(library, &created),
+            Some(Place::Library(created)) => library.supertypes(&created),
             Some(Place::Project(created)) => library_ancestors(types, library, &created)
                 .iter()
-                .flat_map(|ancestor| ancestors(library, ancestor))
+                .flat_map(|ancestor| library.supertypes(ancestor))
                 .collect(),
             None => Vec::new(),
         },
         ResourceOrigin::Construction(class) => match resolve(types, library, summary, class) {
-            Resolved::Library(created) => ancestors(library, &created),
+            Resolved::Library(created) => library.supertypes(&created),
             Resolved::Project(created) => library_ancestors(types, library, &created)
                 .iter()
-                .flat_map(|ancestor| ancestors(library, ancestor))
+                .flat_map(|ancestor| library.supertypes(ancestor))
                 .collect(),
         },
     };
@@ -145,7 +145,8 @@ fn is_closeable(
 fn is_project_resource(library: &Library, inherited: &[String]) -> bool {
     inherited.iter().any(|class| is_resource(library, class))
         && !inherited.iter().any(|class| {
-            ancestors(library, class)
+            library
+                .supertypes(class)
                 .iter()
                 .any(|ancestor| NOT_RESOURCES.contains(&ancestor.as_str()))
         })
@@ -224,10 +225,10 @@ fn is_ignored_call(
         return false;
     };
     let lineage = match place {
-        Place::Library(class) => ancestors(library, &class),
+        Place::Library(class) => library.supertypes(&class),
         Place::Project(class) => library_ancestors(types, library, &class)
             .iter()
-            .flat_map(|ancestor| ancestors(library, ancestor))
+            .flat_map(|ancestor| library.supertypes(ancestor))
             .chain(std::iter::once(class))
             .collect(),
     };
@@ -286,27 +287,11 @@ fn is_resource(library: &Library, class: &str) -> bool {
     if library.class_or_jdk(AUTO_CLOSEABLE).is_none() {
         return is_listed_resource(library, class);
     }
-    let ancestors = ancestors(library, class);
+    let ancestors = library.supertypes(class);
     ancestors.iter().any(|ancestor| ancestor == AUTO_CLOSEABLE)
         && !ancestors
             .iter()
             .any(|ancestor| NOT_RESOURCES.contains(&ancestor.as_str()))
-}
-
-fn ancestors(library: &Library, class: &str) -> Vec<String> {
-    let mut pending = vec![class.to_owned()];
-    let mut seen = Vec::new();
-    while let Some(current) = pending.pop() {
-        if seen.contains(&current) {
-            continue;
-        }
-        if let Some(found) = library.class_or_jdk(&current) {
-            pending.extend(found.interfaces.iter().cloned());
-            pending.extend(found.superclass.clone());
-        }
-        seen.push(current);
-    }
-    seen
 }
 
 fn is_listed_resource(library: &Library, class: &str) -> bool {

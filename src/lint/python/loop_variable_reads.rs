@@ -3,6 +3,8 @@ use tree_sitter::Node;
 use super::ast::{
     ATTRIBUTE, CLASS, FUNCTION, IDENTIFIER, LAMBDA, LEFT_FIELD, MODULE, NAME_FIELD, named, text,
 };
+use super::ast::{climb_containers, is_field_of};
+use crate::lint::python::ast::binding_scope;
 use crate::syntax::fields::ATTRIBUTE_FIELD;
 
 const CONTAINERS: [&str; 8] = [
@@ -48,9 +50,7 @@ const COMPREHENSIONS: [&str; 4] = [
 // `is_unused` de ruff, aproximado sobre el árbol: el nombre se lee en algún lugar del mismo alcance,
 // también a través de otra variable con el mismo nombre ligada antes o después.
 pub fn is_read_in_scope(name: Node<'_>, source: &[u8]) -> bool {
-    let Some(scope) =
-        std::iter::successors(name.parent(), Node::parent).find(|ancestor| SCOPES.contains(&ancestor.kind()))
-    else {
+    let Some(scope) = binding_scope(name) else {
         return false;
     };
     let wanted = text(name, source);
@@ -109,20 +109,11 @@ fn binds_name(target: Node<'_>, wanted: &str, source: &[u8]) -> bool {
 }
 
 pub fn is_load(identifier: Node<'_>) -> bool {
-    let mut child = identifier;
-    let mut parent = identifier.parent();
-    while let Some(container) = parent.filter(|container| CONTAINERS.contains(&container.kind())) {
-        child = container;
-        parent = container.parent();
-    }
+    let (child, parent) = climb_containers(identifier, &CONTAINERS);
     let Some(parent) = parent else {
         return true;
     };
-    let is_field = |field: &str| {
-        parent
-            .child_by_field_name(field)
-            .is_some_and(|value| value.id() == child.id())
-    };
+    let is_field = |field: &str| is_field_of(parent, field, child);
     match parent.kind() {
         kind if BINDING_PARENTS.contains(&kind) => false,
         kind if LEFT_BINDERS.contains(&kind) => !is_field(LEFT_FIELD),

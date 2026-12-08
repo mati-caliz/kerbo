@@ -1,13 +1,11 @@
 use super::statement::{alter_table, violation};
 use crate::deploy::Violation;
 use crate::deploy::sql::columns::{ColumnType, TypeKind, column, column_type, table_columns};
-use crate::deploy::sql::cursor::Cursor;
+use crate::deploy::sql::cursor::{Cursor, closing_parenthesis};
 use crate::deploy::sql::lexer::Token;
 use crate::rules::MigrationRule;
 
-const TABLE_QUALIFIERS: &[&str] = &["global", "local", "temp", "temporary", "unlogged"];
 const OPEN_PARENTHESIS: char = '(';
-const CLOSE_PARENTHESIS: char = ')';
 const TABLE_CONSTRAINT_STARTS: &[&str] = &["constraint", "primary", "unique", "foreign", "check", "exclude"];
 const TYPE_ENDS: &[&str] = &["using", "collate"];
 const INT_TYPES: &[&str] = &["int", "integer", "int4", "serial", "serial4"];
@@ -139,15 +137,9 @@ fn action_type(action: &[Token]) -> Option<ColumnType<'_>> {
 
 pub fn create_table_arguments(statement: &[Token]) -> Option<&[Token]> {
     let mut cursor = Cursor::new(statement);
-    if !cursor.eat("create") {
+    if !cursor.eat_create_table() {
         return None;
     }
-    cursor.eat_sequence(&["or", "replace"]);
-    while cursor.eat_any(TABLE_QUALIFIERS) {}
-    if !cursor.eat("table") {
-        return None;
-    }
-    cursor.eat_sequence(&["if", "not", "exists"]);
     cursor.qualified_name();
     let rest = cursor.rest();
     if !rest
@@ -156,16 +148,5 @@ pub fn create_table_arguments(statement: &[Token]) -> Option<&[Token]> {
     {
         return None;
     }
-    let mut depth = 0_usize;
-    for (index, token) in rest.iter().enumerate() {
-        if token.is_symbol(OPEN_PARENTHESIS) {
-            depth = depth.saturating_add(1);
-        } else if token.is_symbol(CLOSE_PARENTHESIS) {
-            depth = depth.saturating_sub(1);
-            if depth == 0 {
-                return rest.get(1..index);
-            }
-        }
-    }
-    rest.get(1..)
+    closing_parenthesis(rest).map_or_else(|| rest.get(1..), |index| rest.get(1..index))
 }

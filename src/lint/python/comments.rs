@@ -4,6 +4,7 @@ use super::Report;
 use super::ast::{COMMENT, text};
 use super::fix_edits::delete_between;
 use crate::fix::Fix;
+use crate::line_bounds::line_start;
 use crate::rules::PythonRule;
 
 const HASH: char = '#';
@@ -47,10 +48,7 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
 // `\`, desde el `#`; si no, la línea entera.
 fn empty_comment_fix(comment: Node<'_>, source: &[u8]) -> Fix {
     let start = comment.start_byte();
-    let line_start = source
-        .get(..start)
-        .and_then(|before| before.iter().rposition(|byte| *byte == NEWLINE))
-        .map_or(0, |newline| newline.saturating_add(1));
+    let line_start = line_start(source, start);
     let line_end = source
         .get(start..)
         .and_then(|rest| rest.iter().position(|byte| *byte == NEWLINE))
@@ -83,10 +81,7 @@ fn empty_comment_fix(comment: Node<'_>, source: &[u8]) -> Fix {
 
 fn describe<'tree>(node: Node<'tree>, source: &[u8]) -> Comment<'tree> {
     let start = node.start_byte();
-    let line_start = source
-        .get(..start)
-        .and_then(|before| before.iter().rposition(|byte| *byte == NEWLINE))
-        .map_or(0, |newline| newline.saturating_add(1));
+    let line_start = line_start(source, start);
     let indentation = source.get(line_start..start).unwrap_or_default();
     let content = text(node, source).trim_end_matches(CARRIAGE_RETURN);
     Comment {

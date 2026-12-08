@@ -2,15 +2,16 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{
-    ASSIGNMENT, ATTRIBUTE, CALL, CLASS, COMMENT, FALSE, FUNCTION, FUNCTION_FIELD, IDENTIFIER, LAMBDA,
-    LEFT_FIELD, NAME_FIELD, RIGHT_FIELD, SUBSCRIPT, TRUE, TYPE_FIELD, VALUE_FIELD, is_bytes, is_string,
-    named, text, unparenthesized,
+    ASSIGNMENT, ATTRIBUTE, CALL, CLASS, FALSE, FUNCTION, FUNCTION_FIELD, IDENTIFIER, LAMBDA, LEFT_FIELD,
+    NAME_FIELD, RIGHT_FIELD, SUBSCRIPT, TRUE, TYPE_FIELD, VALUE_FIELD, is_bytes, is_string, named, text,
+    unparenthesized,
 };
 use super::branches::equivalent;
 use super::codegen;
 use super::fix_edits::{Parentheses, commented_unsafe, remove_argument};
 use super::known_types::{Known, is_binding, is_known};
 use crate::fix::Fix;
+use crate::lint::python::ast::comparison_operators;
 use crate::rules::PythonRule;
 use crate::syntax::fields::{
     ALTERNATIVE_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD,
@@ -62,24 +63,17 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
     found
 }
 
-fn single_statement(body: Option<Node<'_>>) -> Option<Node<'_>> {
-    let statements = significant(body?);
+pub fn single_statement(body: Option<Node<'_>>) -> Option<Node<'_>> {
+    let statements = named(body?);
     match statements.as_slice() {
         [only] => Some(*only),
         _ => None,
     }
 }
 
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
-}
-
 // RUF040: `assert x, 2`, con un mensaje que no es texto.
 fn literal_assert_message(statement: Node<'_>, source: &[u8]) -> Option<Report> {
-    let message = unparenthesized(*significant(statement).get(1)?);
+    let message = unparenthesized(*named(statement).get(1)?);
     let literal =
         MESSAGE_LITERALS.contains(&message.kind()) || (is_string(message) && is_bytes(message, source));
     literal.then(|| Report::at(PythonRule::RUF040, message, ""))
@@ -90,12 +84,8 @@ fn ordering<'tree>(condition: Node<'tree>, source: &[u8]) -> Option<(Node<'tree>
     if condition.kind() != COMPARISON {
         return None;
     }
-    let mut cursor = condition.walk();
-    let operators: Vec<&str> = condition
-        .children_by_field_name(OPERATORS_FIELD, &mut cursor)
-        .map(|operator| text(operator, source))
-        .collect();
-    match (significant(condition).as_slice(), operators.as_slice()) {
+    let operators = comparison_operators(condition, source);
+    match (named(condition).as_slice(), operators.as_slice()) {
         ([left, right], [operator]) if ORDERINGS.contains(operator) => Some((*left, *right)),
         _ => None,
     }
@@ -103,7 +93,7 @@ fn ordering<'tree>(condition: Node<'tree>, source: &[u8]) -> Option<(Node<'tree>
 
 // FURB136: `a if a > b else b`, que es `max(a, b)`.
 fn ternary_min_max(conditional: Node<'_>, source: &[u8]) -> Option<Report> {
-    let parts = significant(conditional);
+    let parts = named(conditional);
     let [body, condition, orelse] = parts.as_slice() else {
         return None;
     };
@@ -154,7 +144,7 @@ fn min_max_fix(conditional: Node<'_>, body: Node<'_>, condition: Node<'_>, sourc
 fn check_and_remove(statement: Node<'_>, source: &[u8]) -> Option<Report> {
     let report = removed_from_set(statement, source)?;
     let condition = unparenthesized(statement.child_by_field_name(CONDITION_FIELD)?);
-    let operands = significant(condition);
+    let operands = named(condition);
     let [element, set] = operands.as_slice() else {
         return None;
     };
@@ -173,12 +163,8 @@ fn removed_from_set(statement: Node<'_>, source: &[u8]) -> Option<Report> {
         return None;
     }
     let condition = unparenthesized(statement.child_by_field_name(CONDITION_FIELD)?);
-    let mut cursor = condition.walk();
-    let operators: Vec<&str> = condition
-        .children_by_field_name(OPERATORS_FIELD, &mut cursor)
-        .map(|operator| text(operator, source))
-        .collect();
-    let operands = significant(condition);
+    let operators = comparison_operators(condition, source);
+    let operands = named(condition);
     let [element, set] = operands.as_slice() else {
         return None;
     };
@@ -192,10 +178,7 @@ fn removed_from_set(statement: Node<'_>, source: &[u8]) -> Option<Report> {
     }
     let only = single_statement(statement.child_by_field_name(CONSEQUENCE_FIELD))
         .filter(|only| only.kind() == EXPRESSION_STATEMENT)?;
-    let call = significant(only)
-        .first()
-        .copied()
-        .filter(|call| call.kind() == CALL)?;
+    let call = named(only).first().copied().filter(|call| call.kind() == CALL)?;
     let function = call
         .child_by_field_name(FUNCTION_FIELD)
         .filter(|function| function.kind() == ATTRIBUTE)?;
@@ -207,7 +190,7 @@ fn removed_from_set(statement: Node<'_>, source: &[u8]) -> Option<Report> {
             .is_some_and(|object| equivalent(object, *set, source))
         && call
             .child_by_field_name(ARGUMENTS_FIELD)
-            .is_some_and(|arguments| matches!(significant(arguments).as_slice(), [argument] if equivalent(*argument, *element, source)));
+            .is_some_and(|arguments| matches!(named(arguments).as_slice(), [argument] if equivalent(*argument, *element, source)));
     removes.then(|| Report::at(PythonRule::FURB132, statement, ""))
 }
 
@@ -233,7 +216,7 @@ fn unintentional_annotation(assignment: Node<'_>, source: &[u8]) -> Option<Repor
 fn metaclass_type(class: Node<'_>, source: &[u8]) -> Vec<Report> {
     class
         .child_by_field_name(SUPERCLASSES_FIELD)
-        .map(significant)
+        .map(named)
         .unwrap_or_default()
         .into_iter()
         .filter(|argument| argument.kind() == KEYWORD_ARGUMENT)
@@ -264,7 +247,7 @@ fn nonlocal_without_binding(statement: Node<'_>, source: &[u8]) -> Vec<Report> {
         std::iter::successors(current.and_then(|scope| scope.parent()), Node::parent)
             .filter(|ancestor| ancestor.kind() == FUNCTION)
             .collect();
-    significant(statement)
+    named(statement)
         .into_iter()
         .filter(|name| name.kind() == IDENTIFIER && text(*name, source) != CLASS_CELL)
         .filter(|name| {
@@ -317,7 +300,7 @@ fn binds_in_function(function: Node<'_>, wanted: &str, source: &[u8], before: Op
 
 // PLR1708: `raise StopIteration` en un generador, que Python convierte en `RuntimeError`.
 fn stop_iteration_in_generator(statement: Node<'_>, source: &[u8]) -> Option<Report> {
-    let exception = unparenthesized(*significant(statement).first()?);
+    let exception = unparenthesized(*named(statement).first()?);
     let raised = if exception.kind() == CALL {
         exception.child_by_field_name(FUNCTION_FIELD)?
     } else {
@@ -352,7 +335,7 @@ fn contains_yield(function: Node<'_>) -> bool {
 fn boolean_exception(handler: Node<'_>) -> Option<Report> {
     let value = handler.child_by_field_name(VALUE_FIELD)?;
     let caught = if value.kind() == AS_PATTERN {
-        *significant(value).first()?
+        *named(value).first()?
     } else {
         value
     };

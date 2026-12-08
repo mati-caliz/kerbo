@@ -20,6 +20,7 @@ use super::type_hints::Hints;
 use super::type_parameters::{TYPE_PARAMETER_DEFAULT, type_parameter_parts};
 use super::{Mode, Pending, Visitor};
 use crate::lint::python::Report;
+use crate::lint::python::ast::identifier_children;
 use crate::lint::python::ast::{
     BODY_FIELD, CLASS, DECORATED, FUNCTION, IDENTIFIER, LEFT_FIELD, NAME_FIELD, RIGHT_FIELD, TYPE_FIELD,
     VALUE_FIELD, named,
@@ -101,11 +102,7 @@ impl<'tree> Definitions<'tree> for Visitor<'tree> {
                 self.reports.extend(exit);
                 let dispatch = dispatch_decorator_reports(hints, function, &decorators);
                 self.reports.extend(dispatch);
-                let resolver = Resolver {
-                    model: &self.model,
-                    source: self.source,
-                    scope: self.model.scope,
-                };
+                let resolver = Resolver::current(&self.model, self.source);
                 let non_self = non_self_return_report(&resolver, function, &decorators);
                 let type_variable = if self.boundaries.future_annotations() || self.file.stub {
                     self.methods.push(self.snapshot(function));
@@ -128,26 +125,10 @@ impl<'tree> Definitions<'tree> for Visitor<'tree> {
         self.declare_globals(function.child_by_field_name(BODY_FIELD));
         self.model.push_scope(ScopeKind::Type);
         self.type_parameters(function);
-        let parameters = function
-            .child_by_field_name(PARAMETERS_FIELD)
-            .map(named)
-            .unwrap_or_default();
-        let resolver = Resolver {
-            model: &self.model,
-            source: self.source,
-            scope: self.model.scope,
-        };
-        let defaults = default_reports(&resolver, &parameters, !self.file.stub);
-        self.reports.extend(defaults);
+        let parameters = parameters_with_default_reports(self, function, !self.file.stub);
         let implicit = implicit_optional_reports(self, &parameters);
         self.reports.extend(implicit);
-        for default in parameters
-            .iter()
-            .filter(|parameter| DEFAULTED.contains(&parameter.kind()))
-            .filter_map(|parameter| parameter.child_by_field_name(VALUE_FIELD))
-        {
-            self.expression(default, Mode::Value);
-        }
+        visit_defaults(self, &parameters);
         let annotations = parameters
             .iter()
             .filter(|parameter| TYPED.contains(&parameter.kind()))
@@ -238,12 +219,9 @@ impl<'tree> Definitions<'tree> for Visitor<'tree> {
     }
 
     fn declare_global(&mut self, statement: Node<'tree>) {
-        for name in named(statement)
-            .into_iter()
-            .filter(|name| name.kind() == IDENTIFIER)
-        {
+        for name in identifier_children(statement) {
             let text = self.text(name);
-            let module = self.model.scope_of(MODULE_SCOPE).names.get(text).copied();
+            let module = self.model.module_name(text);
             let bound = module
                 .and_then(|id| self.model.binding(id))
                 .is_some_and(|binding| !binding.kind.is_unbound());
@@ -276,24 +254,8 @@ impl<'tree> Definitions<'tree> for Visitor<'tree> {
     }
 
     fn lambda(&mut self, lambda: Node<'tree>) {
-        let parameters = lambda
-            .child_by_field_name(PARAMETERS_FIELD)
-            .map(named)
-            .unwrap_or_default();
-        let resolver = Resolver {
-            model: &self.model,
-            source: self.source,
-            scope: self.model.scope,
-        };
-        let defaults = default_reports(&resolver, &parameters, false);
-        self.reports.extend(defaults);
-        for default in parameters
-            .iter()
-            .filter(|parameter| DEFAULTED.contains(&parameter.kind()))
-            .filter_map(|parameter| parameter.child_by_field_name(VALUE_FIELD))
-        {
-            self.expression(default, Mode::Value);
-        }
+        let parameters = parameters_with_default_reports(self, lambda, false);
+        visit_defaults(self, &parameters);
         self.model.push_scope(ScopeKind::Lambda);
         self.deferred.lambdas.push(self.snapshot(lambda));
         self.model.pop_scope();
@@ -384,4 +346,28 @@ fn private_type_parameter(definition: Node<'_>, name: Node<'_>, text: &str) -> O
         .then(|| Report::at(PythonRule::UP049, name, ""))
 }
 
-// El nombre de un parámetro de tipo (`T`, `T: int`, `*Ts`) y sus cotas o restricciones.
+// Los parámetros de una función o lambda, después de avisar por sus valores por omisión.
+fn parameters_with_default_reports<'tree>(
+    visitor: &mut Visitor<'tree>,
+    owner: Node<'tree>,
+    mutable_defaults: bool,
+) -> Vec<Node<'tree>> {
+    let parameters = owner
+        .child_by_field_name(PARAMETERS_FIELD)
+        .map(named)
+        .unwrap_or_default();
+    let resolver = Resolver::current(&visitor.model, visitor.source);
+    let defaults = default_reports(&resolver, &parameters, mutable_defaults);
+    visitor.reports.extend(defaults);
+    parameters
+}
+
+fn visit_defaults<'tree>(visitor: &mut Visitor<'tree>, parameters: &[Node<'tree>]) {
+    for default in parameters
+        .iter()
+        .filter(|parameter| DEFAULTED.contains(&parameter.kind()))
+        .filter_map(|parameter| parameter.child_by_field_name(VALUE_FIELD))
+    {
+        visitor.expression(default, Mode::Value);
+    }
+}

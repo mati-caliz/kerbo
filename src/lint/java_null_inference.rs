@@ -1,5 +1,6 @@
 use tree_sitter::Node;
 
+pub use super::java::parameter_name;
 use super::java::{CONSTRUCTOR, FINAL, PRIVATE, STATIC, has_modifier, is_type_declaration, text};
 use super::java_called_receivers::receiver_facts;
 use super::java_chains::argument_count;
@@ -9,10 +10,12 @@ use super::java_nested_arguments::{NestedNull, ReferenceArgument, enclosing_argu
 pub use super::java_null_origin::ArgumentShape;
 use super::java_receiver_arguments::ReceiverArguments;
 use super::java_receivers::{Receiver, StaticImports, Variables, simple_type_name, variable_types};
+use crate::lint::java::call_arguments;
 use crate::syntax::fields::{
-    ALTERNATIVE_FIELD, ARGUMENTS_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, NAME_FIELD,
-    OBJECT_FIELD, PARAMETERS_FIELD, TYPE_FIELD, VALUE_FIELD,
+    ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, NAME_FIELD, OBJECT_FIELD,
+    PARAMETERS_FIELD, TYPE_FIELD, VALUE_FIELD,
 };
+use crate::syntax::named_children_of;
 use crate::syntax::{named_children, one_based};
 
 const METHOD_REFERENCE: &str = "method_reference";
@@ -34,7 +37,6 @@ const RETURN_BOUNDARIES: &[&str] = &["lambda_expression", "class_body"];
 const INTERFACE: &str = "interface_declaration";
 const ENUM: &str = "enum_declaration";
 const RECORD: &str = "record_declaration";
-const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 const IDENTIFIER: &str = "identifier";
 const PRIMITIVE_TYPES: &[&str] = &["integral_type", "floating_point_type", "boolean_type"];
 const DECLARATOR_SIBLINGS: &[&str] = &[
@@ -104,10 +106,7 @@ fn is_returned(expression: Node<'_>) -> bool {
 
 // `p == null`, `p != null`, sus vueltas y `p instanceof` de cada parámetro, sin espacios.
 fn parameter_checks(method: Node<'_>, source: &[u8]) -> Vec<String> {
-    method
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(method, PARAMETERS_FIELD)
         .into_iter()
         .filter_map(parameter_name)
         .flat_map(|name| {
@@ -148,15 +147,6 @@ fn may_be_null(value: Node<'_>) -> bool {
 }
 
 // El nombre de un parámetro; el de un varargs (`String... textos`) está en su declarador.
-pub fn parameter_name(parameter: Node<'_>) -> Option<Node<'_>> {
-    parameter.child_by_field_name(NAME_FIELD).or_else(|| {
-        named_children(parameter)
-            .into_iter()
-            .find(|child| child.kind() == VARIABLE_DECLARATOR)
-            .and_then(|declarator| declarator.child_by_field_name(NAME_FIELD))
-    })
-}
-
 // El tipo con que se castea el `null` (`(Number) null` da `Number`), por su nombre simple.
 pub(super) fn cast_type(argument: Node<'_>, source: &[u8]) -> Option<String> {
     match argument.kind() {
@@ -240,10 +230,7 @@ pub fn is_overridable(method: Node<'_>) -> bool {
 }
 
 fn enum_has_bodies(declaration: Node<'_>) -> bool {
-    declaration
-        .child_by_field_name(BODY_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(declaration, BODY_FIELD)
         .into_iter()
         .flat_map(named_children)
         .any(|part| part.kind() == CLASS_BODY)
@@ -340,11 +327,8 @@ pub(super) fn call_target(
 
 // Los `null` que una llamada pasa como argumento.
 fn nulls_passed_to(call: Node<'_>, source: &[u8], context: &CallContext<'_>) -> Vec<NullArgument> {
-    call.child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    call_arguments(call)
         .into_iter()
-        .filter(|argument| !COMMENTS.contains(&argument.kind()))
         .enumerate()
         .filter_map(|(index, argument)| {
             let literal = null_inside(argument)?;

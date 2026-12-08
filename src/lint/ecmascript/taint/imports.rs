@@ -2,10 +2,12 @@ use std::collections::HashMap;
 
 use tree_sitter::Node;
 
+use crate::lint::taint::aliases;
 use crate::syntax::fields::{
     ALIAS_FIELD, ARGUMENTS_FIELD, FUNCTION_FIELD, KEY_FIELD, NAME_FIELD, OBJECT_FIELD, PROPERTY_FIELD,
     VALUE_FIELD,
 };
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
 
 const IMPORT: &str = "import_statement";
@@ -144,11 +146,7 @@ impl Imports {
 
     // El nombre completo de algo escrito con un alias del archivo.
     pub fn qualify(&self, written: &str) -> Option<String> {
-        let (first, rest) = written
-            .split_once(QUALIFIER_SEPARATOR)
-            .map_or((written, None), |(first, rest)| (first, Some(rest)));
-        let module = self.aliases.get(first)?;
-        Some(rest.map_or_else(|| module.clone(), |rest| member_of(module, rest)))
+        aliases::qualify(&self.aliases, written, member_of)
     }
 }
 
@@ -170,12 +168,7 @@ fn required_module(value: Node<'_>, source: &[u8]) -> Option<String> {
             if function.utf8_text(source).ok()? != REQUIRE {
                 return None;
             }
-            let literal = value
-                .child_by_field_name(ARGUMENTS_FIELD)
-                .map(named_children)
-                .unwrap_or_default()
-                .into_iter()
-                .next()?;
+            let literal = named_children_of(value, ARGUMENTS_FIELD).into_iter().next()?;
             module_name(literal, source)
         }
         MEMBER => {

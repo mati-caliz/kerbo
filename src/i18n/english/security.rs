@@ -1,20 +1,20 @@
 use super::counted;
-use crate::i18n::{Advisory, Explanation, OsvProblem, SecretLeak};
+use crate::i18n::catalog::RuleText;
+use crate::i18n::catalog::advisory_aliases;
+use crate::i18n::{Advisory, OsvProblem, SecretLeak};
 
-pub const COMMITTED_SECRET_DESCRIPTION: &str =
-    "A secret (key, token or password) is committed to the repository";
-pub const VULNERABLE_DEPENDENCY_DESCRIPTION: &str = "A dependency with a vulnerability published in OSV";
-
-pub const COMMITTED_SECRET: Explanation = Explanation {
-    fix: "revoke the secret, take it out of the code and read it from an environment variable or a secrets manager",
-    why: "Anything committed can be read by everyone with access to the repository and stays in the history even after it is deleted: treat it as leaked.",
-    example: "const key = \"AKIA…\" becomes const key = process.env.AWS_ACCESS_KEY_ID; test data goes as an exception in kerbo.toml with its reason.",
-};
-pub const VULNERABLE_DEPENDENCY: Explanation = Explanation {
-    fix: "upgrade the dependency to a fixed version and regenerate the lockfile",
-    why: "A published vulnerability comes with the recipe in plain sight: attackers look for exactly those versions.",
-    example: "lodash 4.17.20 in package-lock.json moves to 4.17.21 with npm install lodash@4.17.21; run kerbo check --osv to confirm it.",
-};
+pub const COMMITTED_SECRET: RuleText = RuleText::new(
+    "A secret (key, token or password) is committed to the repository",
+    "revoke the secret, take it out of the code and read it from an environment variable or a secrets manager",
+    "Anything committed can be read by everyone with access to the repository and stays in the history even after it is deleted: treat it as leaked.",
+    "const key = \"AKIA…\" becomes const key = process.env.AWS_ACCESS_KEY_ID; test data goes as an exception in kerbo.toml with its reason.",
+);
+pub const VULNERABLE_DEPENDENCY: RuleText = RuleText::new(
+    "A dependency with a vulnerability published in OSV",
+    "upgrade the dependency to a fixed version and regenerate the lockfile",
+    "A published vulnerability comes with the recipe in plain sight: attackers look for exactly those versions.",
+    "lodash 4.17.20 in package-lock.json moves to 4.17.21 with npm install lodash@4.17.21; run kerbo check --osv to confirm it.",
+);
 
 pub fn secret(leak: &SecretLeak) -> String {
     let SecretLeak {
@@ -34,11 +34,7 @@ pub fn secret(leak: &SecretLeak) -> String {
 }
 
 pub fn advisory(advisory: &Advisory) -> String {
-    let aliases = if advisory.aliases.is_empty() {
-        String::new()
-    } else {
-        format!(" ({})", advisory.aliases.join(", "))
-    };
+    let aliases = advisory_aliases(advisory);
     let fixed = advisory.fixed.as_ref().map_or_else(
         || ". No fixed version yet".to_owned(),
         |version| format!(". Fixed in {version}"),

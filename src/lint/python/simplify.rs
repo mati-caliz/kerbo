@@ -85,12 +85,7 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
 }
 
 fn statements(block: Option<Node<'_>>) -> Vec<Node<'_>> {
-    block.map_or_else(Vec::new, |block| {
-        named(block)
-            .into_iter()
-            .filter(|child| child.kind() != COMMENT)
-            .collect()
-    })
+    block.map_or_else(Vec::new, named)
 }
 
 // SIM102: un `if` (o el último `elif`) cuyo único contenido es otro `if` sin ramas, que se pueden

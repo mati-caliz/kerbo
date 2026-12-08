@@ -1,9 +1,9 @@
-const MARKER: char = '%';
-const KEY_OPENING: char = '(';
-const KEY_CLOSING: char = ')';
-const STAR: char = '*';
-const PRECISION: char = '.';
-const LENGTH_MODIFIERS: [char; 3] = ['h', 'l', 'L'];
+pub(super) const MARKER: char = '%';
+pub(super) const KEY_OPENING: char = '(';
+pub(super) const KEY_CLOSING: char = ')';
+pub(super) const STAR: char = '*';
+pub(super) const PRECISION: char = '.';
+pub(super) const LENGTH_MODIFIERS: [char; 3] = ['h', 'l', 'L'];
 const CONVERSIONS: [char; 16] = [
     'd', 'i', 'o', 'u', 'x', 'X', 'e', 'E', 'f', 'F', 'g', 'G', 'c', 'r', 's', 'a',
 ];

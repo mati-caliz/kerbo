@@ -35,6 +35,15 @@ impl Token {
         }
     }
 
+    // Si es uno de los operadores dados, sea símbolo o palabra (`and`, `or`).
+    pub fn is_operator(&self, symbols: &[char], words: &[&str]) -> bool {
+        match &self.kind {
+            TokenKind::Symbol(symbol) => symbols.contains(symbol),
+            TokenKind::Word(word) => words.contains(&word.as_str()),
+            TokenKind::Quoted(_) | TokenKind::Literal => false,
+        }
+    }
+
     pub fn is_word(&self, expected: &str) -> bool {
         self.word() == Some(expected)
     }

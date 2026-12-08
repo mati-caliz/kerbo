@@ -1,24 +1,17 @@
 use tree_sitter::Node;
 
 use super::java::{IDENTIFIER, NAME_FIELD, VARIABLE_DECLARATOR, text};
+use super::java_enhanced_switch::{
+    BLOCK, BREAK, COMMENT_SUFFIX, CONTINUE, GROUP, LABEL, MAX_STATEMENTS_IN_BRANCH, RETURN, THROW, YIELD,
+};
 use super::java_enhanced_switch::{branch_statements, has_default};
 use crate::syntax::fields::{BODY_FIELD, LEFT_FIELD, OPERATOR_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
-const GROUP: &str = "switch_block_statement_group";
-const LABEL: &str = "switch_label";
-const BLOCK: &str = "block";
-const BREAK: &str = "break_statement";
-const CONTINUE: &str = "continue_statement";
-const YIELD: &str = "yield_statement";
-const RETURN: &str = "return_statement";
-const THROW: &str = "throw_statement";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
 const ASSIGNMENT: &str = "assignment_expression";
 const LOCAL_VARIABLE: &str = "local_variable_declaration";
-const COMMENT_SUFFIX: &str = "comment";
 const ASSIGN: &str = "=";
-const MAX_STATEMENTS_IN_BRANCH: usize = 2;
 const EXITS: [&str; 3] = [CONTINUE, YIELD, RETURN];
 const SCOPE_OWNERS: [&str; 4] = [
     "method_declaration",

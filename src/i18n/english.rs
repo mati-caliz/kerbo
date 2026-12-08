@@ -1,8 +1,8 @@
 use super::catalog::{
-    BlockUnit, Catalog, Cheat, Explanation, Message, Notice, Problem, Summary, Text, counted, with_subject,
+    BlockUnit, Catalog, Cheat, Message, Notice, Problem, Summary, Text, counted, lint_text, message_text,
+    notice_text, problem_text,
 };
 use crate::lint::{ImportRedundancy, LintKind};
-use crate::rules::RuleId;
 
 mod deploy;
 mod dockerfile;
@@ -17,6 +17,8 @@ mod python;
 mod security;
 mod shell;
 mod taint;
+
+pub use explanations::rule_text;
 
 const ANONYMOUS_FUNCTION: &str = "(anonymous)";
 
@@ -104,50 +106,8 @@ impl Catalog for English {
         }
     }
 
-    fn rule_description(&self, rule: RuleId) -> &'static str {
-        match rule {
-            RuleId::FileLength => "The file exceeds the maximum number of lines",
-            RuleId::FunctionLength => "The function exceeds the maximum number of lines",
-            RuleId::CyclomaticComplexity => "The function has too many possible paths",
-            RuleId::CognitiveComplexity => "The function is hard to read: too many nested branches",
-            RuleId::ParameterCount => "The function takes too many parameters",
-            RuleId::SuppressionAdded => "The change silences a tool instead of fixing the cause",
-            RuleId::TestDisabled => "The change skips or focuses a test, leaving others unrun",
-            RuleId::TestRemoved => "The change deletes tests",
-            RuleId::TypeEscape => "The change escapes the type system",
-            RuleId::NestingDepth => "Too many nested blocks",
-            RuleId::MagicNumber => "An unnamed number in the middle of the logic",
-            RuleId::ShortName => "A name too short or ambiguous for its scope",
-            RuleId::DuplicateCode => "A block of code copied and pasted somewhere else",
-            RuleId::CommentedCode => "Code commented out instead of deleted",
-            RuleId::UnusedImport => "An import that is not used",
-            RuleId::RedundantImport => {
-                "A redundant import: duplicated, from java.lang or from the same package"
-            }
-            RuleId::StarImport => "A wildcard import that brings in the whole package",
-            RuleId::RedundantModifier => "A modifier that is already implied",
-            RuleId::FinalParameter => "A parameter that is not final",
-            RuleId::FinalClass => "A class nobody can extend that is not final",
-            RuleId::Migration(rule) => deploy::migration(rule).description,
-            RuleId::Dockerfile(rule) => dockerfile::dockerfile(rule).description,
-            RuleId::Compose(rule) => deploy::compose(rule).description,
-            RuleId::CommittedSecret => security::COMMITTED_SECRET_DESCRIPTION,
-            RuleId::VulnerableDependency => security::VULNERABLE_DEPENDENCY_DESCRIPTION,
-            RuleId::Python(rule) => python::python(rule).description,
-            RuleId::Eslint(rule) => eslint::eslint(rule).description,
-            RuleId::Shell(rule) => shell::shell(rule).description,
-            RuleId::Go(rule) => go::go(rule).description,
-            RuleId::Java(rule) => java::java(rule).description,
-            RuleId::Taint(rule) => taint::taint(rule).description,
-        }
-    }
-
-    fn explanation(&self, rule: RuleId) -> Explanation {
-        explanations::explanation(rule)
-    }
-
     fn message(&self, message: &Message) -> String {
-        match message {
+        message_text!(self, message, {
             Message::FileTooLong { lines, limit } => format!("The file has {lines} lines (maximum {limit})"),
             Message::FunctionTooLong {
                 function,
@@ -201,17 +161,11 @@ impl Catalog for English {
                 "This block of {size} {} is repeated in {copies} (maximum {limit})",
                 block_unit(*unit)
             ),
-            Message::Lint { kind, subject } => self.lint(*kind, subject),
-            Message::Cheat(cheat) => self.cheat(cheat),
-            Message::CommittedSecret(leak) => security::secret(leak),
-            Message::VulnerableDependency(advisory) => security::advisory(advisory),
-            Message::Rule(rule) => self.rule_description(*rule).to_owned(),
-            Message::Violation { rule, subject } => with_subject(self.rule_description(*rule), subject),
-        }
+        })
     }
 
     fn lint(&self, kind: LintKind, subject: &str) -> String {
-        match kind {
+        lint_text!(kind, subject, {
             LintKind::UnusedImport => format!("The import `{subject}` is not used"),
             LintKind::RedundantImport(ImportRedundancy::JavaLang) => {
                 format!("`{subject}` is in java.lang, which is imported implicitly")
@@ -226,17 +180,11 @@ impl Catalog for English {
             LintKind::RedundantModifier => {
                 format!("The `{subject}` modifier is redundant: it is already implied")
             }
-            LintKind::Eslint(rule) => with_subject(eslint::eslint(rule).description, subject),
             LintKind::FinalParameter => format!("The parameter `{subject}` should be final"),
             LintKind::FinalClass => {
                 format!("The class `{subject}` should be final: it cannot be extended from outside")
             }
-            LintKind::Python(rule) => with_subject(python::python(rule).description, subject),
-            LintKind::Go(rule) => with_subject(go::go(rule).description, subject),
-            LintKind::Java(rule) => with_subject(java::java(rule).description, subject),
-            LintKind::Taint(rule) => with_subject(taint::taint(rule).description, subject),
-            LintKind::Javadoc(_, problem) => javadoc::tag_problem(problem, subject),
-        }
+        })
     }
 
     fn cheat(&self, cheat: &Cheat) -> String {
@@ -274,7 +222,7 @@ impl Catalog for English {
     }
 
     fn problem(&self, problem: &Problem) -> String {
-        match problem {
+        problem_text!(problem, {
             Problem::CurrentDirectory => "could not read the current folder".to_owned(),
             Problem::WriteReport(detail) => format!("could not write the report: {detail}"),
             Problem::Unreadable { path, detail } => format!("{path}: {detail}"),
@@ -314,21 +262,11 @@ impl Catalog for English {
             Problem::MissingContentLength => "the Content-Length header is missing".to_owned(),
             Problem::IncompleteMessage(detail) => format!("incomplete message: {detail}"),
             Problem::InvalidMessage(detail) => format!("the message is not valid JSON: {detail}"),
-            Problem::Osv(problem) => security::problem(problem),
-        }
+        })
     }
 
     fn notice(&self, notice: &Notice) -> String {
-        match notice {
-            Notice::Summary(summary) => summarize(summary),
-            Notice::Suppressed {
-                path,
-                line,
-                rule,
-                reason,
-            } => fixes::suppressed(path, *line, *rule, reason),
-            Notice::Fix(notice) => fixes::notice(notice),
-            Notice::Format(notice) => fixes::format_notice(notice),
+        notice_text!(notice, {
             Notice::DaemonStarted { pid, port } => format!("daemon started (process {pid}, port {port})"),
             Notice::DaemonAlreadyRunning { pid, port } => {
                 format!("the daemon was already running (process {pid}, port {port})")
@@ -338,11 +276,6 @@ impl Catalog for English {
             }
             Notice::DaemonStopped => "daemon stopped".to_owned(),
             Notice::DaemonNotRunning => "the daemon is not running".to_owned(),
-            Notice::OsvDatabaseSaved {
-                ecosystem,
-                advisories,
-                path,
-            } => security::database_saved(ecosystem, *advisories, path),
             Notice::BaselineSaved { count, path } => {
                 format!("{} saved in {path}", counted(*count, "problem", "problems"))
             }
@@ -352,7 +285,7 @@ impl Catalog for English {
                     counted(*count, "problem", "problems")
                 )
             }
-        }
+        })
     }
 }
 

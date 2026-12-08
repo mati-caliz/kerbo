@@ -161,7 +161,7 @@ impl<'tree> Exports<'tree> for Visitor<'tree> {
         self.model.scope = MODULE_SCOPE;
         let exports = std::mem::take(&mut self.exports);
         for (name, at) in exports {
-            let found = self.model.scope_of(MODULE_SCOPE).names.get(&name).copied();
+            let found = self.model.module_name(&name);
             if let Some(id) = found {
                 self.model.reference(id, at);
             } else if let Some(report) = undefined_export(self, &name, at) {

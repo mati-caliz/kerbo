@@ -1,5 +1,6 @@
 mod alembic;
 mod compose;
+mod digest;
 mod django;
 mod dockerfile;
 mod python_calls;

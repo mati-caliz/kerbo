@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-use super::taint_engine::{Callees, Engine, MethodId, mentions_source};
+use super::taint_engine::tainted_files;
+use super::taint_engine::{Callees, MethodId, qualified_methods};
 use super::templates::Templates;
 use crate::lint::LintFinding;
 use crate::lint::java_receivers::Receiver;
@@ -83,41 +84,13 @@ fn callees(call: &TaintCall, caller_module: &str, declared: &HashMap<String, Met
 
 // Las consultas, comandos, rutas y respuestas a los que llega algo que mandó el usuario, por archivo.
 pub fn ecmascript_tainted(files: &[ScriptModule<'_>], templates: &Templates) -> Vec<Vec<LintFinding>> {
-    if !mentions_source(files.iter().flat_map(|file| file.taints.iter())) {
-        return files.iter().map(|_| Vec::new()).collect();
-    }
-    let modules: Vec<String> = files.iter().map(|file| module_name(file.path)).collect();
-    let methods: Vec<(MethodId, &TaintMethod)> = files
-        .iter()
-        .enumerate()
-        .flat_map(|(file, module)| {
-            module
-                .taints
-                .iter()
-                .enumerate()
-                .map(move |(method, taint)| ((file, method), taint))
-        })
-        .collect();
-    let declared: HashMap<String, MethodId> = methods
-        .iter()
-        .filter_map(|(id, method)| {
-            let module = modules.get(id.0)?;
-            Some((format!("{module}{QUALIFIER_SEPARATOR}{}", method.name), *id))
-        })
-        .collect();
-    let candidates = methods
-        .iter()
-        .map(|(id, method)| {
-            let caller_module = modules.get(id.0).map(String::as_str).unwrap_or_default();
-            let per_call = method
-                .calls
-                .iter()
-                .map(|call| callees(call, caller_module, &declared))
-                .collect();
-            (*id, per_call)
-        })
-        .collect();
-    Engine::new(methods, candidates).findings(files.len(), |sink| {
-        known_or_template(sink, |template| templates.is_raw(template))
-    })
+    tainted_files(
+        files
+            .iter()
+            .map(|file| (file.taints, module_name(file.path)))
+            .collect(),
+        qualified_methods,
+        callees,
+        |sink| known_or_template(sink, |template| templates.is_raw(template)),
+    )
 }

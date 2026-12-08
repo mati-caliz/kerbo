@@ -1,5 +1,6 @@
 use super::context::Position;
 use super::word_pieces::{Piece, PieceKind};
+use crate::shell::pattern_scan::nested;
 
 const ESCAPE: char = '\\';
 const NEWLINE: char = '\n';
@@ -79,7 +80,7 @@ fn special_piece(rest: &str) -> Option<(PieceKind, usize)> {
     let second = characters.next();
     if EXTGLOB_STARTS.contains(&first)
         && second == Some(OPEN_PARENTHESIS)
-        && let Some(end) = matching_close(rest, OPEN_PARENTHESIS, CLOSE_PARENTHESIS)
+        && let Some(end) = nested(rest, OPEN_PARENTHESIS, CLOSE_PARENTHESIS)
     {
         return Some((PieceKind::Extglob, end));
     }
@@ -97,21 +98,6 @@ fn special_piece(rest: &str) -> Option<(PieceKind, usize)> {
     }
     if first == OPEN_BRACE {
         return brace_length(rest).map(|length| (PieceKind::Brace, length));
-    }
-    None
-}
-
-fn matching_close(rest: &str, open: char, close: char) -> Option<usize> {
-    let mut depth = 0_usize;
-    for (index, character) in rest.char_indices() {
-        if character == open {
-            depth = depth.saturating_add(1);
-        } else if character == close {
-            depth = depth.saturating_sub(1);
-            if depth == 0 {
-                return Some(index.saturating_add(character.len_utf8()));
-            }
-        }
     }
     None
 }
@@ -138,7 +124,7 @@ fn class_length(rest: &str) -> Option<usize> {
 }
 
 fn brace_length(rest: &str) -> Option<usize> {
-    let end = matching_close(rest, OPEN_BRACE, CLOSE_BRACE)?;
+    let end = nested(rest, OPEN_BRACE, CLOSE_BRACE)?;
     let inside = rest.get(OPEN_BRACE.len_utf8()..end.saturating_sub(CLOSE_BRACE.len_utf8()))?;
     (inside.contains(BRACE_LIST) || inside.contains(BRACE_RANGE)).then_some(end)
 }

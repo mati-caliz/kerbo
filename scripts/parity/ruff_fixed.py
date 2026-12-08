@@ -39,19 +39,23 @@ def golden_stem(logical):
     return flat.rsplit(".", 1)[0]
 
 
+def fix_command(target, unsafe):
+    command = [
+        str(RUFF), "check", "--isolated", "--no-cache", "--exit-zero", "--fix",
+        "--select", ",".join(selected_codes()), "--fixable", ",".join(fixable_codes()),
+        str(target),
+    ]
+    if unsafe:
+        command.append("--unsafe-fixes")
+    return command
+
+
 def ruff_fixed(logical, source, unsafe):
     with tempfile.TemporaryDirectory() as directory:
         target = pathlib.Path(directory) / logical
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(source)
-        command = [
-            str(RUFF), "check", "--isolated", "--no-cache", "--exit-zero", "--fix",
-            "--select", ",".join(selected_codes()), "--fixable", ",".join(fixable_codes()),
-            str(target),
-        ]
-        if unsafe:
-            command.append("--unsafe-fixes")
-        subprocess.run(command, capture_output=True, cwd=directory, check=True)
+        subprocess.run(fix_command(target, unsafe), capture_output=True, cwd=directory, check=True)
         return target.read_bytes()
 
 

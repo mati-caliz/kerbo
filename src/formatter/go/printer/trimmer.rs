@@ -1,10 +1,4 @@
-use super::ESCAPE;
-
-const TAB: u8 = b'\t';
-const VERTICAL_TAB: u8 = 0x0b;
-const NEWLINE: u8 = b'\n';
-const FORMFEED: u8 = 0x0c;
-const SPACE: u8 = b' ';
+use super::{ESCAPE, FORMFEED, NEWLINE, SPACE, TAB, VERTICAL_TAB};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum State {

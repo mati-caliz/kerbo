@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::percent::{Quantity, Specifier, specifiers};
 use super::printf_fix::printf_fix;
+use crate::line_bounds::line_start;
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
     ATTRIBUTE, CALL, CONCATENATED_STRING, IDENTIFIER, STRING, STRING_START, TUPLE, is_identifier, named,
@@ -147,10 +148,7 @@ fn string_key(key: Node<'_>, source: &[u8]) -> Option<String> {
 
 fn starts_its_line(key: Node<'_>, source: &[u8]) -> bool {
     let start = key.start_byte();
-    let line_start = source
-        .get(..start)
-        .and_then(|before| before.iter().rposition(|byte| *byte == b'\n'))
-        .map_or(0, |newline| newline.saturating_add(1));
+    let line_start = line_start(source, start);
     source
         .get(line_start..start)
         .is_some_and(|indent| indent.iter().all(|byte| *byte == b' ' || *byte == b'\t'))

@@ -120,15 +120,21 @@ pub(super) fn ask_maven(root: &Path, saved: &Path) -> Option<String> {
     command
         .current_dir(root)
         .args(MAVEN_ARGUMENTS)
-        .arg(format!("{OUTPUT_FILE_ARGUMENT}{}", partial.display()))
+        .arg(format!("{OUTPUT_FILE_ARGUMENT}{}", partial.display()));
+    let succeeded = run_silently(&mut command);
+    let contents = fs::read_to_string(&partial).ok();
+    drop(fs::remove_file(&partial));
+    succeeded.then_some(contents).flatten()
+}
+
+// Corre el comando sin entrada ni salida (y sin abrir una consola en Windows): si terminó bien.
+pub(super) fn run_silently(command: &mut Command) -> bool {
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    hide_window(&mut command);
-    let finished = command.status().ok()?;
-    let contents = fs::read_to_string(&partial).ok();
-    drop(fs::remove_file(&partial));
-    finished.success().then_some(contents).flatten()
+    hide_window(command);
+    command.status().is_ok_and(|status| status.success())
 }
 
 #[cfg(windows)]

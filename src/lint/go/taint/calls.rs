@@ -5,11 +5,14 @@ use super::statements::Interpreter;
 use super::tables;
 use super::types::LOCAL_PREFIX;
 use crate::lint::java_receivers::Receiver;
-use crate::lint::taint::{Atom, Flow, Literal, SinkKind, SinkReceiver, State, TaintCall, TaintSink, Value};
+use crate::lint::taint::evaluator::Evaluator;
+use crate::lint::taint::sink_at;
+use crate::lint::taint::{Atom, Flow, Literal, SinkKind, State, TaintCall, Value};
+use crate::lint::taint::{absorb, recorded_call};
 use crate::syntax::fields::{
     ARGUMENTS_FIELD, FIELD_FIELD, FUNCTION_FIELD, LEFT_FIELD, OPERAND_FIELD, TYPE_FIELD,
 };
-use crate::syntax::{named_children, one_based};
+use crate::syntax::named_children;
 
 const IDENTIFIER: &str = "identifier";
 const SELECTOR: &str = "selector_expression";
@@ -19,17 +22,6 @@ const COMMENT: &str = "comment";
 const QUALIFIER_SEPARATOR: char = '.';
 // Entre el paquete y lo que se llama de él: la ruta de un paquete puede tener puntos.
 const MEMBER_SEPARATOR: char = '#';
-
-pub fn sink_at(node: Node<'_>, callee: &str, kind: SinkKind, arguments: Vec<Flow>) -> TaintSink {
-    let start = node.start_position();
-    TaintSink {
-        callee: callee.to_owned(),
-        receiver: SinkReceiver::Known(kind),
-        arguments,
-        line: one_based(start.row),
-        column: one_based(start.column),
-    }
-}
 
 // A qué se llama: el nombre completo para las tablas, el método, el tipo del receptor y a qué
 // función del proyecto puede apuntar (`@f`, `@Tipo.metodo` o `ruta/del/paquete#f`).
@@ -173,17 +165,18 @@ pub(super) fn call(interpreter: &mut Interpreter<'_, '_>, node: Node<'_>, state:
         && let Some(builder) = target.receiver.filter(|operand| operand.kind() == IDENTIFIER)
     {
         let previous = receiver.as_ref().map(Value::flow).unwrap_or_default();
-        let written = Value::Data(carried.iter().fold(previous, Flow::union));
-        state.insert(interpreter.text(builder).to_owned(), written);
+        absorb(state, interpreter.text(builder).to_owned(), previous, &carried);
         return Value::clean();
     }
-    interpreter.calls.push(TaintCall {
-        name: target.method,
-        receiver: target.project.map_or(Receiver::Unknown, Receiver::Type),
-        receiver_flow: receiver.as_ref().map(Value::flow).unwrap_or_default(),
-        arguments: carried,
-    });
-    Value::Data(Flow::of(Atom::Call(interpreter.calls.len().saturating_sub(1))))
+    recorded_call(
+        &mut interpreter.calls,
+        TaintCall {
+            name: target.method,
+            receiver: target.project.map_or(Receiver::Unknown, Receiver::Type),
+            receiver_flow: receiver.as_ref().map(Value::flow).unwrap_or_default(),
+            arguments: carried,
+        },
+    )
 }
 
 // `w.Header().Set("Content-Type", "application/json")`: la respuesta no es HTML. Con un tipo que

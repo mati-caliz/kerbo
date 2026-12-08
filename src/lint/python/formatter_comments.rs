@@ -5,6 +5,7 @@ use tree_sitter::Node;
 use super::Report;
 use super::ast::{COMMENT, DECORATED, NAME_FIELD, named, text};
 use super::fix_edits::delete_comment;
+use crate::line_bounds::full_line_end;
 use crate::rules::PythonRule;
 use crate::syntax::fields::DEFINITION_FIELD;
 use shape::{Item, is_first_in_alternate_body, is_statement, items, statements};
@@ -241,7 +242,7 @@ impl<'tree> Walker<'tree, '_> {
     // `comment_indentation_after`: la menor indentación de los comentarios propios entre la línea
     // siguiente al nodo y el comentario.
     fn comment_indentation_after(&self, node: Node<'_>, comment: Node<'_>) -> usize {
-        let from = line_end(self.source, node.end_byte());
+        let from = full_line_end(self.source, node.end_byte());
         self.comments
             .iter()
             .filter(|other| other.start_byte() >= from && other.end_byte() <= comment.end_byte())
@@ -303,14 +304,4 @@ fn indentation_at(source: &[u8], offset: usize) -> Option<usize> {
         .iter()
         .all(|byte| INDENTATION.contains(byte))
         .then_some(indentation.len())
-}
-
-fn line_end(source: &[u8], offset: usize) -> usize {
-    source
-        .iter()
-        .skip(offset)
-        .position(|byte| *byte == NEWLINE)
-        .map_or(source.len(), |position| {
-            offset.saturating_add(position).saturating_add(1)
-        })
 }

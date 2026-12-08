@@ -1,16 +1,18 @@
 use tree_sitter::Node;
 
 use super::java::text;
-use super::java_chains::{Chain, ChainRoot, call_arguments};
+use super::java_chains::{Chain, ChainRoot};
 use super::java_inferred_roots::inferred_root;
 use super::java_null_inference::cast_type;
 use super::java_receiver_arguments::{ArgumentNullness, receiver_arguments};
 use super::java_receivers::{Variables, declared_simple_type, enclosing_types, simple_type_name};
+use crate::lint::java::call_arguments;
 use crate::syntax::fields::{
     ARGUMENTS_FIELD, ARRAY_FIELD, CONDITION_FIELD, FIELD_FIELD, NAME_FIELD, OBJECT_FIELD, TYPE_FIELD,
     VALUE_FIELD,
 };
-use crate::syntax::{named_children, one_based};
+use crate::syntax::named_children_of;
+use crate::syntax::one_based;
 
 const INVOCATION: &str = "method_invocation";
 const FIELD_ACCESS: &str = "field_access";
@@ -99,10 +101,7 @@ pub(super) fn guarded_by_non_empty(invocation: Node<'_>, source: &[u8]) -> bool 
 
 // Las posiciones de los argumentos de una clase de nodo: un literal de clase (`Long.class`) o `null`.
 pub(super) fn arguments_of_kind(invocation: Node<'_>, kind: &str) -> Vec<usize> {
-    invocation
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(invocation, ARGUMENTS_FIELD)
         .iter()
         .filter(|argument| !COMMENTS.contains(&argument.kind()))
         .enumerate()
@@ -113,10 +112,7 @@ pub(super) fn arguments_of_kind(invocation: Node<'_>, kind: &str) -> Vec<usize> 
 
 // Lo que dicen los argumentos que son un texto literal (`System.getProperty("java.version")`).
 pub(super) fn text_arguments(invocation: Node<'_>, source: &[u8]) -> Vec<String> {
-    invocation
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(invocation, ARGUMENTS_FIELD)
         .into_iter()
         .filter(|argument| argument.kind() == STRING_LITERAL)
         .map(|literal| text(literal, source).trim_matches(QUOTE).to_owned())
@@ -124,13 +120,7 @@ pub(super) fn text_arguments(invocation: Node<'_>, source: &[u8]) -> Vec<String>
 }
 
 pub(super) fn argument_count(invocation: Node<'_>) -> usize {
-    invocation
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .iter()
-        .filter(|argument| !COMMENTS.contains(&argument.kind()))
-        .count()
+    call_arguments(invocation).len()
 }
 
 // `j.jenkins` o `r.jenkins.pluginManager`: los campos que se leen a partir de una variable de tipo
@@ -238,17 +228,7 @@ pub(super) fn field_chain(expression: Node<'_>, source: &[u8], variables: &Varia
         }
         _ => return None,
     };
-    Some(Chain {
-        root,
-        steps: Vec::new(),
-        dereferenced_at: None,
-        passed_as: None,
-        returned: None,
-        nullable_root_arguments: Vec::new(),
-        enclosing: Vec::new(),
-        forwarded: Vec::new(),
-        exact_root: None,
-    })
+    Some(Chain::bare(root))
 }
 
 // Dónde se desreferencia la llamada por el lugar que ocupa: se tira, se castea para llamar a otro

@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from ruff_fixed import RUFF, fixable_codes, selected_codes
+from ruff_fixed import fix_command
 
 REVERTING = "Reverting all changes"
 
@@ -21,14 +21,7 @@ def reverts(source, unsafe):
     with tempfile.TemporaryDirectory() as directory:
         target = pathlib.Path(directory) / "probe.py"
         target.write_text(source, encoding="utf-8", newline="")
-        command = [
-            str(RUFF), "check", "--isolated", "--no-cache", "--exit-zero", "--fix",
-            "--select", ",".join(selected_codes()), "--fixable", ",".join(fixable_codes()),
-            str(target),
-        ]
-        if unsafe:
-            command.append("--unsafe-fixes")
-        result = subprocess.run(command, capture_output=True, text=True, cwd=directory, check=False)
+        result = subprocess.run(fix_command(target, unsafe), capture_output=True, text=True, cwd=directory, check=False)
         return REVERTING in result.stdout + result.stderr
 
 

@@ -1,5 +1,6 @@
 use tree_sitter::Node;
 
+use super::test_operators::{BINARY_OPERATORS, UNARY_OPERATORS};
 use crate::rules::ShellRule;
 use crate::shell::commands::Command;
 use crate::shell::context::Findings;
@@ -16,14 +17,6 @@ const APPEND: &str = "+=";
 const DOUBLE_EQUALS: &str = "==";
 const EQUALS: &str = "=";
 const ARITHMETIC_OPERATORS: &[&str] = &["+", "-", "*", "/"];
-const UNARY_TEST_OPERATORS: &[&str] = &[
-    "!", "-a", "-b", "-c", "-d", "-e", "-f", "-g", "-h", "-L", "-k", "-p", "-r", "-s", "-S", "-t", "-u",
-    "-w", "-x", "-O", "-G", "-N", "-z", "-n", "-o", "-v", "-R",
-];
-const BINARY_TEST_OPERATORS: &[&str] = &[
-    "-nt", "-ot", "-ef", "==", "!=", "<=", ">=", "-eq", "-ne", "-lt", "-le", "-gt", "-ge", "=~", ">", "<",
-    "=", "\\<", "\\>", "\\<=", "\\>=",
-];
 
 pub fn check(node: Node<'_>, source: &[u8], findings: &mut Findings) {
     if node.kind() == SUBSHELL {
@@ -140,10 +133,10 @@ fn check_subshell_as_test(subshell: Node<'_>, source: &[u8], findings: &mut Find
         literal_string(&pieces(word, source)).is_some_and(|literal| operators.contains(&literal.as_str()))
     };
     let subject = text(subshell, source);
-    if is_in(first, UNARY_TEST_OPERATORS) {
+    if is_in(first, UNARY_OPERATORS) {
         findings.report(ShellRule::Sc2204, subshell, subject);
     }
-    if is_in(second, BINARY_TEST_OPERATORS) {
+    if is_in(second, BINARY_OPERATORS) {
         findings.report(ShellRule::Sc2205, subshell, subject);
     }
 }

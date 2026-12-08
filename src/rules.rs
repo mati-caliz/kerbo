@@ -119,30 +119,62 @@ fn nesting_diagnostics<'analysis>(
     })
 }
 
-fn magic_number_diagnostics<'analysis>(
+// Lo que hace falta de un hallazgo suelto de un archivo para avisarlo: `key` es su texto, que con
+// las veces que ya apareció arma una huella que no depende de la línea.
+struct Occurrence<'found> {
+    key: &'found str,
+    line: usize,
+    column: usize,
+    rule: RuleId,
+    message: Message,
+    value: usize,
+    slug: &'static str,
+}
+
+fn occurrence_diagnostics<'analysis, Found>(
     file: &'analysis FileIdentity,
-    analysis: &'analysis FileAnalysis,
+    found: &'analysis [Found],
+    describe: impl Fn(&'analysis Found) -> Occurrence<'analysis> + 'analysis,
 ) -> impl Iterator<Item = Diagnostic> + 'analysis {
     let mut occurrences: HashMap<&str, usize> = HashMap::new();
-    analysis.magic_numbers.iter().map(move |found| {
-        let occurrence = occurrences.entry(found.text.as_str()).or_default();
+    found.iter().map(move |item| {
+        let described = describe(item);
+        let occurrence = occurrences.entry(described.key).or_default();
         *occurrence = occurrence.saturating_add(1);
         Diagnostic {
             path: file.display.clone(),
-            line: found.line,
-            column: found.column,
-            end_line: found.line,
-            rule: RuleId::MagicNumber,
-            message: Message::UnnamedNumber {
-                number: found.text.clone(),
-            },
-            value: MAGIC_NUMBER_COUNT,
+            line: described.line,
+            column: described.column,
+            end_line: described.line,
+            rule: described.rule,
+            message: described.message,
+            value: described.value,
             limit: NO_MAGIC_NUMBERS,
-            fingerprint: format!("magic-number:{}:{}#{occurrence}", file.relative, found.text),
+            fingerprint: format!(
+                "{}:{}:{}#{occurrence}",
+                described.slug, file.relative, described.key
+            ),
             relative_path: file.relative.clone(),
             absolute_path: file.absolute.clone(),
             fix: None,
         }
+    })
+}
+
+fn magic_number_diagnostics<'analysis>(
+    file: &'analysis FileIdentity,
+    analysis: &'analysis FileAnalysis,
+) -> impl Iterator<Item = Diagnostic> + 'analysis {
+    occurrence_diagnostics(file, &analysis.magic_numbers, |found| Occurrence {
+        key: &found.text,
+        line: found.line,
+        column: found.column,
+        rule: RuleId::MagicNumber,
+        message: Message::UnnamedNumber {
+            number: found.text.clone(),
+        },
+        value: MAGIC_NUMBER_COUNT,
+        slug: "magic-number",
     })
 }
 
@@ -150,26 +182,16 @@ fn short_name_diagnostics<'analysis>(
     file: &'analysis FileIdentity,
     analysis: &'analysis FileAnalysis,
 ) -> impl Iterator<Item = Diagnostic> + 'analysis {
-    let mut occurrences: HashMap<&str, usize> = HashMap::new();
-    analysis.short_names.iter().map(move |found| {
-        let occurrence = occurrences.entry(found.name.as_str()).or_default();
-        *occurrence = occurrence.saturating_add(1);
-        Diagnostic {
-            path: file.display.clone(),
-            line: found.line,
-            column: found.column,
-            end_line: found.line,
-            rule: RuleId::ShortName,
-            message: Message::ShortName {
-                name: found.name.clone(),
-            },
-            value: found.name.chars().count(),
-            limit: NO_MAGIC_NUMBERS,
-            fingerprint: format!("short-name:{}:{}#{occurrence}", file.relative, found.name),
-            relative_path: file.relative.clone(),
-            absolute_path: file.absolute.clone(),
-            fix: None,
-        }
+    occurrence_diagnostics(file, &analysis.short_names, |found| Occurrence {
+        key: &found.name,
+        line: found.line,
+        column: found.column,
+        rule: RuleId::ShortName,
+        message: Message::ShortName {
+            name: found.name.clone(),
+        },
+        value: found.name.chars().count(),
+        slug: "short-name",
     })
 }
 
@@ -177,24 +199,14 @@ fn commented_code_diagnostics<'analysis>(
     file: &'analysis FileIdentity,
     analysis: &'analysis FileAnalysis,
 ) -> impl Iterator<Item = Diagnostic> + 'analysis {
-    let mut occurrences: HashMap<&str, usize> = HashMap::new();
-    analysis.commented_code.iter().map(move |found| {
-        let occurrence = occurrences.entry(found.text.as_str()).or_default();
-        *occurrence = occurrence.saturating_add(1);
-        Diagnostic {
-            path: file.display.clone(),
-            line: found.line,
-            column: found.column,
-            end_line: found.line,
-            rule: RuleId::CommentedCode,
-            message: Message::Rule(RuleId::CommentedCode),
-            value: MAGIC_NUMBER_COUNT,
-            limit: NO_MAGIC_NUMBERS,
-            fingerprint: format!("commented-code:{}:{}#{occurrence}", file.relative, found.text),
-            relative_path: file.relative.clone(),
-            absolute_path: file.absolute.clone(),
-            fix: None,
-        }
+    occurrence_diagnostics(file, &analysis.commented_code, |found| Occurrence {
+        key: &found.text,
+        line: found.line,
+        column: found.column,
+        rule: RuleId::CommentedCode,
+        message: Message::Rule(RuleId::CommentedCode),
+        value: MAGIC_NUMBER_COUNT,
+        slug: "commented-code",
     })
 }
 
@@ -261,54 +273,35 @@ fn diagnostic(
 fn message(finding: &Finding<'_>, name: &str) -> Message {
     let Finding { value, limit, .. } = *finding;
     let function = shown_function_name(name);
-    match finding.rule {
-        RuleId::FileLength => Message::FileTooLong { lines: value, limit },
-        RuleId::FunctionLength => Message::FunctionTooLong {
+    let rule = finding.rule;
+    if rule == RuleId::FileLength {
+        Message::FileTooLong { lines: value, limit }
+    } else if rule == RuleId::FunctionLength {
+        Message::FunctionTooLong {
             function,
             lines: value,
             limit,
-        },
-        RuleId::CyclomaticComplexity => Message::CyclomaticComplexity {
+        }
+    } else if rule == RuleId::CyclomaticComplexity {
+        Message::CyclomaticComplexity {
             function,
             value,
             limit,
-        },
-        RuleId::CognitiveComplexity => Message::CognitiveComplexity {
+        }
+    } else if rule == RuleId::CognitiveComplexity {
+        Message::CognitiveComplexity {
             function,
             value,
             limit,
-        },
-        RuleId::ParameterCount => Message::TooManyParameters {
+        }
+    } else if rule == RuleId::ParameterCount {
+        Message::TooManyParameters {
             function,
             count: value,
             limit,
-        },
-        RuleId::SuppressionAdded
-        | RuleId::TestDisabled
-        | RuleId::TestRemoved
-        | RuleId::TypeEscape
-        | RuleId::NestingDepth
-        | RuleId::MagicNumber
-        | RuleId::ShortName
-        | RuleId::DuplicateCode
-        | RuleId::CommentedCode
-        | RuleId::UnusedImport
-        | RuleId::RedundantImport
-        | RuleId::StarImport
-        | RuleId::RedundantModifier
-        | RuleId::FinalParameter
-        | RuleId::FinalClass
-        | RuleId::Migration(_)
-        | RuleId::Dockerfile(_)
-        | RuleId::Compose(_)
-        | RuleId::CommittedSecret
-        | RuleId::VulnerableDependency
-        | RuleId::Python(_)
-        | RuleId::Eslint(_)
-        | RuleId::Shell(_)
-        | RuleId::Go(_)
-        | RuleId::Java(_)
-        | RuleId::Taint(_) => Message::Rule(finding.rule),
+        }
+    } else {
+        Message::Rule(rule)
     }
 }
 

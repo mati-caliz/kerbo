@@ -1,8 +1,8 @@
 use tree_sitter::Node;
 
-use super::java::text;
+use super::java::{call_arguments, text};
 use super::java_call_roots::root_of;
-use super::java_chains::{argument_kind, call_arguments};
+use super::java_chains::argument_kind;
 use super::java_receivers::{Variables, simple_type_name};
 use super::java_throws::{
     ArgumentKind, BODY_FIELD, CONSTRUCTOR_REFERENCE, CallRoot, LAMBDA, METHOD_REFERENCE, throw_points,

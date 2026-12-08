@@ -1,6 +1,9 @@
 use tree_sitter::Node;
 
-use crate::syntax::named_children;
+use crate::syntax::descendants;
+use crate::syntax::fields::ARGUMENTS_FIELD;
+pub use crate::syntax::{children, text};
+use crate::syntax::{named_children, named_children_of};
 
 pub const PROGRAM: &str = "program";
 pub const MODIFIERS: &str = "modifiers";
@@ -25,6 +28,7 @@ pub const TYPE_ARGUMENTS: &str = "type_arguments";
 pub const FORMAL_PARAMETER: &str = "formal_parameter";
 pub const SPREAD_PARAMETER: &str = "spread_parameter";
 pub const VARIABLE_DECLARATOR: &str = "variable_declarator";
+const LOCAL_VARIABLE: &str = "local_variable_declaration";
 pub const MARKER_ANNOTATION: &str = "marker_annotation";
 pub const ANNOTATION: &str = "annotation";
 pub const PUBLIC: &str = "public";
@@ -43,15 +47,7 @@ const NAME_SEPARATOR: &str = ".";
 const PARENTHESIZED: &str = "parenthesized_expression";
 const ASTERISK: &str = "asterisk";
 const STAR: &str = "*";
-
-pub fn text<'source>(node: Node<'_>, source: &'source [u8]) -> &'source str {
-    node.utf8_text(source).unwrap_or_default()
-}
-
-pub fn children(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut cursor = node.walk();
-    node.children(&mut cursor).collect()
-}
+const COMMENT_SUFFIX: &str = "comment";
 
 pub fn modifiers(node: Node<'_>) -> Option<Node<'_>> {
     named_children(node)
@@ -106,6 +102,28 @@ pub fn parameters(declaration: Node<'_>) -> Vec<Node<'_>> {
         .map_or_else(Vec::new, named_children)
         .into_iter()
         .filter(|parameter| [FORMAL_PARAMETER, SPREAD_PARAMETER].contains(&parameter.kind()))
+        .collect()
+}
+
+// Cada variable local declarada debajo del nodo, con su declaración (`int a = 1, b;` da dos).
+pub fn local_declarators(root: Node<'_>) -> Vec<(Node<'_>, Node<'_>)> {
+    descendants(root)
+        .into_iter()
+        .filter(|node| node.kind() == LOCAL_VARIABLE)
+        .flat_map(|declaration| {
+            named_children(declaration)
+                .into_iter()
+                .filter(|child| child.kind() == VARIABLE_DECLARATOR)
+                .map(move |declarator| (declaration, declarator))
+        })
+        .collect()
+}
+
+// Los argumentos de una llamada o de un `new`, sin los comentarios.
+pub fn call_arguments(call: Node<'_>) -> Vec<Node<'_>> {
+    named_children_of(call, ARGUMENTS_FIELD)
+        .into_iter()
+        .filter(|argument| !argument.kind().ends_with(COMMENT_SUFFIX))
         .collect()
 }
 

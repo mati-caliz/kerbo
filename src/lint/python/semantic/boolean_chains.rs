@@ -5,13 +5,14 @@ use super::model::Model;
 use super::qualified::is_builtin_named;
 use crate::fix::{Fix, TextEdit, TextPoint};
 use crate::lint::python::Report;
+use crate::lint::python::ast::comparison_operators;
 use crate::lint::python::ast::{
     COMMENT, LEFT_FIELD, RIGHT_FIELD, SUBSCRIPT, VALUE_FIELD, named, text, unparenthesized,
 };
 use crate::lint::python::branches::equivalent;
 use crate::lint::python::fix_edits::commented_unsafe;
 use crate::rules::PythonRule;
-use crate::syntax::fields::{OPERATOR_FIELD, OPERATORS_FIELD};
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const BOOLEAN_OPERATOR: &str = "boolean_operator";
 const PARENTHESIZED_EXPRESSION: &str = "parenthesized_expression";
@@ -81,11 +82,7 @@ fn comparison_parts<'tree>(
         .into_iter()
         .filter(|operand| operand.kind() != COMMENT)
         .collect();
-    let mut cursor = node.walk();
-    let operators = node
-        .children_by_field_name(OPERATORS_FIELD, &mut cursor)
-        .map(|operator| text(operator, source))
-        .collect();
+    let operators = comparison_operators(node, source);
     Some((operands, operators))
 }
 

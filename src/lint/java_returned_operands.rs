@@ -8,6 +8,7 @@ use crate::syntax::fields::{
     ARGUMENTS_FIELD, BODY_FIELD, LEFT_FIELD, NAME_FIELD, OBJECT_FIELD, OPERATOR_FIELD, PARAMETERS_FIELD,
     RIGHT_FIELD,
 };
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
 
 const METHOD: &str = "method_declaration";
@@ -145,10 +146,7 @@ fn always_returned(method: Node<'_>, source: &[u8]) -> Option<Returned> {
 }
 
 fn parameters_of(method: Node<'_>) -> Vec<Node<'_>> {
-    method
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(method, PARAMETERS_FIELD)
         .into_iter()
         .filter(|parameter| [FORMAL_PARAMETER, SPREAD_PARAMETER].contains(&parameter.kind()))
         .collect()

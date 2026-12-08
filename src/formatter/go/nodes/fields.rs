@@ -110,18 +110,7 @@ fn struct_fields(printer: &mut Printer<'_, '_>, list: &[Field]) {
     } else {
         Whitespace::Vtab
     };
-    let slot = printer.new_line_slot();
-    for (index, field) in list.iter().enumerate() {
-        if index > 0 {
-            let section = printer.lines_from(printer.recorded_line(slot)) > 0;
-            printer.linebreak(Break {
-                line: printer.line_for(field.pos()),
-                min: 1,
-                ws: Whitespace::Ignore,
-                section,
-            });
-        }
-        printer.record_line(slot);
+    each_field_line(printer, list, |printer, field| {
         let untagged_tabs = if field.names.is_empty() {
             expr(printer, &field.typ);
             EMBEDDED_FIELD_TABS
@@ -144,10 +133,20 @@ fn struct_fields(printer: &mut Printer<'_, '_>, list: &[Field]) {
                 printer.ws(separator);
             }
         }
-    }
+    });
 }
 
 fn interface_elements(printer: &mut Printer<'_, '_>, list: &[Field]) {
+    each_field_line(printer, list, interface_element);
+}
+
+// Escribe cada campo en su línea con `write`, dejando las líneas en blanco del código fuente entre
+// secciones, como gofmt.
+fn each_field_line(
+    printer: &mut Printer<'_, '_>,
+    list: &[Field],
+    mut write: impl FnMut(&mut Printer<'_, '_>, &Field),
+) {
     let slot = printer.new_line_slot();
     for (index, field) in list.iter().enumerate() {
         if index > 0 {
@@ -160,7 +159,7 @@ fn interface_elements(printer: &mut Printer<'_, '_>, list: &[Field]) {
             });
         }
         printer.record_line(slot);
-        interface_element(printer, field);
+        write(printer, field);
     }
 }
 

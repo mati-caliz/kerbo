@@ -3,12 +3,13 @@ use tree_sitter::Node;
 use super::{
     ASYNC, BIT_OR, COMMA, COMPREHENSION, COMPREHENSION_ELEMENT, COMPREHENSION_TARGET, FOR_IN_CLAUSE,
     IF_CLAUSE, KEY_FIELD, LEFT_FIELD, MAX, PAIR, RIGHT_FIELD, SUBSCRIPT, TUPLE, VALUE_FIELD, first, group,
-    significant, unparse,
+    unparse,
 };
+use crate::lint::python::ast::named;
 use crate::lint::python::ast::{COMMENT, text};
 
 pub fn items(node: Node<'_>, source: &[u8]) -> String {
-    significant(node)
+    named(node)
         .into_iter()
         .map(|item| unparse(item, COMMA, source))
         .collect::<Vec<_>>()
@@ -16,7 +17,7 @@ pub fn items(node: Node<'_>, source: &[u8]) -> String {
 }
 
 pub fn tuple(node: Node<'_>, level: u8, source: &[u8]) -> String {
-    let elements = significant(node);
+    let elements = named(node);
     if elements.is_empty() {
         return String::from("()");
     }
@@ -25,7 +26,7 @@ pub fn tuple(node: Node<'_>, level: u8, source: &[u8]) -> String {
 }
 
 pub fn dictionary(node: Node<'_>, source: &[u8]) -> String {
-    let entries: Vec<String> = significant(node)
+    let entries: Vec<String> = named(node)
         .into_iter()
         .map(|entry| {
             if entry.kind() == PAIR {
@@ -47,7 +48,7 @@ pub fn dictionary(node: Node<'_>, source: &[u8]) -> String {
 }
 
 pub fn comprehension(node: Node<'_>, source: &[u8]) -> String {
-    let parts = significant(node);
+    let parts = named(node);
     let mut rendered = String::new();
     for part in parts {
         match part.kind() {
@@ -87,7 +88,7 @@ pub fn comprehension(node: Node<'_>, source: &[u8]) -> String {
 
 // `int | str` adentro de una anotación: es un `|` de ruff.
 pub fn union_type(node: Node<'_>, level: u8, source: &[u8]) -> String {
-    let sides = significant(node);
+    let sides = named(node);
     let rendered: Vec<String> = sides
         .iter()
         .enumerate()
@@ -105,14 +106,11 @@ pub fn union_type(node: Node<'_>, level: u8, source: &[u8]) -> String {
 
 // `List[int]` adentro de una anotación: un subíndice de ruff.
 pub fn generic_type(node: Node<'_>, source: &[u8]) -> String {
-    let parts = significant(node);
+    let parts = named(node);
     let Some((value, rest)) = parts.split_first() else {
         return text(node, source).to_owned();
     };
-    let parameters: Vec<Node<'_>> = rest
-        .iter()
-        .flat_map(|parameters| significant(*parameters))
-        .collect();
+    let parameters: Vec<Node<'_>> = rest.iter().flat_map(|parameters| named(*parameters)).collect();
     let inner = match parameters.as_slice() {
         [only] => unparse(*only, SUBSCRIPT, source),
         _ => parameters
@@ -125,7 +123,7 @@ pub fn generic_type(node: Node<'_>, source: &[u8]) -> String {
 }
 
 pub fn member_type(node: Node<'_>, source: &[u8]) -> String {
-    let parts = significant(node);
+    let parts = named(node);
     match parts.as_slice() {
         [object, name] => format!("{}.{}", unparse(*object, MAX, source), text(*name, source)),
         _ => text(node, source).to_owned(),

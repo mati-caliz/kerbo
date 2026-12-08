@@ -1,12 +1,12 @@
 use std::fs;
 use std::path::Path;
 
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 use super::constants::assignments;
 use super::factories::module_file;
+use super::parse::parse_python;
 use super::values::{sql_literal, text};
-use crate::language::Language;
 use crate::syntax::named_children;
 
 const SUBSCRIPT: &str = "subscript";
@@ -48,9 +48,7 @@ fn attribute_in_file(
     rendered: fn(Node<'_>, &[u8]) -> Option<String>,
 ) -> Option<String> {
     let source = fs::read(file).ok()?;
-    let mut parser = Parser::new();
-    parser.set_language(&Language::Python.grammar()?).ok()?;
-    let tree = parser.parse(&source, None)?;
+    let tree = parse_python(&source)?;
     let body = classes
         .iter()
         .try_fold(tree.root_node(), |scope, class| class_body(scope, class, &source))?;

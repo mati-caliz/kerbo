@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-use super::taint_engine::{Callees, Engine, MethodId, mentions_source};
+use super::taint_engine::tainted_files;
+use super::taint_engine::{Callees, MethodId, qualified_methods};
 use crate::lint::LintFinding;
 use crate::lint::java_receivers::Receiver;
 use crate::lint::taint::{SinkReceiver, TaintCall, TaintMethod};
@@ -88,46 +89,16 @@ fn callees(call: &TaintCall, caller_package: &str, resolution: &Resolution<'_>) 
 
 // Las consultas, comandos, rutas y respuestas a los que llega algo que mandó el usuario, por archivo.
 pub fn go_tainted(files: &[GoFile<'_>]) -> Vec<Vec<LintFinding>> {
-    if !mentions_source(files.iter().flat_map(|file| file.taints.iter())) {
-        return files.iter().map(|_| Vec::new()).collect();
-    }
-    let packages: Vec<String> = files.iter().map(|file| package_of(file.path)).collect();
-    let methods: Vec<(MethodId, &TaintMethod)> = files
-        .iter()
-        .enumerate()
-        .flat_map(|(file, go)| {
-            go.taints
-                .iter()
-                .enumerate()
-                .map(move |(method, taint)| ((file, method), taint))
-        })
-        .collect();
-    let declared: HashMap<String, MethodId> = methods
-        .iter()
-        .filter_map(|(id, method)| {
-            let package = packages.get(id.0)?;
-            Some((format!("{package}{QUALIFIER_SEPARATOR}{}", method.name), *id))
-        })
-        .collect();
-    let suffixes = suffixes(&packages);
-    let resolution = Resolution {
-        declared: &declared,
-        suffixes: &suffixes,
-    };
-    let candidates = methods
-        .iter()
-        .map(|(id, method)| {
-            let caller_package = packages.get(id.0).map(String::as_str).unwrap_or_default();
-            let per_call = method
-                .calls
-                .iter()
-                .map(|call| callees(call, caller_package, &resolution))
-                .collect();
-            (*id, per_call)
-        })
-        .collect();
-    Engine::new(methods, candidates).findings(files.len(), |sink| match sink.receiver {
-        SinkReceiver::Known(kind) => Some(kind),
-        SinkReceiver::Type(_) | SinkReceiver::StaticField { .. } | SinkReceiver::Constructor(_) => None,
-    })
+    tainted_files(
+        files
+            .iter()
+            .map(|file| (file.taints, package_of(file.path)))
+            .collect(),
+        |packages, methods| (qualified_methods(packages, methods), suffixes(packages)),
+        |call, caller, (declared, suffixes)| callees(call, caller, &Resolution { declared, suffixes }),
+        |sink| match sink.receiver {
+            SinkReceiver::Known(kind) => Some(kind),
+            SinkReceiver::Type(_) | SinkReceiver::StaticField { .. } | SinkReceiver::Constructor(_) => None,
+        },
+    )
 }

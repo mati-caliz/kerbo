@@ -4,8 +4,7 @@ import os
 import re
 import sys
 
-here = os.path.dirname(os.path.abspath(__file__))
-source_root = os.path.join(os.environ.get('KERBO_PARITY', os.path.join(here, '..', '..', '..', '.parity')), 'shellcheck-src', 'src', 'ShellCheck')
+from parity_paths import shellcheck_source as source_root
 SKIPPED_BETWEEN_CLAUSES = ('--', 'prop_')
 for name in ('Analytics.hs', 'Checks/Commands.hs', 'Checks/ShellSupport.hs', 'ASTLib.hs', 'AnalyzerLib.hs', 'Data.hs'):
     lines = open(os.path.join(source_root, name), encoding='utf-8').read().split('\n')

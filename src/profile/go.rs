@@ -1,7 +1,8 @@
+use super::C_STYLE_LOGICAL;
 use super::{
     CaseShape, CognitiveShape, CommentedCodeStyle, CountedLines, DuplicateStyle, GuardShape, LineSpan,
-    LintStyle, LogicalShape, MagicNumberStyle, MetricsStyle, NO_PARTIAL_UNITS, NestingStyle, ParameterShape,
-    Profile, ShortNameStyle, SpanBounds, TestFiles,
+    LintStyle, MagicNumberStyle, MetricsStyle, NO_PARTIAL_UNITS, NestingStyle, ParameterShape, Profile,
+    ShortNameStyle, SpanBounds, TestFiles,
 };
 
 pub static GO: Profile = Profile {
@@ -53,12 +54,7 @@ pub static GO: Profile = Profile {
         default_marker: None,
         wildcard_pattern: None,
     },
-    logical: LogicalShape {
-        kinds: &["binary_expression"],
-        sequence_operators: &["&&", "||"],
-        cognitive_operators: &["&&", "||"],
-        cyclomatic_operators: &["&&", "||"],
-    },
+    logical: C_STYLE_LOGICAL,
     cognitive: CognitiveShape {
         if_kind: "if_statement",
         else_wrapper: None,

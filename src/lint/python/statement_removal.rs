@@ -1,6 +1,7 @@
 use tree_sitter::{Node, Point};
 
 use super::ast::{BLOCK, COMMENT, named};
+use super::fix_edits::delete_between;
 use super::fix_edits::point_of;
 use crate::fix::{Fix, TextEdit, TextPoint};
 
@@ -26,9 +27,9 @@ fn deletion(statement: Node<'_>, source: &[u8], lone: bool) -> Fix {
     let fix = if lone {
         Fix::replace(statement, PASS, source)
     } else if let Some(end) = trailing_semicolon(statement, source) {
-        byte_range_fix(statement.start_byte(), end, source)
+        delete_between(statement.start_byte(), end, source)
     } else if let Some(start) = preceding_semicolon(statement, source) {
-        byte_range_fix(start, statement.end_byte(), source)
+        delete_between(start, statement.end_byte(), source)
     } else {
         full_lines(statement, source)
     };
@@ -108,17 +109,6 @@ fn full_lines(statement: Node<'_>, source: &[u8]) -> Fix {
         column: 0,
     };
     byte_points_fix(start, after_line, source)
-}
-
-fn byte_range_fix(start: usize, end: usize, source: &[u8]) -> Fix {
-    Fix::from_edits(
-        source,
-        vec![TextEdit {
-            start: point_of(source, start),
-            end: point_of(source, end),
-            replacement: String::new(),
-        }],
-    )
 }
 
 fn byte_points_fix(start: Point, end: usize, source: &[u8]) -> Fix {

@@ -10,6 +10,7 @@ use super::java_resource_escapes::{
 use crate::syntax::fields::{
     ARGUMENTS_FIELD, FIELD_FIELD, OBJECT_FIELD, RIGHT_FIELD, TYPE_FIELD, VALUE_FIELD,
 };
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children, one_based};
 
 const INVOCATION: &str = "method_invocation";
@@ -176,10 +177,7 @@ fn constructed_class(creation: Node<'_>, source: &[u8]) -> Option<String> {
 
 // Los argumentos de la llamada o el `new` de los que se sabe qué crean o con qué tipo se declaran.
 fn owners(created: Node<'_>, source: &[u8], variables: &Variables) -> Vec<ResourceOrigin> {
-    created
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(created, ARGUMENTS_FIELD)
         .into_iter()
         .filter_map(|owner| owner_origin(owner, source, variables))
         .collect()

@@ -4,24 +4,15 @@ use super::names::target_name;
 use super::statement::violation;
 use super::types::create_table_arguments;
 use crate::deploy::Violation;
-use crate::deploy::sql::cursor::{Cursor, top_level_items};
+use crate::deploy::sql::columns::column_definitions;
+use crate::deploy::sql::cursor::{Cursor, closing_parenthesis, top_level_items, top_level_tokens};
 use crate::deploy::sql::lexer::Token;
 use crate::rules::MigrationRule;
 
 const OPEN_PARENTHESIS: char = '(';
-const CLOSE_PARENTHESIS: char = ')';
 const QUALIFIER_SEPARATOR: char = '.';
 const OPEN_BRACKET: char = '[';
 const ASSIGNMENT: char = '=';
-const TABLE_CONSTRAINT_STARTS: &[&str] = &[
-    "constraint",
-    "primary",
-    "unique",
-    "foreign",
-    "check",
-    "exclude",
-    "like",
-];
 const VIEW_QUALIFIERS: &[&str] = &["or", "replace", "temp", "temporary", "recursive", "materialized"];
 const SELECT_ENDS: &[&str] = &[
     "from",
@@ -86,12 +77,8 @@ fn report(assigned: &[Assigned<'_>], found: &mut Vec<Violation>) {
 }
 
 fn defined_columns(arguments: &[Token]) -> Vec<Assigned<'_>> {
-    top_level_items(arguments)
+    column_definitions(arguments)
         .into_iter()
-        .filter(|item| {
-            item.first()
-                .is_some_and(|first| !TABLE_CONSTRAINT_STARTS.iter().any(|word| first.is_word(word)))
-        })
         .filter_map(|item| item.first())
         .filter_map(|name| {
             Some(Assigned {
@@ -157,18 +144,7 @@ fn parenthesized(tokens: &[Token]) -> Option<&[Token]> {
     if !tokens.first()?.is_symbol(OPEN_PARENTHESIS) {
         return None;
     }
-    let mut depth = 0_usize;
-    for (index, token) in tokens.iter().enumerate() {
-        if token.is_symbol(OPEN_PARENTHESIS) {
-            depth = depth.saturating_add(1);
-        } else if token.is_symbol(CLOSE_PARENTHESIS) {
-            depth = depth.saturating_sub(1);
-            if depth == 0 {
-                return tokens.get(1..index);
-            }
-        }
-    }
-    None
+    closing_parenthesis(tokens).and_then(|index| tokens.get(1..index))
 }
 
 fn set_clauses(statement: &[Token]) -> Vec<&[Token]> {
@@ -267,17 +243,9 @@ pub fn select_targets(query: &[Token]) -> Vec<&[Token]> {
 }
 
 fn top_level_position(tokens: &[Token], wanted: impl Fn(&Token) -> bool) -> Option<usize> {
-    let mut depth = 0_usize;
-    for (index, token) in tokens.iter().enumerate() {
-        if token.is_symbol(OPEN_PARENTHESIS) {
-            depth = depth.saturating_add(1);
-        } else if token.is_symbol(CLOSE_PARENTHESIS) {
-            depth = depth.saturating_sub(1);
-        } else if depth == 0 && wanted(token) {
-            return Some(index);
-        }
-    }
-    None
+    top_level_tokens(tokens)
+        .find(|(_, token)| wanted(token))
+        .map(|(index, _)| index)
 }
 
 fn is_any_word(token: &Token, words: &[&str]) -> bool {

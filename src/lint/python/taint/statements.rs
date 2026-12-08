@@ -3,14 +3,18 @@ use std::collections::HashMap;
 use tree_sitter::Node;
 
 use super::imports::Imports;
+use crate::lint::taint::closures::leave_loop;
+use crate::lint::taint::closures::repeat_loop;
+use crate::lint::taint::closures::{TryParts, try_flow};
+use crate::lint::taint::evaluator::Evaluator;
 use crate::lint::taint::folding::{same_label, truth};
 use crate::lint::taint::responses::lambda_html_body;
 use crate::lint::taint::{Flow, Literal, SinkKind, State, TaintCall, TaintSink, Value, join_states};
 use crate::syntax::fields::{
-    ALIAS_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD, OPERATORS_FIELD, RIGHT_FIELD,
-    VALUE_FIELD,
+    ALIAS_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, OPERATORS_FIELD, VALUE_FIELD,
 };
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
 const BLOCK: &str = "block";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
@@ -51,7 +55,6 @@ const UNION_SEPARATOR: char = '|';
 const PARENT_DIRECTORY: &str = "..";
 const SUBJECT_FIELD: &str = "subject";
 // Dos vueltas alcanzan para que lo que entra en una vuelta llegue a la siguiente.
-const LOOP_PASSES: usize = 2;
 
 // Recorre una función con lo que se sabe de cada variable. Los caminos que salen (`return`,
 // `raise`) no siguen; un `break` o un `continue` terminan el bucle que los contiene.
@@ -66,7 +69,7 @@ pub struct Interpreter<'source, 'context> {
     pub(super) calls: Vec<TaintCall>,
     pub(super) sinks: Vec<TaintSink>,
     pub(super) instances: HashMap<String, String>,
-    exits: Vec<Option<State>>,
+    pub(super) exits: Vec<Option<State>>,
 }
 
 impl<'source, 'context> Interpreter<'source, 'context> {
@@ -89,10 +92,6 @@ impl<'source, 'context> Interpreter<'source, 'context> {
             instances: HashMap::new(),
             exits: Vec::new(),
         }
-    }
-
-    pub(super) fn text(&self, node: Node<'_>) -> &'source str {
-        node.utf8_text(self.source).unwrap_or_default()
     }
 
     pub fn run(&mut self, body: Node<'_>, state: State) {
@@ -131,17 +130,10 @@ impl<'source, 'context> Interpreter<'source, 'context> {
                 None
             }
             RAISE => {
-                for child in named_children(node) {
-                    self.expression(child, &mut state);
-                }
+                self.evaluate_children(node, &mut state);
                 None
             }
-            BREAK | CONTINUE => {
-                if let Some(exit) = self.exits.last_mut() {
-                    *exit = join_states(exit.take(), Some(state));
-                }
-                None
-            }
+            BREAK | CONTINUE => leave_loop(&mut self.exits, state),
             kind if DEFINITIONS.contains(&kind) => Some(state),
             _ => Some(state),
         }
@@ -152,7 +144,7 @@ impl<'source, 'context> Interpreter<'source, 'context> {
     fn returned(&mut self, statement: Node<'_>, child: Node<'_>, state: &mut State) {
         let returned = self.expression(child, state);
         if let Some(body) = lambda_html_body(&returned) {
-            self.sinks.push(super::expressions::sink_at(
+            self.sinks.push(crate::lint::taint::sink_at(
                 statement,
                 RETURN_SUBJECT,
                 SinkKind::Html,
@@ -161,7 +153,7 @@ impl<'source, 'context> Interpreter<'source, 'context> {
         }
         if self.route && !JSON_RESULTS.contains(&child.kind()) && !matches!(returned, Value::Map(_)) {
             let body = super::expressions::response_body(child, &returned);
-            self.sinks.push(super::expressions::sink_at(
+            self.sinks.push(crate::lint::taint::sink_at(
                 statement,
                 RETURN_SUBJECT,
                 SinkKind::Html,
@@ -255,28 +247,16 @@ impl<'source, 'context> Interpreter<'source, 'context> {
     }
 
     fn repeat(&mut self, node: Node<'_>, mut state: State) -> Option<State> {
-        if let (Some(target), Some(iterable)) = (
-            node.child_by_field_name(LEFT_FIELD),
-            node.child_by_field_name(RIGHT_FIELD),
-        ) {
-            let items = self.expression(iterable, &mut state).flow();
-            self.bind(target, &Value::Data(items), &mut state);
-        }
-        self.exits.push(None);
-        let mut entry = Some(state);
-        for _ in 0..LOOP_PASSES {
-            let Some(mut current) = entry.clone() else {
-                break;
-            };
-            if let Some(condition) = node.child_by_field_name(CONDITION_FIELD) {
-                self.expression(condition, &mut current);
-            }
-            let after = node
-                .child_by_field_name(BODY_FIELD)
-                .and_then(|body| self.statement(body, current));
-            entry = join_states(entry, after);
-        }
-        let broken = self.exits.pop().flatten();
+        self.bind_iteration(node, &mut state, Self::bind);
+        let (entry, broken) = repeat_loop(
+            self,
+            state,
+            node.child_by_field_name(CONDITION_FIELD),
+            |interpreter, current| {
+                node.child_by_field_name(BODY_FIELD)
+                    .and_then(|body| interpreter.statement(body, current))
+            },
+        );
         let finished = named_children(node)
             .into_iter()
             .find(|child| child.kind() == ELSE)
@@ -310,45 +290,32 @@ impl<'source, 'context> Interpreter<'source, 'context> {
     // El `finally` puede correr después de una excepción en cualquier punto del `try`: arranca también
     // con lo que había a la entrada.
     fn try_statement(&mut self, node: Node<'_>, state: State) -> Option<State> {
-        let mut result = node
-            .child_by_field_name(BODY_FIELD)
-            .and_then(|body| self.statement(body, state.clone()));
-        let mut finally = None;
+        let mut parts = TryParts {
+            body: node.child_by_field_name(BODY_FIELD),
+            ..TryParts::default()
+        };
         for clause in named_children(node) {
             match clause.kind() {
-                EXCEPT => {
-                    let entry = join_states(Some(state.clone()), result.clone());
-                    let handled = named_children(clause)
+                EXCEPT => parts.handlers.extend(
+                    named_children(clause)
                         .into_iter()
-                        .find(|child| child.kind() == BLOCK)
-                        .zip(entry)
-                        .and_then(|(block, entry)| self.statement(block, entry));
-                    result = join_states(result, handled);
-                }
-                ELSE => {
-                    result = result.and_then(|current| self.statement(clause, current));
-                }
-                FINALLY => finally = Some(clause),
+                        .find(|child| child.kind() == BLOCK),
+                ),
+                ELSE => parts.otherwise = Some(clause),
+                FINALLY => parts.finally = Some(clause),
                 _ => {}
             }
         }
-        let Some(clause) = finally else {
-            return result;
-        };
-        let entry = join_states(Some(state), result.clone()).unwrap_or_default();
-        self.statement(clause, entry).and(result)
+        try_flow(self, state, parts, Self::statement)
     }
 
     // Con el valor del `match` constante, sólo corre el primer caso que lo acepta; si no, todos.
     fn match_statement(&mut self, node: Node<'_>, mut state: State) -> Option<State> {
-        let subject = node
-            .child_by_field_name(SUBJECT_FIELD)
-            .map(|written| self.expression(written, &mut state))
-            .and_then(|value| value.literal().cloned());
-        let cases: Vec<Node<'_>> = node
-            .child_by_field_name(BODY_FIELD)
-            .map(named_children)
-            .unwrap_or_default()
+        let subject = self
+            .field_value(node, SUBJECT_FIELD, &mut state)
+            .literal()
+            .cloned();
+        let cases: Vec<Node<'_>> = named_children_of(node, BODY_FIELD)
             .into_iter()
             .filter(|child| child.kind() == CASE)
             .collect();

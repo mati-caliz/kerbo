@@ -131,6 +131,39 @@ pub fn statements(sql: &str) -> Vec<Vec<Token>> {
     statements
 }
 
+// Qué hacer con un `)` que no cierra nada abierto en la lista: terminarla ahí (la lista estaba
+// adentro de un paréntesis) o pasarlo por alto.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Unmatched {
+    Ends,
+    Skipped,
+}
+
+// Las partes de una lista separadas por comas al nivel de afuera, y dónde está el `)` que la
+// terminó, si la terminó uno.
+fn top_level_parts(tokens: &[Token], unmatched: Unmatched) -> (Vec<&[Token]>, Option<usize>) {
+    let mut parts = Vec::new();
+    let mut depth = 0_usize;
+    let mut start = 0;
+    for (position, token) in tokens.iter().enumerate() {
+        match token {
+            Token::Symbol(OPEN) => depth = depth.saturating_add(1),
+            Token::Symbol(CLOSE) if depth == 0 && unmatched == Unmatched::Ends => {
+                parts.extend(tokens.get(start..position));
+                return (parts, Some(position));
+            }
+            Token::Symbol(CLOSE) => depth = depth.saturating_sub(1),
+            Token::Symbol(SEPARATOR) if depth == 0 => {
+                parts.extend(tokens.get(start..position));
+                start = position.saturating_add(1);
+            }
+            Token::Word(_) | Token::Quoted(_) | Token::Symbol(_) | Token::Literal => {}
+        }
+    }
+    parts.extend(tokens.get(start..));
+    (parts, None)
+}
+
 pub struct Cursor<'tokens> {
     tokens: &'tokens [Token],
 }
@@ -245,48 +278,13 @@ impl<'tokens> Cursor<'tokens> {
         if !self.symbol(OPEN) {
             return Vec::new();
         }
-        let tokens = self.tokens;
-        let mut elements = Vec::new();
-        let mut depth = 0_usize;
-        let mut start = 0;
-        for (position, token) in tokens.iter().enumerate() {
-            match token {
-                Token::Symbol(OPEN) => depth += 1,
-                Token::Symbol(CLOSE) if depth == 0 => {
-                    elements.extend(tokens.get(start..position));
-                    self.advance(position + 1);
-                    return elements;
-                }
-                Token::Symbol(CLOSE) => depth -= 1,
-                Token::Symbol(SEPARATOR) if depth == 0 => {
-                    elements.extend(tokens.get(start..position));
-                    start = position + 1;
-                }
-                Token::Word(_) | Token::Quoted(_) | Token::Symbol(_) | Token::Literal => {}
-            }
-        }
-        elements.extend(tokens.get(start..));
-        self.advance(tokens.len());
+        let (elements, close) = top_level_parts(self.tokens, Unmatched::Ends);
+        self.advance(close.map_or(self.tokens.len(), |position| position.saturating_add(1)));
         elements
     }
 
     pub fn actions(&self) -> Vec<&'tokens [Token]> {
-        let mut actions = Vec::new();
-        let mut depth = 0_usize;
-        let mut start = 0;
-        for (position, token) in self.tokens.iter().enumerate() {
-            match token {
-                Token::Symbol(OPEN) => depth += 1,
-                Token::Symbol(CLOSE) => depth = depth.saturating_sub(1),
-                Token::Symbol(SEPARATOR) if depth == 0 => {
-                    actions.extend(self.tokens.get(start..position));
-                    start = position + 1;
-                }
-                Token::Word(_) | Token::Quoted(_) | Token::Symbol(_) | Token::Literal => {}
-            }
-        }
-        actions.extend(self.tokens.get(start..));
-        actions
+        top_level_parts(self.tokens, Unmatched::Skipped).0
     }
 
     pub fn single_identifier(tokens: &[Token]) -> Option<String> {

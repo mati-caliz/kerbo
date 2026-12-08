@@ -1,7 +1,6 @@
 use tree_sitter::Node;
 
 use super::call_fixes::builtin_fix;
-use super::classes::DEFINITION_FIELD;
 use super::decorators::{decorators_of, is_overload};
 use super::parameters::{Signature, annotation, has_default, matches_annotation};
 use super::qualified::{is_builtin_named, is_typing, qualified_name};
@@ -11,6 +10,7 @@ use crate::lint::python::ast::{
     BLOCK, BODY_FIELD, CLASS, DECORATED, FUNCTION, LEFT_FIELD, NAME_FIELD, NONE, RIGHT_FIELD, named, text,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::DEFINITION_FIELD;
 use crate::syntax::fields::OPERATOR_FIELD;
 
 const EXIT: &str = "__exit__";

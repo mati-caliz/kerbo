@@ -8,6 +8,7 @@ use super::java::{
 };
 use super::java_receivers::simple_type_name;
 use super::java_throws::{LAMBDA, METHOD_REFERENCE};
+use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
 
 const ARGUMENT_LIST: &str = "argument_list";
@@ -97,10 +98,7 @@ fn typed_parameters(callable: Node<'_>, source: &[u8]) -> Vec<(String, String)> 
     let Some(name) = callable.child_by_field_name(NAME_FIELD) else {
         return Vec::new();
     };
-    callable
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(callable, PARAMETERS_FIELD)
         .into_iter()
         .filter(|parameter| [FORMAL_PARAMETER, SPREAD_PARAMETER].contains(&parameter.kind()))
         .filter_map(|parameter| parameter.child_by_field_name(TYPE_FIELD))

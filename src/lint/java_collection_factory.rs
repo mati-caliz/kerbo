@@ -4,8 +4,9 @@ use super::java::{IDENTIFIER, NAME_FIELD, TYPE_FIELD, text, unparenthesized};
 use super::java_collection_builders::built_elements;
 use super::java_sequenced_receivers::{receiver_type, simple_name};
 use super::{LintFinding, LintKind, finding};
+use crate::lint::java::call_arguments;
 use crate::rules::JavaRule;
-use crate::syntax::fields::{ARGUMENTS_FIELD, FIELD_FIELD, OBJECT_FIELD};
+use crate::syntax::fields::{FIELD_FIELD, OBJECT_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const COLLECTION_FACTORIES_RELEASE: u32 = 9;
@@ -20,7 +21,6 @@ const BINARY: &str = "binary_expression";
 const UNARY: &str = "unary_expression";
 const MAP_ENTRY_SIZE: usize = 2;
 const CONSTANT_SEPARATOR: char = '_';
-const COMMENT_SUFFIX: &str = "comment";
 const COLLECTIONS: [&str; 2] = ["Collections", "java.util.Collections"];
 const ARRAYS: [&str; 2] = ["Arrays", "java.util.Arrays"];
 const OBJECTS: [&str; 2] = ["Objects", "java.util.Objects"];
@@ -84,7 +84,7 @@ pub fn reported(root: Node<'_>, source: &[u8], release: Option<u32>) -> Vec<Lint
             let name = call.child_by_field_name(NAME_FIELD)?;
             let kind = KINDS.iter().find(|kind| kind.wrapper == text(name, source))?;
             let receiver = call.child_by_field_name(OBJECT_FIELD)?;
-            let [content] = arguments(call)[..] else {
+            let [content] = call_arguments(call)[..] else {
                 return None;
             };
             if !COLLECTIONS.contains(&text(receiver, source)) {
@@ -98,15 +98,6 @@ pub fn reported(root: Node<'_>, source: &[u8], release: Option<u32>) -> Vec<Lint
                 None,
             ))
         })
-        .collect()
-}
-
-fn arguments(call: Node<'_>) -> Vec<Node<'_>> {
-    call.child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|argument| !argument.kind().ends_with(COMMENT_SUFFIX))
         .collect()
 }
 
@@ -133,7 +124,7 @@ fn replacement(content: Node<'_>, kind: Kind, allows_copy_of: bool, source: &[u8
             if simple_name(text(created, source)) != kind.created {
                 return None;
             }
-            let [copied] = arguments(content)[..] else {
+            let [copied] = call_arguments(content)[..] else {
                 return None;
             };
             let copied = unparenthesized(copied);
@@ -160,7 +151,7 @@ fn fixed_elements(call: Node<'_>, kind: Kind, source: &[u8]) -> Option<&'static 
     if !is_as_list(call, source) || kind.factory == MAP {
         return None;
     }
-    of_elements(&arguments(call), kind, source)
+    of_elements(&call_arguments(call), kind, source)
 }
 
 // `List.of` y compañía no aceptan null ni, en un `Set` o las claves de un `Map`, repetidos.
@@ -257,5 +248,5 @@ fn is_map_view(call: Node<'_>, source: &[u8]) -> bool {
         && call
             .child_by_field_name(NAME_FIELD)
             .is_some_and(|name| MAP_VIEWS.contains(&text(name, source)))
-        && arguments(call).is_empty()
+        && call_arguments(call).is_empty()
 }

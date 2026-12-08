@@ -5,6 +5,7 @@ use super::ast::{
 };
 use super::codegen;
 use crate::fix::Fix;
+use crate::line_bounds::leading_indentation;
 use crate::syntax::fields::{NAME_FIELD, PARAMETERS_FIELD, VALUE_FIELD};
 
 const DEFAULT_PARAMETER: &str = "default_parameter";
@@ -24,15 +25,7 @@ pub fn lambda_to_def_fix(statement: Node<'_>, assignment: Node<'_>, source: &[u8
     if annotation.is_some_and(|annotation| text(annotation, source).contains(CALLABLE)) {
         return None;
     }
-    let line_start = source
-        .get(..statement.start_byte())?
-        .iter()
-        .rposition(|byte| *byte == b'\n')
-        .map_or(0, |position| position.saturating_add(1));
-    let indentation = source.get(line_start..statement.start_byte())?;
-    if !indentation.iter().all(|byte| matches!(byte, b' ' | b'\t')) {
-        return None;
-    }
+    let indentation = leading_indentation(source, statement.start_byte())?;
     let after = source.get(statement.end_byte()..)?;
     let rest = after
         .iter()

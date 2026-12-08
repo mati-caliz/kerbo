@@ -3,13 +3,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
+use super::parse::parse_python;
 use super::run_python::functions;
 use super::settings::Settings;
 use super::truth::{Branch, taken_branch};
 use crate::deploy::python_calls::Call;
-use crate::language::Language;
 use crate::syntax::named_children;
 
 const IMPORT_FROM: &str = "import_from_statement";
@@ -114,9 +114,7 @@ fn factory(apps_root: &Path, module: &str, function: &str, settings: &Settings) 
 
 fn read_factory(file: &Path, name: &str, settings: &Settings) -> Option<Factory> {
     let source = fs::read(file).ok()?;
-    let mut parser = Parser::new();
-    parser.set_language(&Language::Python.grammar()?).ok()?;
-    let tree = parser.parse(&source, None)?;
+    let tree = parse_python(&source)?;
     let function = functions(tree.root_node(), &source)
         .into_iter()
         .rev()

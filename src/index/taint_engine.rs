@@ -8,6 +8,7 @@ use crate::rules::TaintRule;
 // Las vueltas para que lo que devuelve un método llegue a quien lo llama a través de otros; alcanza
 // de sobra para las cadenas de un proyecto real y corta la recursión.
 const MAX_PASSES: usize = 16;
+const QUALIFIER_SEPARATOR: char = '.';
 
 // Un método: el archivo y su posición en el resumen de ese archivo.
 pub type MethodId = (usize, usize);
@@ -33,6 +34,76 @@ pub fn mentions_source<'summary>(mut methods: impl Iterator<Item = &'summary Tai
                 .any(|call| has(&call.receiver_flow) || call.arguments.iter().any(has))
             || method.sinks.iter().any(|sink| sink.arguments.iter().any(has))
     })
+}
+
+// Los métodos de todos los archivos, cada uno con su archivo y su posición.
+pub fn numbered_methods<'summary>(
+    files: impl Iterator<Item = &'summary [TaintMethod]>,
+) -> Vec<(MethodId, &'summary TaintMethod)> {
+    files
+        .enumerate()
+        .flat_map(|(file, taints)| {
+            taints
+                .iter()
+                .enumerate()
+                .map(move |(method, taint)| ((file, method), taint))
+        })
+        .collect()
+}
+
+// Los métodos por su nombre completo: el módulo (o el paquete) de su archivo y su nombre.
+pub fn qualified_methods(
+    modules: &[String],
+    methods: &[(MethodId, &TaintMethod)],
+) -> HashMap<String, MethodId> {
+    methods
+        .iter()
+        .filter_map(|(id, method)| {
+            let module = modules.get(id.0)?;
+            Some((format!("{module}{QUALIFIER_SEPARATOR}{}", method.name), *id))
+        })
+        .collect()
+}
+
+// A dónde puede ir cada llamada de cada método: `resolve` recibe la llamada y el módulo de quien llama.
+pub fn call_candidates(
+    modules: &[String],
+    methods: &[(MethodId, &TaintMethod)],
+    resolve: impl Fn(&TaintCall, &str) -> Callees,
+) -> HashMap<MethodId, Vec<Callees>> {
+    methods
+        .iter()
+        .map(|(id, method)| {
+            let caller_module = modules.get(id.0).map(String::as_str).unwrap_or_default();
+            let per_call = method
+                .calls
+                .iter()
+                .map(|call| resolve(call, caller_module))
+                .collect();
+            (*id, per_call)
+        })
+        .collect()
+}
+
+// El cruce de una familia de archivos, cada uno con sus métodos y su módulo: `resolver` arma con
+// los métodos y los módulos lo que hace falta para saber a dónde va una llamada, `callees` lo usa
+// para cada llamada y `kind_of` da el tipo de cada sumidero.
+pub fn tainted_files<'summary, Resolver>(
+    files: Vec<(&'summary [TaintMethod], String)>,
+    resolver: impl FnOnce(&[String], &[(MethodId, &'summary TaintMethod)]) -> Resolver,
+    callees: impl Fn(&TaintCall, &str, &Resolver) -> Callees,
+    kind_of: impl Fn(&TaintSink) -> Option<SinkKind>,
+) -> Vec<Vec<LintFinding>> {
+    if !mentions_source(files.iter().flat_map(|(taints, _)| taints.iter())) {
+        return files.iter().map(|_| Vec::new()).collect();
+    }
+    let (taints, modules): (Vec<_>, Vec<String>) = files.into_iter().unzip();
+    let methods = numbered_methods(taints.iter().copied());
+    let resolution = resolver(&modules, &methods);
+    let candidates = call_candidates(&modules, &methods, |call, caller| {
+        callees(call, caller, &resolution)
+    });
+    Engine::new(methods, candidates).findings(taints.len(), kind_of)
 }
 
 // El cruce de los resúmenes de todos los métodos, igual para todos los lenguajes: cada uno da a

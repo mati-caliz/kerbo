@@ -11,6 +11,7 @@ use crate::lint::python::ast::{COMMENT, DECORATED, NAME_FIELD, named, text};
 use crate::lint::python::fix_edits::point_of;
 use crate::rules::PythonRule;
 use crate::syntax::fields::TYPE_PARAMETERS_FIELD;
+use crate::syntax::leaves_and_comments;
 
 const TYPING: &str = "typing";
 const SELF: &str = "Self";
@@ -94,7 +95,7 @@ pub fn self_type_variable_fix(
             ranges.push((start, end, self_name.clone()));
         }
     }
-    let comments = comments_in(holder);
+    let comments = leaves_and_comments(holder).1;
     let takes_comment = ranges.iter().any(|(start, end, _)| {
         comments
             .iter()
@@ -142,20 +143,8 @@ fn parameter_removal(function: Node<'_>, parameter: Node<'_>) -> Option<(usize, 
     Some((previous.end_byte(), parameter.end_byte()))
 }
 
-fn comments_in(node: Node<'_>) -> Vec<Node<'_>> {
-    let mut found = Vec::new();
-    let mut pending = vec![node];
-    while let Some(current) = pending.pop() {
-        if current.kind() == COMMENT {
-            found.push(current);
-        }
-        let mut cursor = current.walk();
-        pending.extend(current.children(&mut cursor));
-    }
-    found
-}
-
-fn byte_at(source: &[u8], at: Point) -> usize {
+// El byte donde está el punto (fila y columna en bytes).
+pub fn byte_at(source: &[u8], at: Point) -> usize {
     let line_start = source
         .split(|byte| *byte == LINE_FEED)
         .take(at.row)

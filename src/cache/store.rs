@@ -1,6 +1,5 @@
 use std::fs::{self, File, OpenOptions};
 use std::path::{Path, PathBuf};
-use std::process;
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -8,10 +7,10 @@ use rayon::prelude::*;
 
 use super::key::CacheKey;
 use super::shard::{Entry, Shard};
+use crate::atomic_file::write_atomically;
 
 const SHARD_COUNT: usize = 256;
 const SHARD_EXTENSION: &str = "bin";
-const TEMPORARY_EXTENSION: &str = "tmp";
 const LOCK_EXTENSION: &str = "lock";
 const STAMP_REFRESH: Duration = Duration::from_hours(24);
 const SIZE_PREFIX: usize = size_of::<u32>();
@@ -137,14 +136,6 @@ fn lock_shard(shard: &Path) -> Option<File> {
         .ok()?;
     lock.lock().ok()?;
     Some(lock)
-}
-
-fn write_atomically(path: &Path, bytes: &[u8]) {
-    let temporary = path.with_extension(format!("{}.{TEMPORARY_EXTENSION}", process::id()));
-    let written = fs::write(&temporary, bytes).and_then(|()| fs::rename(&temporary, path));
-    if written.is_err() {
-        let _removed = fs::remove_file(&temporary);
-    }
 }
 
 fn compress(bytes: &[u8]) -> Vec<u8> {

@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
-use super::java::{IDENTIFIER, NAME_FIELD, TYPE_FIELD, VARIABLE_DECLARATOR, text, unparenthesized};
+use super::java::local_declarators;
+use super::java::{IDENTIFIER, NAME_FIELD, TYPE_FIELD, text, unparenthesized};
 use super::java_fall_through::cannot_complete_normally;
 use super::java_receivers::declared_type;
 use super::{LintFinding, LintKind, finding};
@@ -12,7 +13,6 @@ use crate::syntax::fields::{
 use crate::syntax::{descendants, named_children};
 
 const PATTERNS_RELEASE: u32 = 16;
-const LOCAL_VARIABLE: &str = "local_variable_declaration";
 const CAST: &str = "cast_expression";
 const INSTANCEOF: &str = "instanceof_expression";
 const BINARY: &str = "binary_expression";
@@ -60,15 +60,9 @@ pub fn reported(root: Node<'_>, source: &[u8], release: Option<u32>) -> Vec<Lint
     if release.is_some_and(|release| release < PATTERNS_RELEASE) {
         return Vec::new();
     }
-    descendants(root)
+    local_declarators(root)
         .into_iter()
-        .filter(|node| node.kind() == LOCAL_VARIABLE)
-        .flat_map(|declaration| {
-            named_children(declaration)
-                .into_iter()
-                .filter(|child| child.kind() == VARIABLE_DECLARATOR)
-                .filter_map(move |declarator| replaceable(declaration, declarator, source))
-        })
+        .filter_map(|(declaration, declarator)| replaceable(declaration, declarator, source))
         .collect()
 }
 
@@ -305,7 +299,8 @@ pub(super) fn instance_of_in<'tree>(
     }
 }
 
-fn assigns(statement: Node<'_>, variable: &str, source: &[u8]) -> bool {
+// Si algo debajo del nodo le asigna a la variable o la incrementa.
+pub(super) fn assigns(statement: Node<'_>, variable: &str, source: &[u8]) -> bool {
     descendants(statement).into_iter().any(|node| {
         let target = match node.kind() {
             ASSIGNMENT => node.child_by_field_name(LEFT_FIELD),

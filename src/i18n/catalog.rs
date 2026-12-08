@@ -2,6 +2,13 @@ use crate::formatter::Unparsable;
 use crate::lint::LintKind;
 use crate::rules::{JavaRule, RuleId};
 
+mod language_dispatch;
+
+pub use language_dispatch::{advisory_aliases, paired_text};
+pub(crate) use language_dispatch::{
+    code_rule_texts, family_lookup, lint_text, message_text, notice_text, problem_text,
+};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Explanation {
     pub fix: &'static str,
@@ -346,8 +353,6 @@ pub fn with_subject(description: &str, subject: &str) -> String {
 
 pub trait Catalog: Sync {
     fn text(&self, text: Text) -> &'static str;
-    fn rule_description(&self, rule: RuleId) -> &'static str;
-    fn explanation(&self, rule: RuleId) -> Explanation;
     fn message(&self, message: &Message) -> String;
     fn cheat(&self, cheat: &Cheat) -> String;
     fn lint(&self, kind: LintKind, subject: &str) -> String;

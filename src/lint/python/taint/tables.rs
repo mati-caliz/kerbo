@@ -1,5 +1,8 @@
 use crate::lint::taint::SinkKind;
-use crate::lint::taint::responses::is_named_html_escape;
+pub use crate::lint::taint::commands::{is_shell, is_shell_command_flag};
+use crate::lint::taint::{escape_kind, kind_listed};
+
+const QUALIFIER: char = '.';
 
 // Los objetos que traen lo que manda el usuario (el `request` de Flask, Django o Starlette, también
 // como atributo: `self.request`) y lo que se lee de ellos.
@@ -280,17 +283,15 @@ pub fn gives_clean_result(name: &str) -> bool {
 
 // El tipo de sumidero de una función por su nombre completo, o de un método por su nombre.
 pub fn function_sink(qualified: &str) -> Option<SinkKind> {
-    if SQL_FUNCTIONS.contains(&qualified) {
-        Some(SinkKind::Sql)
-    } else if COMMAND_FUNCTIONS.contains(&qualified) {
-        Some(SinkKind::Command)
-    } else if PATH_FUNCTIONS.contains(&qualified) {
-        Some(SinkKind::Path)
-    } else if HTML_FUNCTIONS.contains(&qualified) {
-        Some(SinkKind::Html)
-    } else {
-        None
-    }
+    kind_listed(
+        qualified,
+        &[
+            (SQL_FUNCTIONS, SinkKind::Sql),
+            (COMMAND_FUNCTIONS, SinkKind::Command),
+            (PATH_FUNCTIONS, SinkKind::Path),
+            (HTML_FUNCTIONS, SinkKind::Html),
+        ],
+    )
 }
 
 // Lo que arma una sentencia de SQLAlchemy (`select`, `insert(...).values(...)`): los datos van como
@@ -362,16 +363,13 @@ pub fn creates_map(qualified: &str) -> bool {
 
 // Para qué sumideros deja de ser peligroso lo que devuelve esta función.
 pub fn escapes(qualified: &str) -> Option<SinkKind> {
-    let simple = qualified.rsplit('.').next().unwrap_or(qualified).to_lowercase();
-    if HTML_ESCAPES.contains(&qualified) || is_named_html_escape(&simple) {
-        Some(SinkKind::Html)
-    } else if COMMAND_ESCAPES.contains(&qualified) {
-        Some(SinkKind::Command)
-    } else if PATH_ESCAPES.contains(&qualified) {
-        Some(SinkKind::Path)
-    } else {
-        None
-    }
+    escape_kind(
+        qualified,
+        &[QUALIFIER],
+        &[
+            (HTML_ESCAPES, SinkKind::Html),
+            (COMMAND_ESCAPES, SinkKind::Command),
+            (PATH_ESCAPES, SinkKind::Path),
+        ],
+    )
 }
-
-pub use crate::lint::taint::commands::{is_shell, is_shell_command_flag};

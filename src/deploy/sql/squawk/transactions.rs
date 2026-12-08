@@ -2,6 +2,7 @@ use super::statement::{Transaction, transaction, violation};
 use super::types::create_table_arguments;
 use crate::deploy::Violation;
 use crate::deploy::sql::cursor::Cursor;
+use crate::deploy::sql::cursor::TABLE_QUALIFIERS;
 use crate::deploy::sql::lexer::{Token, TokenKind};
 use crate::rules::MigrationRule;
 
@@ -11,7 +12,6 @@ const SLOW_FIRST_WORDS: &[&str] = &[
     "alter", "drop", "cluster", "comment", "import", "load", "lock", "refresh", "reindex", "truncate",
     "vacuum",
 ];
-const TABLE_QUALIFIERS: &[&str] = &["global", "local", "temp", "temporary", "unlogged"];
 const MAX_IDENTIFIER_BYTES: usize = 63;
 const ALEMBIC_VERSION: &str = "alembic_version";
 

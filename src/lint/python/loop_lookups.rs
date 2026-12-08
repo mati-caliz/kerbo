@@ -1,14 +1,16 @@
 use tree_sitter::Node;
 
 use super::Report;
+use super::ast::climb_containers;
 use super::ast::{
-    ASSIGNMENT, ATTRIBUTE, CALL, CLASS, COMMENT, FUNCTION, FUNCTION_FIELD, IDENTIFIER, LAMBDA, LEFT_FIELD,
+    ASSIGNMENT, ATTRIBUTE, CALL, CLASS, FUNCTION, FUNCTION_FIELD, IDENTIFIER, LAMBDA, LEFT_FIELD,
     RIGHT_FIELD, SUBSCRIPT, TUPLE, VALUE_FIELD, named, text, unparenthesized,
 };
 use super::fix_edits::{commented_unsafe, pad};
 use super::known_types::{assigned_value, is_binding};
 use super::loop_variable_reads::is_load;
-use crate::fix::{Fix, TextEdit, TextPoint};
+use super::tail_statements::single_statement;
+use crate::fix::{Fix, TextEdit};
 use crate::rules::PythonRule;
 use crate::syntax::fields::{ALTERNATIVE_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, BODY_FIELD, OBJECT_FIELD};
 
@@ -49,13 +51,6 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
         .collect()
 }
 
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
-}
-
 fn loop_reports(statement: Node<'_>, source: &[u8]) -> Vec<Report> {
     let mut found: Vec<Report> = yield_in_for_loop(statement, source).into_iter().collect();
     found.extend(unnecessary_index_lookups(statement, source));
@@ -71,7 +66,7 @@ fn yield_in_for_loop(statement: Node<'_>, source: &[u8]) -> Option<Report> {
     let target = statement.child_by_field_name(LEFT_FIELD)?;
     let only = single_statement(statement.child_by_field_name(BODY_FIELD))
         .filter(|only| only.kind() == EXPRESSION_STATEMENT)?;
-    let yielded = significant(only)
+    let yielded = named(only)
         .first()
         .copied()
         .filter(|value| value.kind() == YIELD)?;
@@ -79,7 +74,7 @@ fn yield_in_for_loop(statement: Node<'_>, source: &[u8]) -> Option<Report> {
         .split_whitespace()
         .nth(1)
         .is_some_and(|word| word == "from");
-    let value = *significant(yielded).first()?;
+    let value = *named(yielded).first()?;
     let names = same_names(target, value, source)?;
     let scope = std::iter::successors(statement.parent(), Node::parent)
         .find(|ancestor| SCOPES.contains(&ancestor.kind()))?;
@@ -125,8 +120,8 @@ fn same_names<'source>(
     if !PAIR_TARGETS.contains(&target.kind()) || !YIELDED_TUPLES.contains(&value.kind()) {
         return None;
     }
-    let targets = significant(target);
-    let values = significant(value);
+    let targets = named(target);
+    let values = named(value);
     if targets.len() != values.len() {
         return None;
     }
@@ -145,7 +140,7 @@ fn unnecessary_index_lookups(statement: Node<'_>, source: &[u8]) -> Vec<Report> 
     else {
         return Vec::new();
     };
-    let names = significant(target);
+    let names = named(target);
     let [index, value] = names.as_slice() else {
         return Vec::new();
     };
@@ -186,7 +181,7 @@ fn unnecessary_index_lookups(statement: Node<'_>, source: &[u8]) -> Vec<Report> 
             && node.child_by_field_name(VALUE_FIELD).is_some_and(|object| {
                 object.kind() == IDENTIFIER && text(object, source) == text(sequence, source)
             })
-            && matches!(significant(node).as_slice(), [_, key] if key.kind() == IDENTIFIER && text(*key, source) == text(*index, source))
+            && matches!(named(node).as_slice(), [_, key] if key.kind() == IDENTIFIER && text(*key, source) == text(*index, source))
             && is_load_subscript(node);
         if looks_up {
             let fix = lookup_fix(node, *index, *value, source);
@@ -198,11 +193,7 @@ fn unnecessary_index_lookups(statement: Node<'_>, source: &[u8]) -> Vec<Report> 
 // Como ruff: el subíndice pasa a la variable del loop, con un no-op sobre las dos variables para que
 // otro arreglo que las cambie no vaya en la misma vuelta.
 fn lookup_fix(subscript: Node<'_>, index: Node<'_>, value: Node<'_>, source: &[u8]) -> Fix {
-    let rewrite = |node: Node<'_>, replacement: &str| TextEdit {
-        start: TextPoint::from_point(node.start_position()),
-        end: TextPoint::from_point(node.end_position()),
-        replacement: replacement.to_owned(),
-    };
+    let rewrite = |node: Node<'_>, replacement: &str| TextEdit::over(node, replacement.to_owned());
     let name = text(value, source);
     let edits = vec![
         rewrite(subscript, name),
@@ -217,7 +208,7 @@ fn indexed_sequence<'tree>(iterable: Node<'tree>, source: &[u8]) -> Option<(Pyth
         return None;
     }
     let function = iterable.child_by_field_name(FUNCTION_FIELD)?;
-    let arguments = significant(iterable.child_by_field_name(ARGUMENTS_FIELD)?);
+    let arguments = named(iterable.child_by_field_name(ARGUMENTS_FIELD)?);
     if function.kind() == ATTRIBUTE {
         let object = function
             .child_by_field_name(OBJECT_FIELD)
@@ -243,13 +234,8 @@ fn collect_in_order<'tree>(node: Option<Node<'tree>>, nodes: &mut Vec<Node<'tree
         collect_in_order(Some(child), nodes);
     }
 }
-fn is_load_subscript(subscript: Node<'_>) -> bool {
-    let mut child = subscript;
-    let mut parent = subscript.parent();
-    while let Some(container) = parent.filter(|container| TARGET_CONTAINERS.contains(&container.kind())) {
-        child = container;
-        parent = container.parent();
-    }
+pub fn is_load_subscript(subscript: Node<'_>) -> bool {
+    let (child, parent) = climb_containers(subscript, &TARGET_CONTAINERS);
     parent.is_none_or(|parent| match parent.kind() {
         ASSIGNMENT | "augmented_assignment" | FOR => parent
             .child_by_field_name(LEFT_FIELD)
@@ -290,7 +276,7 @@ fn unnecessary_list_cast(statement: Node<'_>, source: &[u8]) -> Option<Report> {
     if !is_list {
         return None;
     }
-    let arguments = significant(call.child_by_field_name(ARGUMENTS_FIELD)?);
+    let arguments = named(call.child_by_field_name(ARGUMENTS_FIELD)?);
     let [iterable] = arguments.as_slice() else {
         return None;
     };
@@ -351,13 +337,6 @@ fn flattened_targets(target: Node<'_>) -> Vec<Node<'_>> {
         named(target)
     } else {
         vec![target]
-    }
-}
-fn single_statement(body: Option<Node<'_>>) -> Option<Node<'_>> {
-    let statements = significant(body?);
-    match statements.as_slice() {
-        [only] => Some(*only),
-        _ => None,
     }
 }
 fn is_async(statement: Node<'_>, source: &[u8]) -> bool {

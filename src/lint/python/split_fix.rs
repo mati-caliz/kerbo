@@ -3,13 +3,11 @@ use tree_sitter::Node;
 use super::ast::{CONCATENATED_STRING, NONE, named, string_prefix, text};
 use super::escapes::text_value;
 use super::fix_edits::commented_unsafe;
+use super::splits::radix_and_digits;
 use crate::fix::Fix;
 use crate::syntax::fields::ARGUMENT_FIELD;
 
 const UNARY: &str = "unary_operator";
-const DIGIT_SEPARATOR: char = '_';
-const RADIX_PREFIXES: [(&str, u32); 3] = [("0x", 16), ("0o", 8), ("0b", 2)];
-const DECIMAL_RADIX: u32 = 10;
 const RAW: [char; 2] = ['r', 'R'];
 const UNSPLIT: i64 = -1;
 const ELEMENT_SEPARATOR: &str = ", ";
@@ -68,13 +66,7 @@ fn integer_value(node: Node<'_>, source: &[u8]) -> Option<i64> {
     if node.kind() == UNARY {
         return integer_value(node.child_by_field_name(ARGUMENT_FIELD)?, source).map(|value| -value);
     }
-    let digits = text(node, source)
-        .replace(DIGIT_SEPARATOR, "")
-        .to_ascii_lowercase();
-    let (radix, digits) = RADIX_PREFIXES
-        .iter()
-        .find_map(|(prefix, radix)| digits.strip_prefix(prefix).map(|rest| (*radix, rest.to_owned())))
-        .unwrap_or_else(|| (DECIMAL_RADIX, digits.clone()));
+    let (radix, digits) = radix_and_digits(text(node, source));
     i64::from_str_radix(&digits, radix).ok()
 }
 

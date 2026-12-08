@@ -7,27 +7,19 @@ reglas.json tiene {"why_constant": "BASHISM_WHY", "rules": [{"code": "sc3043", "
 "en": [...], "es": [...]}]}, con los textos en el orden de RuleText::new (título, qué hacer, por qué,
 ejemplo). Un `null` en el "por qué" usa why_constant, que se define en i18n/<idioma>/shell.rs.
 """
-import io
 import json
-import os
+import pathlib
 import re
 import sys
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+from kerbo_source import exists, read, write
+
 COMMENTS = {
     'english': 'ShellCheck rules beyond the original set.',
     'spanish': 'Reglas de ShellCheck más allá del conjunto original.',
 }
-
-
-def read(path):
-    return io.open(os.path.join(ROOT, path), encoding='utf-8', newline='').read()
-
-
-def write(path, text):
-    full = os.path.join(ROOT, path)
-    os.makedirs(os.path.dirname(full), exist_ok=True)
-    io.open(full, 'w', encoding='utf-8', newline='\n').write(text)
 
 
 def variant(code):
@@ -64,10 +56,9 @@ def register_severity(rules):
 
 def register_texts(data, catalog, language, key):
     path = f'src/i18n/{language}/shell/{catalog}.rs'
-    full = os.path.join(ROOT, path)
     constant = f'{catalog.upper()}_TEXTS'
     why = data.get('why_constant')
-    if os.path.exists(full):
+    if exists(path):
         text = read(path)
     else:
         shared = f'use super::{why};\n' if why else ''
@@ -86,24 +77,22 @@ def register_texts(data, catalog, language, key):
     write(path, text[:end] + entries + text[end:])
 
 
-def wire_catalog(catalog, language):
-    path = f'src/i18n/{language}/shell.rs'
+def wire_catalog(catalog):
+    path = 'src/i18n/catalog.rs'
     text = read(path)
-    constant = f'{catalog.upper()}_TEXTS'
-    if f'mod {catalog};' in text:
+    if f'        mod {catalog};\n' in text:
         return
-    text = text.replace('mod analytics;\n', f'mod analytics;\nmod {catalog};\n', 1)
-    text = text.replace('use analytics::ANALYTICS_TEXTS;\n', f'use analytics::ANALYTICS_TEXTS;\nuse {catalog}::{constant};\n', 1)
-    chain = '            .chain(ANALYTICS_TEXTS.iter())\n'
-    assert chain in text, path
-    write(path, text.replace(chain, chain + f'            .chain({constant}.iter())\n', 1))
+    module = '        mod analytics;\n'
+    table = '                        &analytics::ANALYTICS_TEXTS,\n'
+    assert text.count(module) == 1 and text.count(table) == 1, path
+    text = text.replace(module, module + f'        mod {catalog};\n')
+    write(path, text.replace(table, table + f'                        &{catalog}::{catalog.upper()}_TEXTS,\n'))
 
 
 def main():
-    data = json.load(io.open(sys.argv[1], encoding='utf-8'))
+    data = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))
     catalog = sys.argv[2]
-    wire_catalog(catalog, 'english')
-    wire_catalog(catalog, 'spanish')
+    wire_catalog(catalog)
     for rule in data['rules']:
         assert len(rule['en']) == 4 and len(rule['es']) == 4, rule['code']
     register_family(data['rules'])

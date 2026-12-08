@@ -4,6 +4,7 @@ use super::java::{NAME_FIELD, has_modifier, text};
 use super::java_receivers::supertypes;
 use crate::syntax::fields::{PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
 const READ_RESOLVE: &str = "readResolve";
 const READ_OBJECT: &str = "readObject";
@@ -52,10 +53,7 @@ fn declares_read_object(body: Node<'_>, source: &[u8]) -> bool {
 }
 
 fn parameter_types<'source>(method: Node<'_>, source: &'source [u8]) -> Vec<&'source str> {
-    method
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(method, PARAMETERS_FIELD)
         .into_iter()
         .filter(|parameter| parameter.kind() == FORMAL_PARAMETER)
         .filter_map(|parameter| parameter.child_by_field_name(TYPE_FIELD))

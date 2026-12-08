@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
-use super::classpath::{PARTIAL_EXTENSION, hide_window};
+use super::classpath::{PARTIAL_EXTENSION, run_silently};
 
 pub const BUILD_FILES: &[&str] = &[
     "build.gradle",
@@ -61,16 +61,12 @@ pub fn ask_gradle(root: &Path, saved: &Path) -> Option<String> {
         .arg(INIT_ARGUMENT)
         .arg(&script)
         .arg(format!("{OUTPUT_PROPERTY}{}", partial.display()))
-        .arg(TASK)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    hide_window(&mut command);
-    let finished = command.status().ok();
+        .arg(TASK);
+    let succeeded = run_silently(&mut command);
     let contents = fs::read_to_string(&partial).ok();
     drop(fs::remove_file(&partial));
     drop(fs::remove_file(&script));
-    finished?.success().then_some(contents).flatten()
+    succeeded.then_some(contents).flatten()
 }
 
 fn gradle_command(root: &Path) -> Command {

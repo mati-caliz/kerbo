@@ -2,14 +2,14 @@ use tree_sitter::Node;
 
 use super::model::{BindingKind, Model, Resolution};
 use super::pep::is_typing_only;
-use crate::fix::{TextEdit, TextPoint};
+use crate::fix::TextEdit;
+use crate::line_bounds::full_line_end;
 use crate::lint::python::ast::{
     ALIASED_IMPORT, COMMENT, EXPRESSION_STATEMENT, FUTURE_IMPORT, IMPORT, IMPORT_FROM, MODULE_NAME_FIELD,
     NAME_FIELD, STRING, WILDCARD_IMPORT, fields, named, text,
 };
 use crate::lint::python::fix_edits::point_of;
 
-const LINE_FEED: u8 = b'\n';
 const MODULE_SEPARATOR: char = '.';
 const COMMA: &str = ",";
 const CLOSING: &str = ")";
@@ -112,11 +112,7 @@ fn existing_import<'tree>(model: &Model<'tree>, request: ImportRequest<'_>) -> O
 }
 
 fn no_op(statement: Node<'_>, source: &[u8]) -> TextEdit {
-    TextEdit {
-        start: TextPoint::from_point(statement.start_position()),
-        end: TextPoint::from_point(statement.end_position()),
-        replacement: text(statement, source).to_owned(),
-    }
+    TextEdit::over(statement, text(statement, source).to_owned())
 }
 
 fn top_level_imports(root: Node<'_>) -> Vec<Node<'_>> {
@@ -199,7 +195,7 @@ pub fn add_import(source: &[u8], root: Node<'_>, at: Node<'_>, statement: &str) 
         .collect();
     let offset = preceding.map_or_else(
         || start_of_file(&body, source),
-        |import| line_end(source, import.end_byte()),
+        |import| full_line_end(source, import.end_byte()),
     );
     let point = point_of(source, offset);
     TextEdit {
@@ -225,26 +221,17 @@ fn has_future_annotations(at: Node<'_>, source: &[u8]) -> bool {
         })
 }
 
-fn line_end(source: &[u8], offset: usize) -> usize {
-    source
-        .get(offset..)
-        .and_then(|rest| rest.iter().position(|byte| *byte == LINE_FEED))
-        .map_or(source.len(), |newline| {
-            offset.saturating_add(newline).saturating_add(1)
-        })
-}
-
 // `Insertion::start_of_file`: después del docstring y de los comentarios que siguen al principio.
 fn start_of_file(body: &[Node<'_>], source: &[u8]) -> usize {
     let docstring = body.first().filter(|first| {
         first.kind() == EXPRESSION_STATEMENT
             && named(**first).first().is_some_and(|value| value.kind() == STRING)
     });
-    let mut location = docstring.map_or(0, |docstring| line_end(source, docstring.end_byte()));
+    let mut location = docstring.map_or(0, |docstring| full_line_end(source, docstring.end_byte()));
     let mut cursor = location;
     let mut seen_comment = false;
     while cursor < source.len() {
-        let end = line_end(source, cursor);
+        let end = full_line_end(source, cursor);
         let line = String::from_utf8_lossy(source.get(cursor..end).unwrap_or_default());
         let trimmed = line.trim();
         if trimmed.is_empty() {

@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use tree_sitter::Node;
 
+use crate::lint::taint::aliases;
 use crate::syntax::fields::{ALIAS_FIELD, MODULE_NAME_FIELD, NAME_FIELD};
 use crate::syntax::{descendants, named_children};
 
@@ -109,13 +110,8 @@ impl Imports {
     // El nombre completo de algo escrito con un alias del archivo (`utils.f` con `from helpers import
     // utils` es `helpers.utils.f`); sin alias, nada.
     pub fn qualify(&self, written: &str) -> Option<String> {
-        let (first, rest) = written
-            .split_once(QUALIFIER_SEPARATOR)
-            .map_or((written, None), |(first, rest)| (first, Some(rest)));
-        let module = self.aliases.get(first)?;
-        Some(rest.map_or_else(
-            || module.clone(),
-            |rest| format!("{module}{QUALIFIER_SEPARATOR}{rest}"),
-        ))
+        aliases::qualify(&self.aliases, written, |module, member| {
+            format!("{module}{QUALIFIER_SEPARATOR}{member}")
+        })
     }
 }

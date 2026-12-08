@@ -4,6 +4,7 @@ use crate::syntax::descendants;
 use tree_sitter::Node;
 
 use super::Report;
+use super::ast::chained_targets;
 use super::ast::{
     ASSIGNMENT, ATTRIBUTE, ATTRIBUTE_FIELD, BLOCK, BODY_FIELD, CLASS, COMMENT, EXPRESSION_STATEMENT,
     FUNCTION, IDENTIFIER, KEYWORD_ARGUMENT, LAMBDA, LEFT_FIELD, LIST, NAME_FIELD, RIGHT_FIELD, TUPLE,
@@ -129,15 +130,7 @@ fn redeclared_names(assignment: Node<'_>, source: &[u8]) -> Vec<Report> {
     if is_chain_link || assignment.child_by_field_name(TYPE_FIELD).is_some() {
         return Vec::new();
     }
-    let mut targets = Vec::new();
-    let mut current = assignment;
-    loop {
-        targets.extend(current.child_by_field_name(LEFT_FIELD));
-        match current.child_by_field_name(RIGHT_FIELD) {
-            Some(right) if right.kind() == ASSIGNMENT => current = right,
-            _ => break,
-        }
-    }
+    let targets = chained_targets(assignment);
     let mut seen = Vec::new();
     let mut found = Vec::new();
     for target in targets {

@@ -1,6 +1,8 @@
 use tree_sitter::Node;
 
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
+use crate::line_bounds::leading_indentation;
+use crate::line_bounds::{full_line_end, line_start};
 use crate::lint::python::ast::{
     BODY_FIELD, COMMENT, EXPRESSION_STATEMENT, FUNCTION, IMPORT, IMPORT_FROM, NAME_FIELD, STRING, named, text,
 };
@@ -28,19 +30,12 @@ pub fn mutable_default_fix(parameter: Node<'_>, default: Node<'_>, source: &[u8]
         .filter(|statement| statement.kind() != COMMENT)
         .collect();
     let first = *statements.first()?;
-    let mut edits = vec![TextEdit {
-        start: TextPoint::from_point(default.start_position()),
-        end: TextPoint::from_point(default.end_position()),
-        replacement: NONE_TEXT.to_owned(),
-    }];
+    let mut edits = vec![TextEdit::over(default, NONE_TEXT.to_owned())];
     if statements.iter().all(|statement| is_placeholder(*statement)) {
         return Some(Fix::from_edits(source, edits).marked_unsafe());
     }
-    let first_line_start = line_start(source, first.start_byte());
-    let indentation = source.get(first_line_start..first.start_byte())?;
-    if !indentation.iter().all(|byte| matches!(byte, b' ' | b'\t')) {
-        return None;
-    }
+    let indentation = leading_indentation(source, first.start_byte())?;
+    let first_line_start = first.start_byte().saturating_sub(indentation.len());
     let name = text(parameter.child_by_field_name(NAME_FIELD)?, source);
     let indentation = String::from_utf8_lossy(indentation);
     let mut content = format!(
@@ -86,20 +81,4 @@ fn is_preamble(statement: Node<'_>) -> bool {
             && named(statement)
                 .first()
                 .is_some_and(|value| value.kind() == STRING))
-}
-
-fn line_start(source: &[u8], offset: usize) -> usize {
-    source
-        .get(..offset)
-        .and_then(|before| before.iter().rposition(|byte| *byte == LINE_FEED))
-        .map_or(0, |position| position.saturating_add(1))
-}
-
-fn full_line_end(source: &[u8], offset: usize) -> usize {
-    source
-        .get(offset..)
-        .and_then(|after| after.iter().position(|byte| *byte == LINE_FEED))
-        .map_or(source.len(), |position| {
-            offset.saturating_add(position).saturating_add(1)
-        })
 }

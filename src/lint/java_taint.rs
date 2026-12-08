@@ -14,6 +14,7 @@ use super::java_receivers::{StaticImports, Variables};
 use crate::lint::taint::{Atom, Flow, State, TaintMethod, Value};
 use crate::syntax::fields::{BODY_FIELD, PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 use statements::Interpreter;
 
 const FORMAL_PARAMETER: &str = "formal_parameter";
@@ -28,10 +29,7 @@ pub fn taint_method(
 ) -> Option<TaintMethod> {
     let body = declaration.child_by_field_name(BODY_FIELD)?;
     let name = text(declaration.child_by_field_name(NAME_FIELD)?, source).to_owned();
-    let parameters = declaration
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    let parameters = named_children_of(declaration, PARAMETERS_FIELD)
         .into_iter()
         .filter(|parameter| parameter.kind() == FORMAL_PARAMETER || parameter.kind() == SPREAD_PARAMETER)
         .collect::<Vec<_>>();

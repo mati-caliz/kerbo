@@ -3,7 +3,7 @@ use tree_sitter::Node;
 use super::builtin_calls::{arguments, keyword_value};
 use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::model::Model;
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
 use crate::lint::python::ast::{
     ATTRIBUTE, CALL, FUNCTION_FIELD, LEFT_FIELD, OBJECT_FIELD, SUBSCRIPT, VALUE_FIELD, string_prefix, text,
     unparenthesized,
@@ -42,11 +42,7 @@ pub fn library_fix(rule: PythonRule, model: &Model<'_>, call: Node<'_>, source: 
                 style: ImportStyle::ImportFrom,
             };
             let (binding, import) = get_or_import_member(model, source, call, request)?;
-            let reference = TextEdit {
-                start: TextPoint::from_point(call.start_position()),
-                end: TextPoint::from_point(call.end_position()),
-                replacement: format!("{binding}.cwd()"),
-            };
+            let reference = TextEdit::over(call, format!("{binding}.cwd()"));
             Some(Fix::from_edits(source, vec![reference, import]).marked_unsafe())
         }
         (PythonRule::FURB181, _) => {

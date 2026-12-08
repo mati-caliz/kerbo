@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::model::{Model, ScopeKind};
 use super::qualified::qualified_name;
+use crate::lint::python::ast::without_alias;
 use crate::lint::python::ast::{
     ARGUMENTS_FIELD, ATTRIBUTE, ATTRIBUTE_FIELD, CALL, CLASS, DECORATED, FUNCTION, FUNCTION_FIELD,
     IDENTIFIER, NAME_FIELD, OBJECT_FIELD, VALUE_FIELD, named, text,
@@ -55,7 +56,6 @@ const WITH: &str = "with_statement";
 const RETURN: &str = "return_statement";
 const WITH_CLAUSE: &str = "with_clause";
 const WITH_ITEM: &str = "with_item";
-const AS_PATTERN: &str = "as_pattern";
 const AWAIT: &str = "await";
 const CLOSE: &str = "close";
 const ENTER_CONTEXT: &str = "enter_context";
@@ -153,13 +153,7 @@ fn inside_with_of(model: &Model<'_>, source: &[u8], call: Node<'_>, manager: &st
         .flat_map(named)
         .filter(|item| item.kind() == WITH_ITEM)
         .filter_map(|item| item.child_by_field_name(VALUE_FIELD))
-        .map(|value| {
-            if value.kind() == AS_PATTERN {
-                named(value).first().copied().unwrap_or(value)
-            } else {
-                value
-            }
-        })
+        .map(without_alias)
         .filter(|value| value.kind() == CALL)
         .filter_map(|value| value.child_by_field_name(FUNCTION_FIELD))
         .any(|function| qualified_name(model, function, source).is_some_and(|name| name == manager))

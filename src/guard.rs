@@ -230,39 +230,14 @@ fn marker_message(rule: RuleId, marker: &Marker) -> Message {
     if marker.kind == MarkerKind::EmptyTest {
         return Message::Cheat(Cheat::EmptyTest { name: text });
     }
-    match rule {
-        RuleId::TestDisabled => Message::Cheat(Cheat::TestSkipped { marker: text }),
-        RuleId::TypeEscape => Message::Cheat(Cheat::TypeEscaped { marker: text }),
-        RuleId::SuppressionAdded
-        | RuleId::FileLength
-        | RuleId::FunctionLength
-        | RuleId::CyclomaticComplexity
-        | RuleId::CognitiveComplexity
-        | RuleId::ParameterCount
-        | RuleId::TestRemoved
-        | RuleId::NestingDepth
-        | RuleId::MagicNumber
-        | RuleId::ShortName
-        | RuleId::DuplicateCode
-        | RuleId::CommentedCode
-        | RuleId::UnusedImport
-        | RuleId::RedundantImport
-        | RuleId::StarImport
-        | RuleId::RedundantModifier
-        | RuleId::FinalParameter
-        | RuleId::FinalClass
-        | RuleId::Migration(_)
-        | RuleId::Dockerfile(_)
-        | RuleId::Compose(_)
-        | RuleId::CommittedSecret
-        | RuleId::VulnerableDependency
-        | RuleId::Python(_)
-        | RuleId::Eslint(_)
-        | RuleId::Shell(_)
-        | RuleId::Go(_)
-        | RuleId::Java(_)
-        | RuleId::Taint(_) => Message::Cheat(Cheat::SuppressionAdded { marker: text }),
-    }
+    let cheat = if rule == RuleId::TestDisabled {
+        Cheat::TestSkipped { marker: text }
+    } else if rule == RuleId::TypeEscape {
+        Cheat::TypeEscaped { marker: text }
+    } else {
+        Cheat::SuppressionAdded { marker: text }
+    };
+    Message::Cheat(cheat)
 }
 
 fn base_diagnostic(file: &Inspected<'_>, rule: RuleId, line: usize, fingerprint: String) -> Diagnostic {

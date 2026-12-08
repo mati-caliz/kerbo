@@ -1,14 +1,9 @@
+use super::printf_format::{KEY_CLOSING, KEY_OPENING, LENGTH_MODIFIERS, MARKER, PRECISION, STAR};
 use std::collections::BTreeSet;
 use std::iter::Peekable;
 use std::str::Chars;
 
-const MARKER: char = '%';
-const KEY_OPENING: char = '(';
-const KEY_CLOSING: char = ')';
-const STAR: char = '*';
-const PRECISION: char = '.';
 const FLAGS: [char; 5] = ['#', '0', '-', ' ', '+'];
-const LENGTH_MODIFIERS: [char; 3] = ['h', 'l', 'L'];
 const CONVERSIONS: [char; 16] = [
     'd', 'i', 'o', 'u', 'x', 'X', 'e', 'E', 'f', 'F', 'g', 'G', 'c', 'r', 's', 'a',
 ];

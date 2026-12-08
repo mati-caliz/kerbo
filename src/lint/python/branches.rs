@@ -5,13 +5,13 @@ use super::ast::{COMMENT, PARENTHESIZED, STRING, string_prefix, text};
 use super::escapes::text_value;
 use super::fix_edits::point_of;
 use crate::fix::{Fix, TextEdit};
+use crate::line_bounds::{full_line_end, line_end};
 use crate::rules::PythonRule;
 use crate::syntax::fields::{ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD};
 
 const IF: &str = "if_statement";
 const ELIF: &str = "elif_clause";
 const ELSE: &str = "else_clause";
-const NEWLINE: u8 = b'\n';
 const COLON: &str = ":";
 const LOOSE: [&str; 3] = ["lambda", "named_expression", "conditional_expression"];
 
@@ -60,15 +60,6 @@ fn merge_branches_fix(current: Node<'_>, following: Node<'_>, source: &[u8]) -> 
         replacement: format!(" or {}", wrap(following_test)),
     });
     Some(Fix::from_edits(source, edits))
-}
-
-fn full_line_end(source: &[u8], offset: usize) -> usize {
-    source
-        .get(offset..)
-        .and_then(|after| after.iter().position(|byte| *byte == NEWLINE))
-        .map_or(source.len(), |position| {
-            offset.saturating_add(position).saturating_add(1)
-        })
 }
 
 fn same_arms(statement: Node<'_>, source: &[u8]) -> Vec<Report> {
@@ -185,11 +176,4 @@ fn without_parentheses(node: Node<'_>) -> Node<'_> {
         }
     }
     node
-}
-
-fn line_end(source: &[u8], offset: usize) -> usize {
-    source
-        .get(offset..)
-        .and_then(|rest| rest.iter().position(|byte| *byte == NEWLINE))
-        .map_or(source.len(), |distance| offset.saturating_add(distance))
 }

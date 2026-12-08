@@ -4,7 +4,7 @@ use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::integer_calls::is_integer_literal;
 use super::model::Model;
 use super::qualified::qualified_name;
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
 use crate::lint::python::ast::{
     ASSIGNMENT, CALL, EXPRESSION_STATEMENT, FUNCTION_FIELD, KEYWORD_ARGUMENT, PARENTHESIZED, RIGHT_FIELD,
     text, unparenthesized,
@@ -159,11 +159,10 @@ pub fn reduce_fix(model: &Model<'_>, call: Node<'_>, iterable: Node<'_>, source:
     };
     let (reduce, reduce_import) = get_or_import_member(model, source, call, request(FUNCTOOLS, REDUCE))?;
     let (iadd, iadd_import) = get_or_import_member(model, source, iterable, request(OPERATOR, IADD))?;
-    let mut edits = vec![TextEdit {
-        start: TextPoint::from_point(call.start_position()),
-        end: TextPoint::from_point(call.end_position()),
-        replacement: format!("{reduce}({iadd}, {}, [])", text(iterable, source)),
-    }];
+    let mut edits = vec![TextEdit::over(
+        call,
+        format!("{reduce}({iadd}, {}, [])", text(iterable, source)),
+    )];
     edits.push(reduce_import);
     if !edits.contains(&iadd_import) {
         edits.push(iadd_import);

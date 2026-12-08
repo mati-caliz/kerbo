@@ -8,7 +8,7 @@ use crate::shell::syntax::{
     ASSIGNMENT, ASSIGNMENTS, BODY_FIELD, COMMAND, COMPOUND, DECLARATION, FUNCTION, LIST, NAME_FIELD,
     PIPELINE, REDIRECTED, STRING, STRING_CONTENT, SUBSHELL, is_arithmetic_command, named_children, text,
 };
-use crate::shell::variables::{EventKind, flow};
+use crate::shell::variables::is_assigned;
 use crate::shell::word_pieces::{has_glob, only_literal_text, pieces};
 use crate::shell::words::literal;
 
@@ -164,11 +164,4 @@ fn check_translated_string(string: Node<'_>, context: &Context<'_, '_>, findings
     if parts.len() == 1 && all_variable_characters && is_variable_name(raw) && is_assigned(raw, context) {
         findings.report_at(ShellRule::Sc2256, position, raw);
     }
-}
-
-fn is_assigned(name: &str, context: &Context<'_, '_>) -> bool {
-    flow(context)
-        .events
-        .iter()
-        .any(|event| matches!(event.kind, EventKind::Assignment | EventKind::Checked) && event.name == name)
 }

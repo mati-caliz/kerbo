@@ -1,18 +1,17 @@
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
 use super::record::Record;
+use crate::atomic_file::write_atomically;
 
 pub const QUERY_TTL: Duration = Duration::from_hours(24);
 const QUERIES_FILE: &str = "queries.json";
 const RECORDS_DIRECTORY: &str = "vulns";
 const RECORD_EXTENSION: &str = "json";
-const TEMPORARY_EXTENSION: &str = "tmp";
 const UNSAFE_FILE_CHARACTERS: &[char] = &['/', '\\', ':', '.'];
 const SAFE_REPLACEMENT: &str = "_";
 const UTC_SUFFIX: char = 'Z';
@@ -116,12 +115,4 @@ pub fn same_instant(left: &str, right: &str) -> bool {
         format!("{whole}{FRACTION_SEPARATOR}{digits}")
     };
     truncated(left) == truncated(right)
-}
-
-fn write_atomically(path: &Path, bytes: &[u8]) {
-    let temporary = path.with_extension(format!("{}.{TEMPORARY_EXTENSION}", process::id()));
-    let written = fs::write(&temporary, bytes).and_then(|()| fs::rename(&temporary, path));
-    if written.is_err() {
-        let _removed = fs::remove_file(&temporary);
-    }
 }

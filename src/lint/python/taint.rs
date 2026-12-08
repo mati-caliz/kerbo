@@ -14,6 +14,7 @@ use tree_sitter::Node;
 use crate::lint::taint::{Atom, Flow, State, TaintMethod, Value};
 use crate::syntax::fields::{BODY_FIELD, DEFINITION_FIELD, NAME_FIELD, PARAMETERS_FIELD};
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 use imports::Imports;
 use statements::Interpreter;
 
@@ -130,14 +131,17 @@ impl Collector<'_, '_> {
         }
     }
 
+    // El nombre completo de una clase o función y su cuerpo.
+    fn named_body<'tree>(&self, definition: Node<'tree>, scope: &Scope) -> Option<(String, Node<'tree>)> {
+        let name = definition.child_by_field_name(NAME_FIELD)?;
+        let body = definition.child_by_field_name(BODY_FIELD)?;
+        Some((qualified_name(&scope.path, text(name, self.source)), body))
+    }
+
     fn class(&mut self, definition: Node<'_>, scope: &Scope) {
-        let (Some(name), Some(body)) = (
-            definition.child_by_field_name(NAME_FIELD),
-            definition.child_by_field_name(BODY_FIELD),
-        ) else {
+        let Some((path, body)) = self.named_body(definition, scope) else {
             return;
         };
-        let path = qualified_name(&scope.path, text(name, self.source));
         let inner = Scope {
             class: Some(format!("{LOCAL_PREFIX}{path}")),
             locals: declared_names(body, &path, self.source, &scope.locals),
@@ -147,13 +151,9 @@ impl Collector<'_, '_> {
     }
 
     fn function(&mut self, definition: Node<'_>, decorators: &[String], scope: &Scope) {
-        let (Some(name), Some(body)) = (
-            definition.child_by_field_name(NAME_FIELD),
-            definition.child_by_field_name(BODY_FIELD),
-        ) else {
+        let Some((path, body)) = self.named_body(definition, scope) else {
             return;
         };
-        let path = qualified_name(&scope.path, text(name, self.source));
         let mut parameters = parameter_names(definition, self.source);
         if scope.class.is_some()
             && parameters
@@ -199,10 +199,7 @@ impl Collector<'_, '_> {
 
 // Los nombres de los parámetros, en orden: `x`, `x: int`, `x=1`, `*args`, `**kwargs`.
 fn parameter_names(definition: Node<'_>, source: &[u8]) -> Vec<String> {
-    definition
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(definition, PARAMETERS_FIELD)
         .into_iter()
         .filter_map(|parameter| {
             if parameter.kind() == IDENTIFIER {

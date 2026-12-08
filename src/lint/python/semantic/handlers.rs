@@ -1,11 +1,12 @@
 use tree_sitter::Node;
 
+use super::logging_calls::is_logger_candidate;
 use super::model::Model;
 use super::qualified::{is_builtin_named, qualified_name};
 use crate::lint::python::ast::{
     ALIAS_FIELD, ARGUMENTS_FIELD, ATTRIBUTE, ATTRIBUTE_FIELD, BLOCK, CALL, CLASS, COMMENT, DECORATED,
-    EXPRESSION_STATEMENT, FUNCTION, FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, NAME_FIELD, OBJECT_FIELD,
-    TUPLE, VALUE_FIELD, named, text, unparenthesized,
+    EXPRESSION_STATEMENT, FUNCTION, FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, NAME_FIELD, TUPLE,
+    VALUE_FIELD, named, text, unparenthesized,
 };
 use crate::syntax::fields::CAUSE_FIELD;
 
@@ -28,13 +29,9 @@ const LOGGER_METHODS: [&str; 8] = [
     "log",
     EXCEPTION_METHOD,
 ];
-const LOGGER_FACTORIES: [&str; 2] = ["logging.getLogger", "logging.Logger"];
-const LOGGER_MODULES: [&str; 2] = ["logging", "flask.current_app.logger"];
 const LOGGING_PREFIX: &str = "logging.";
 const EXC_INFO: &str = "exc_info";
 const FALSY: [&str; 5] = ["false", "none", "tuple", "list", "dictionary"];
-const LOGGER_PREFIXES: [&str; 2] = ["log", "LOG"];
-const LOGGER_SUFFIXES: [&str; 4] = ["logger", "logging", "LOGGER", "LOGGING"];
 
 // BLE001: un `except Exception` (o `BaseException`) que no vuelve a lanzar ni registra el error.
 // Devuelve dónde avisar.
@@ -139,27 +136,6 @@ fn logs_exception(model: &Model<'_>, source: &[u8], statement: Node<'_>) -> bool
         }),
         _ => false,
     }
-}
-
-// `is_logger_candidate` de ruff.
-pub fn is_logger_candidate(model: &Model<'_>, source: &[u8], function: Node<'_>) -> bool {
-    let Some(object) = function.child_by_field_name(OBJECT_FIELD) else {
-        return false;
-    };
-    if object.kind() == CALL {
-        return object
-            .child_by_field_name(FUNCTION_FIELD)
-            .and_then(|factory| qualified_name(model, factory, source))
-            .is_some_and(|name| LOGGER_FACTORIES.contains(&name.as_str()));
-    }
-    if let Some(name) = qualified_name(model, object, source) {
-        return LOGGER_MODULES.contains(&name.as_str());
-    }
-    let is_dotted = matches!(object.kind(), IDENTIFIER | ATTRIBUTE);
-    let tail = text(object, source).rsplit('.').next().unwrap_or_default();
-    is_dotted
-        && (LOGGER_PREFIXES.iter().any(|prefix| tail.starts_with(prefix))
-            || LOGGER_SUFFIXES.iter().any(|suffix| tail.ends_with(suffix)))
 }
 
 // `exc_info=` presente y no falso de forma segura (`False`, `None`, `0`, `""`, vacíos).

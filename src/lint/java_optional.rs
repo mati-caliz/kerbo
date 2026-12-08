@@ -1,14 +1,13 @@
 use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, text};
+use super::java_chain_uses::argument_count;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
-use crate::syntax::fields::{ARGUMENTS_FIELD, OBJECT_FIELD};
-use crate::syntax::named_children;
+use crate::syntax::fields::OBJECT_FIELD;
 
 const INVOCATION: &str = "method_invocation";
 const GET: &str = "get";
-const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 // Lo que devuelve un `Optional` recién hecho, con su cantidad de argumentos: las búsquedas de un
 // stream (`max` y `min` con su comparador) y `Optional.ofNullable`.
 const OPTIONAL_PRODUCERS: &[(&str, usize)] = &[
@@ -49,14 +48,4 @@ fn unchecked_get(invocation: Node<'_>, source: &[u8]) -> Option<LintFinding> {
                 None,
             )
         })
-}
-
-fn argument_count(invocation: Node<'_>) -> usize {
-    invocation
-        .child_by_field_name(ARGUMENTS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
-        .iter()
-        .filter(|argument| !COMMENTS.contains(&argument.kind()))
-        .count()
 }

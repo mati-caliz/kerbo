@@ -1,10 +1,12 @@
 use tree_sitter::Node;
 
 use super::calls::{Arguments, Site, qualified};
-use super::expressions::{response_body, sink_at};
+use super::expressions::response_body;
 use super::statements::Interpreter;
 use super::tables;
+use crate::lint::taint::evaluator::Evaluator;
 use crate::lint::taint::responses::template_sinks;
+use crate::lint::taint::sink_at;
 use crate::lint::taint::{Flow, Literal, SinkKind, Value};
 use crate::syntax::fields::{ARGUMENTS_FIELD, ATTRIBUTE_FIELD, FUNCTION_FIELD, OBJECT_FIELD};
 use crate::syntax::named_children;

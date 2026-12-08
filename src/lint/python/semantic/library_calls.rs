@@ -1,11 +1,13 @@
 use tree_sitter::Node;
 
+use super::builtin_calls::CallSite;
 use super::builtin_calls::{Arguments, arguments, keyword_value};
 use super::cast_calls::is_assigned;
 use super::library_fixes::{library_fix, utc_suffix_fix};
 use super::model::{BindingKind, Model, Resolution};
 use super::mutability::{Resolver, without_subscript};
 use super::qualified::{is_builtin_named, is_typing, qualified_name};
+use super::type_hints::Hints;
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
     ASSIGNMENT, ATTRIBUTE, ATTRIBUTE_FIELD, CALL, FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, LEFT_FIELD,
@@ -77,22 +79,16 @@ const BINARY_OPERATOR: &str = "binary_operator";
 // reemplazado a mano, que avisa en el argumento), FURB177 (`Path().resolve()`), FURB181
 // (`.digest().hex()`), PTH210 (`with_suffix` sin punto) y PLC0131 (`TypeVar` covariante y
 // contravariante, que avisa en la función).
-pub fn library_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Vec<Report> {
-    let Some(function) = call.child_by_field_name(FUNCTION_FIELD) else {
-        return Vec::new();
-    };
-    let given = arguments(call);
-    let resolver = Resolver {
-        model,
-        source,
-        scope: model.scope,
-    };
+pub fn library_call_reports(site: &CallSite<'_, '_, '_>) -> Vec<Report> {
+    let resolver = site.resolver();
+    let Hints { model, source } = site.hints;
+    let (call, function, given) = (site.call, site.function, &site.given);
     let qualified = qualified_name(model, without_subscript(function), source);
     let mut reports = Vec::new();
     match qualified.as_deref() {
         Some(SUPPRESS) if given.positional.is_empty() => reports.push(Report::at(PythonRule::B022, call, "")),
         Some(CONTEXT_VAR) => reports.extend(
-            keyword_value(&given, DEFAULT, source)
+            keyword_value(given, DEFAULT, source)
                 .map(unparenthesized)
                 .filter(|default| is_mutable_default(&resolver, *default))
                 .map(|default| Report::at(PythonRule::B039, default, "")),
@@ -111,21 +107,21 @@ pub fn library_call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) ->
         Some(name)
             if TYPE_VARIABLES.iter().any(|member| is_typing(name, member))
                 && is_assigned(call)
-                && VARIANCES.iter().all(|variance| is_true(&given, variance, source)) =>
+                && VARIANCES.iter().all(|variance| is_true(given, variance, source)) =>
         {
             reports.push(Report::at(PythonRule::PLC0131, function, ""));
         }
         _ => {}
     }
-    let rule = if is_reversed_argument(model, source, function, &given) {
+    let rule = if is_reversed_argument(model, source, function, given) {
         Some(PythonRule::C415)
-    } else if is_zip_of_keys_and_values(model, source, function, &given) {
+    } else if is_zip_of_keys_and_values(model, source, function, given) {
         Some(PythonRule::SIM911)
-    } else if is_implicit_cwd(model, source, function, &given) {
+    } else if is_implicit_cwd(model, source, function, given) {
         Some(PythonRule::FURB177)
-    } else if is_digest_hex(model, source, function, &given) {
+    } else if is_digest_hex(model, source, function, given) {
         Some(PythonRule::FURB181)
-    } else if is_dotless_suffix(model, source, function, &given) {
+    } else if is_dotless_suffix(model, source, function, given) {
         Some(PythonRule::PTH210)
     } else {
         None

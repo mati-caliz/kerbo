@@ -4,45 +4,35 @@ use tree_sitter::Node;
 
 use super::constants::literal_of;
 use super::receivers::sink_receiver;
-use crate::lint::java::{NAME_FIELD, text};
+use crate::lint::java::NAME_FIELD;
+use crate::lint::java_null_flow::{
+    BLOCK, CATCH, COMMENTS, DO, ENHANCED_FOR, EXPRESSION_STATEMENT, FINALLY, FOR, IF, INVOCATION, LABELED,
+    LOCAL, RESOURCE, RESOURCES, SYNCHRONIZED, TRY_STATEMENTS, VARIABLE_DECLARATOR, WHILE,
+};
 use crate::lint::java_receivers::{StaticImports, Variables};
+use crate::lint::taint::closures::leave_loop;
+use crate::lint::taint::closures::repeat_loop;
+use crate::lint::taint::closures::{TryParts, try_flow};
+use crate::lint::taint::evaluator::Evaluator;
 use crate::lint::taint::folding::{same_label, truth};
 use crate::lint::taint::{Flow, Literal, SinkReceiver, State, TaintCall, TaintSink, Value, join_states};
 use crate::syntax::fields::{
     ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, INIT_FIELD, UPDATE_FIELD, VALUE_FIELD,
 };
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
-const BLOCK: &str = "block";
-const INVOCATION: &str = "method_invocation";
-const LOCAL: &str = "local_variable_declaration";
-const VARIABLE_DECLARATOR: &str = "variable_declarator";
-const EXPRESSION_STATEMENT: &str = "expression_statement";
-const IF: &str = "if_statement";
-const WHILE: &str = "while_statement";
-const DO: &str = "do_statement";
-const FOR: &str = "for_statement";
-const ENHANCED_FOR: &str = "enhanced_for_statement";
-const TRY_STATEMENTS: &[&str] = &["try_statement", "try_with_resources_statement"];
-const RESOURCES: &str = "resource_specification";
-const RESOURCE: &str = "resource";
-const CATCH: &str = "catch_clause";
-const FINALLY: &str = "finally_clause";
 pub(super) const SWITCH: &str = "switch_expression";
 const SWITCH_GROUP: &str = "switch_block_statement_group";
 const SWITCH_RULE: &str = "switch_rule";
 pub(super) const SWITCH_LABEL: &str = "switch_label";
-const SYNCHRONIZED: &str = "synchronized_statement";
-const LABELED: &str = "labeled_statement";
 const RETURN: &str = "return_statement";
 const BREAK: &str = "break_statement";
 const CONTINUE: &str = "continue_statement";
 const EXITS: &[&str] = &["throw_statement", "yield_statement"];
-const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 pub(super) const BODY_FIELD: &str = "body";
 const DEFAULT_LABEL: &str = "default";
 // Dos vueltas alcanzan para que lo que entra en una vuelta llegue a la siguiente.
-const LOOP_PASSES: usize = 2;
 
 // Recorre un método con lo que se sabe de cada variable. Los caminos que salen (`return`,
 // `throw`) no siguen; un `break` o un `continue` termina el bucle o el `switch` que lo contiene.
@@ -73,10 +63,6 @@ impl<'source, 'context> Interpreter<'source, 'context> {
             factory_variables: HashMap::new(),
             exits: Vec::new(),
         }
-    }
-
-    pub(super) fn text(&self, node: Node<'_>) -> &'source str {
-        text(node, self.source)
     }
 
     pub fn run(&mut self, body: Node<'_>, state: State) {
@@ -124,12 +110,7 @@ impl<'source, 'context> Interpreter<'source, 'context> {
                 }
                 None
             }
-            BREAK | CONTINUE => {
-                if let Some(exit) = self.exits.last_mut() {
-                    *exit = join_states(exit.take(), Some(state));
-                }
-                None
-            }
+            BREAK | CONTINUE => leave_loop(&mut self.exits, state),
             kind if TRY_STATEMENTS.contains(&kind) => self.try_statement(node, state),
             kind if EXITS.contains(&kind) => {
                 for child in named_children(node) {
@@ -194,22 +175,18 @@ impl<'source, 'context> Interpreter<'source, 'context> {
             let items = self.expression(iterable, &mut state);
             state.insert(self.text(name).to_owned(), Value::Data(items.flow()));
         }
-        self.exits.push(None);
-        let mut entry = Some(state);
-        for _ in 0..LOOP_PASSES {
-            let Some(mut current) = entry.clone() else {
-                break;
-            };
-            if let Some(condition) = field(CONDITION_FIELD).filter(|_| node.kind() != DO) {
-                self.expression(condition, &mut current);
-            }
-            let mut after = field(BODY_FIELD).and_then(|body| self.statement(body, current));
-            if let (Some(update), Some(updated)) = (field(UPDATE_FIELD), after.as_mut()) {
-                self.expression(update, updated);
-            }
-            entry = join_states(entry, after);
-        }
-        let broken = self.exits.pop().flatten();
+        let (entry, broken) = repeat_loop(
+            self,
+            state,
+            field(CONDITION_FIELD).filter(|_| node.kind() != DO),
+            |interpreter, current| {
+                let mut after = field(BODY_FIELD).and_then(|body| interpreter.statement(body, current));
+                if let (Some(update), Some(updated)) = (field(UPDATE_FIELD), after.as_mut()) {
+                    interpreter.expression(update, updated);
+                }
+                after
+            },
+        );
         join_states(entry, broken)
     }
 
@@ -220,10 +197,7 @@ impl<'source, 'context> Interpreter<'source, 'context> {
             .child_by_field_name(CONDITION_FIELD)
             .map(|condition| self.expression(condition, &mut state));
         let subject = subject.as_ref().and_then(Value::literal).cloned();
-        let cases: Vec<Node<'_>> = node
-            .child_by_field_name(BODY_FIELD)
-            .map(named_children)
-            .unwrap_or_default()
+        let cases: Vec<Node<'_>> = named_children_of(node, BODY_FIELD)
             .into_iter()
             .filter(|case| case.kind() == SWITCH_GROUP || case.kind() == SWITCH_RULE)
             .collect();
@@ -305,34 +279,21 @@ impl<'source, 'context> Interpreter<'source, 'context> {
                 self.resource(resource, &mut state);
             }
         }
-        let mut result = node
-            .child_by_field_name(BODY_FIELD)
-            .and_then(|body| self.statement(body, state.clone()));
-        let mut finally = None;
+        let mut parts = TryParts {
+            body: node.child_by_field_name(BODY_FIELD),
+            ..TryParts::default()
+        };
         for clause in named_children(node) {
             match clause.kind() {
-                CATCH => {
-                    let entry = join_states(Some(state.clone()), result.clone());
-                    let handled = clause
-                        .child_by_field_name(BODY_FIELD)
-                        .zip(entry)
-                        .and_then(|(block, entry)| self.statement(block, entry));
-                    result = join_states(result, handled);
-                }
+                CATCH => parts.handlers.extend(clause.child_by_field_name(BODY_FIELD)),
                 FINALLY => {
-                    finally = named_children(clause)
+                    parts.finally = named_children(clause)
                         .into_iter()
                         .find(|child| child.kind() == BLOCK);
                 }
                 _ => {}
             }
         }
-        match finally {
-            Some(block) => {
-                let entry = join_states(Some(state), result.clone()).unwrap_or_default();
-                self.statement(block, entry).and(result)
-            }
-            None => result,
-        }
+        try_flow(self, state, parts, Self::statement)
     }
 }

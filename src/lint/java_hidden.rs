@@ -3,10 +3,12 @@ use std::collections::HashSet;
 use tree_sitter::Node;
 
 use super::java::{METHOD, NAME_FIELD, STATIC, VARIABLE_DECLARATOR, children, modifiers, text};
+use super::java_receivers::inferred_parameters;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
 use crate::syntax::fields::PARAMETERS_FIELD;
 use crate::syntax::named_children;
+use crate::syntax::named_children_of;
 
 const FIELD: &str = "field_declaration";
 const LOCAL: &str = "local_variable_declaration";
@@ -15,8 +17,6 @@ const SPREAD_PARAMETER: &str = "spread_parameter";
 const CATCH_PARAMETER: &str = "catch_formal_parameter";
 const ENHANCED_FOR: &str = "enhanced_for_statement";
 const LAMBDA: &str = "lambda_expression";
-const INFERRED_PARAMETERS: &str = "inferred_parameters";
-const IDENTIFIER: &str = "identifier";
 const INSTANCEOF: &str = "instanceof_expression";
 const CLASS_BODY: &str = "class_body";
 const ENUM_BODY: &str = "enum_body";
@@ -141,7 +141,7 @@ fn declared_names(node: Node<'_>) -> Vec<Node<'_>> {
         FORMAL_PARAMETER | CATCH_PARAMETER | ENHANCED_FOR | INSTANCEOF => {
             node.child_by_field_name(NAME_FIELD).into_iter().collect()
         }
-        LAMBDA => lambda_names(node),
+        LAMBDA => inferred_parameters(node),
         _ => Vec::new(),
     }
 }
@@ -157,28 +157,11 @@ fn record_components(owner: Node<'_>) -> Vec<Node<'_>> {
     if owner.kind() != RECORD {
         return Vec::new();
     }
-    owner
-        .child_by_field_name(PARAMETERS_FIELD)
-        .map(named_children)
-        .unwrap_or_default()
+    named_children_of(owner, PARAMETERS_FIELD)
         .into_iter()
         .filter(|component| component.kind() == FORMAL_PARAMETER)
         .filter_map(|component| component.child_by_field_name(NAME_FIELD))
         .collect()
-}
-
-fn lambda_names(lambda: Node<'_>) -> Vec<Node<'_>> {
-    let Some(parameters) = lambda.child_by_field_name(PARAMETERS_FIELD) else {
-        return Vec::new();
-    };
-    match parameters.kind() {
-        IDENTIFIER => vec![parameters],
-        INFERRED_PARAMETERS => named_children(parameters)
-            .into_iter()
-            .filter(|child| child.kind() == IDENTIFIER)
-            .collect(),
-        _ => Vec::new(),
-    }
 }
 
 fn hides_a_field(name: &str, frames: &[Frame], in_static: bool) -> bool {

@@ -95,20 +95,60 @@ pub fn text_value(node: Node<'_>, source: &[u8]) -> Option<String> {
     plain.then(|| parts.iter().map(|part| part_value(*part, source)).collect())
 }
 
-pub fn part_value(part: Node<'_>, source: &[u8]) -> String {
-    let prefix = string_prefix(part, source);
-    let literal = text(part, source).get(prefix.len()..).unwrap_or_default();
-    let quote = TRIPLE_QUOTES
-        .iter()
-        .chain(QUOTES.iter())
-        .find(|quote| literal.starts_with(**quote))
-        .map_or(0, |quote| quote.len());
-    let content = literal
-        .get(quote..literal.len().saturating_sub(quote))
-        .unwrap_or_default();
-    if prefix.contains(RAW) {
-        content.to_owned()
-    } else {
-        decoded(content)
+// Un string literal desarmado: el prefijo (`r`, `b`, `f`...), el largo de sus comillas y lo que
+// queda entre ellas tal como está escrito.
+pub struct StringParts<'source> {
+    pub prefix: &'source str,
+    pub quote: usize,
+    pub raw: &'source str,
+}
+
+impl StringParts<'_> {
+    pub fn of<'source>(part: Node<'_>, source: &'source [u8]) -> StringParts<'source> {
+        let prefix = string_prefix(part, source);
+        let literal = text(part, source).get(prefix.len()..).unwrap_or_default();
+        let quote = TRIPLE_QUOTES
+            .iter()
+            .chain(QUOTES.iter())
+            .find(|quote| literal.starts_with(**quote))
+            .map_or(0, |quote| quote.len());
+        let raw = literal
+            .get(quote..literal.len().saturating_sub(quote))
+            .unwrap_or_default();
+        StringParts { prefix, quote, raw }
     }
+
+    pub fn value(&self) -> String {
+        if self.prefix.contains(RAW) {
+            self.raw.to_owned()
+        } else {
+            decoded(self.raw)
+        }
+    }
+}
+
+pub fn part_value(part: Node<'_>, source: &[u8]) -> String {
+    StringParts::of(part, source).value()
+}
+
+// La anotación entre comillas (`"List[int]"`) leída como código: `read` recibe la expresión que
+// tiene adentro y el texto en el que está. Falso si no es un string o no es una expresión válida.
+pub fn quoted_expression(
+    annotation: Node<'_>,
+    source: &[u8],
+    read: impl FnOnce(Node<'_>, &[u8]) -> bool,
+) -> bool {
+    let Some(value) = text_value(annotation, source) else {
+        return false;
+    };
+    let value = value.trim();
+    let Some(tree) = crate::syntax::parse_snippet(crate::syntax::SnippetLanguage::Python, value) else {
+        return false;
+    };
+    let root = tree.root_node();
+    let expression = named(root)
+        .into_iter()
+        .next()
+        .and_then(|statement| named(statement).into_iter().next());
+    !root.has_error() && expression.is_some_and(|expression| read(expression, value.as_bytes()))
 }

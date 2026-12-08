@@ -2,10 +2,11 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{
-    ASSIGNMENT, AUGMENTED_ASSIGNMENT, BLOCK, BODY_FIELD, CLASS, COMMENT, DECORATED, EXPRESSION_STATEMENT,
-    FUNCTION, IDENTIFIER, LAMBDA, LEFT_FIELD, MODULE, RIGHT_FIELD, TYPE_FIELD, named, text, unparenthesized,
+    ASSIGNMENT, AUGMENTED_ASSIGNMENT, BLOCK, BODY_FIELD, CLASS, DECORATED, EXPRESSION_STATEMENT, FUNCTION,
+    IDENTIFIER, LEFT_FIELD, MODULE, RIGHT_FIELD, TYPE_FIELD, named, text, unparenthesized,
 };
 use super::known_types::{is_binding, is_name_reference, is_read_after};
+use crate::lint::python::ast::binding_scope;
 use crate::rules::PythonRule;
 use crate::syntax::fields::OPERATOR_FIELD;
 
@@ -24,7 +25,6 @@ const CONTINUE: &str = "continue_statement";
 const GLOBAL: &str = "global_statement";
 const NONLOCAL: &str = "nonlocal_statement";
 const ELSE: &str = "else_clause";
-const SCOPES: [&str; 4] = [FUNCTION, CLASS, LAMBDA, MODULE];
 const DEFINITIONS: [&str; 3] = [FUNCTION, CLASS, DECORATED];
 const INCREMENT: &str = "+=";
 const ONE: &str = "1";
@@ -54,13 +54,6 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
 
 fn starts_with_async(node: Node<'_>, source: &[u8]) -> bool {
     node.child(0).is_some_and(|first| text(first, source) == ASYNC)
-}
-
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
 }
 
 // PLE1142: la función más cercana (sin contar lambdas ni clases) no es async. Un generador se evalúa
@@ -100,7 +93,7 @@ fn manual_counters(statement: Node<'_>, source: &[u8]) -> Vec<Report> {
     if contains_continue(body) {
         return Vec::new();
     }
-    significant(body)
+    named(body)
         .into_iter()
         .filter_map(|increment| {
             let name = incremented_name(increment, source)?;
@@ -117,7 +110,7 @@ fn contains_continue(node: Node<'_>) -> bool {
 }
 
 fn incremented_name<'source>(statement: Node<'_>, source: &'source [u8]) -> Option<&'source str> {
-    let augmented = significant(statement)
+    let augmented = named(statement)
         .first()
         .copied()
         .filter(|inner| statement.kind() == EXPRESSION_STATEMENT && inner.kind() == AUGMENTED_ASSIGNMENT)?;
@@ -134,9 +127,7 @@ fn incremented_name<'source>(statement: Node<'_>, source: &'source [u8]) -> Opti
 }
 
 fn is_manual_counter(statement: Node<'_>, increment: Node<'_>, name: &str, source: &[u8]) -> bool {
-    let Some(scope) =
-        std::iter::successors(statement.parent(), Node::parent).find(|node| SCOPES.contains(&node.kind()))
-    else {
+    let Some(scope) = binding_scope(statement) else {
         return false;
     };
     let mut bindings = Vec::new();

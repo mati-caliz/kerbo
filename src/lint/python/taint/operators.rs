@@ -1,9 +1,10 @@
 use tree_sitter::Node;
 
 use super::statements::Interpreter;
+use crate::lint::taint::evaluator::{Evaluator, constant_operation};
 use crate::lint::taint::folding::{fold_binary, truth};
 use crate::lint::taint::{Literal, State, Value};
-use crate::syntax::fields::{LEFT_FIELD, OPERATOR_FIELD, OPERATORS_FIELD, RIGHT_FIELD};
+use crate::syntax::fields::OPERATORS_FIELD;
 use crate::syntax::named_children;
 
 const PLUS: &str = "+";
@@ -17,22 +18,9 @@ const BOTH: &str = "&&";
 const EITHER: &str = "||";
 
 pub(super) fn binary(interpreter: &mut Interpreter<'_, '_>, node: Node<'_>, state: &mut State) -> Value {
-    let left = node
-        .child_by_field_name(LEFT_FIELD)
-        .map_or_else(Value::clean, |inner| interpreter.expression(inner, state));
-    let right = node
-        .child_by_field_name(RIGHT_FIELD)
-        .map_or_else(Value::clean, |inner| interpreter.expression(inner, state));
-    let operator = node
-        .child_by_field_name(OPERATOR_FIELD)
-        .map(|written| interpreter.text(written))
-        .unwrap_or_default();
-    if let Some(folded) = left
-        .literal()
-        .zip(right.literal())
-        .and_then(|(one, two)| fold_binary(operator, one, two))
-    {
-        return Value::Constant(folded);
+    let (left, right, operator) = interpreter.binary_parts(node, state);
+    if let Some(folded) = constant_operation(operator, &left, &right) {
+        return folded;
     }
     if operator == PLUS || operator == PERCENT || operator == SLASH {
         Value::Data(left.flow().union(&right.flow()))
@@ -43,18 +31,10 @@ pub(super) fn binary(interpreter: &mut Interpreter<'_, '_>, node: Node<'_>, stat
 
 // `a or b` devuelve uno de los dos, no un booleano: lleva lo de ambos.
 pub(super) fn boolean(interpreter: &mut Interpreter<'_, '_>, node: Node<'_>, state: &mut State) -> Value {
-    let left = node
-        .child_by_field_name(LEFT_FIELD)
-        .map_or_else(Value::clean, |inner| interpreter.expression(inner, state));
-    let right = node
-        .child_by_field_name(RIGHT_FIELD)
-        .map_or_else(Value::clean, |inner| interpreter.expression(inner, state));
-    let operator = match node
-        .child_by_field_name(OPERATOR_FIELD)
-        .map(|written| interpreter.text(written))
-    {
-        Some(AND) => BOTH,
-        Some(OR) => EITHER,
+    let (left, right, written) = interpreter.binary_parts(node, state);
+    let operator = match written {
+        AND => BOTH,
+        OR => EITHER,
         _ => return Value::Data(left.flow().union(&right.flow())),
     };
     match (left.literal(), right.literal()) {

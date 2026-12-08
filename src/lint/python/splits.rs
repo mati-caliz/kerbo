@@ -2,11 +2,12 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{
-    ARGUMENTS_FIELD, ATTRIBUTE, ATTRIBUTE_FIELD, CALL, COMMENT, FUNCTION_FIELD, KEYWORD_ARGUMENT, NAME_FIELD,
-    NONE, OBJECT_FIELD, STRING, VALUE_FIELD, is_string, named, string_prefix, text, unparenthesized,
+    ARGUMENTS_FIELD, ATTRIBUTE, ATTRIBUTE_FIELD, CALL, COMMENT, FUNCTION_FIELD, KEYWORD_ARGUMENT, NONE,
+    OBJECT_FIELD, STRING, VALUE_FIELD, is_string, named, string_prefix, text, unparenthesized,
 };
 use super::escapes::text_value;
 use super::split_fix::{StaticSplit, split_list_fix};
+use crate::lint::python::ast::named_keyword;
 use crate::rules::PythonRule;
 use crate::syntax::fields::{ARGUMENT_FIELD, OPERATOR_FIELD};
 
@@ -97,14 +98,7 @@ fn argument_value<'tree>(
     position: usize,
     source: &[u8],
 ) -> Option<Node<'tree>> {
-    let by_name = arguments
-        .iter()
-        .filter(|argument| argument.kind() == KEYWORD_ARGUMENT)
-        .find(|argument| {
-            argument
-                .child_by_field_name(NAME_FIELD)
-                .is_some_and(|name| text(name, source) == keyword)
-        })
+    let by_name = named_keyword(arguments, keyword, source)
         .and_then(|argument| argument.child_by_field_name(VALUE_FIELD));
     by_name
         .or_else(|| {
@@ -135,10 +129,15 @@ fn is_small_integer(value: Node<'_>, source: &[u8]) -> bool {
 }
 
 fn fits_in_i32(literal: &str) -> bool {
+    let (radix, digits) = radix_and_digits(literal);
+    i32::from_str_radix(&digits, radix).is_ok()
+}
+
+// Un entero de Python escrito (`0x_FF`, `1_000`): su base y sus dígitos sin el prefijo ni los `_`.
+pub fn radix_and_digits(literal: &str) -> (u32, String) {
     let digits = literal.replace(DIGIT_SEPARATOR, "").to_ascii_lowercase();
-    let (radix, digits) = RADIX_PREFIXES
+    RADIX_PREFIXES
         .iter()
         .find_map(|(prefix, radix)| digits.strip_prefix(prefix).map(|rest| (*radix, rest.to_owned())))
-        .unwrap_or_else(|| (DECIMAL_RADIX, digits.clone()));
-    i32::from_str_radix(&digits, radix).is_ok()
+        .unwrap_or_else(|| (DECIMAL_RADIX, digits.clone()))
 }

@@ -266,6 +266,14 @@ impl<'tree> Context<'tree, '_> {
             .filter(move |node| kinds.contains(&node.kind()))
     }
 
+    // Las llamadas con lista de argumentos: no cuenta una etiqueta de plantilla (`tag`).
+    pub fn plain_calls(&self) -> impl Iterator<Item = Node<'tree>> + '_ {
+        self.of_kind(&[nodes::CALL]).filter(|call| {
+            call.child_by_field_name(nodes::ARGUMENTS_FIELD)
+                .is_some_and(|arguments| arguments.kind() == nodes::ARGUMENTS)
+        })
+    }
+
     pub fn text(&self, node: Node<'_>) -> &str {
         node.utf8_text(self.source).unwrap_or_default()
     }

@@ -3,12 +3,12 @@ use tree_sitter::Node;
 use super::calls::{call, call_target};
 use super::statements::Interpreter;
 use super::tables;
-use crate::lint::taint::folding::{fold_binary, fold_unary};
+use crate::lint::taint::evaluator::boolean_literal;
+use crate::lint::taint::evaluator::interpreter_evaluator;
+use crate::lint::taint::evaluator::{Evaluator, integer_literal};
+use crate::lint::taint::folding::fold_unary;
 use crate::lint::taint::{Atom, Flow, Literal, State, Value, element};
-use crate::syntax::fields::{
-    BODY_FIELD, FIELD_FIELD, INDEX_FIELD, KEY_FIELD, LEFT_FIELD, OPERAND_FIELD, OPERATOR_FIELD, RIGHT_FIELD,
-    VALUE_FIELD,
-};
+use crate::syntax::fields::{BODY_FIELD, FIELD_FIELD, INDEX_FIELD, KEY_FIELD, OPERAND_FIELD, VALUE_FIELD};
 use crate::syntax::named_children;
 
 const IDENTIFIER: &str = "identifier";
@@ -16,8 +16,6 @@ const BLANK: &str = "_";
 const INTERPRETED: &str = "interpreted_string_literal";
 const RAW: &str = "raw_string_literal";
 const INTEGER: &str = "int_literal";
-const TRUE: &str = "true";
-const FALSE: &str = "false";
 const SELECTOR: &str = "selector_expression";
 const INDEX: &str = "index_expression";
 const SLICE: &str = "slice_expression";
@@ -37,73 +35,46 @@ const WRAPPERS: &[&str] = &[
 ];
 const QUOTES: &[char] = &['"', '`'];
 const KEEPS_OPERANDS: &[&str] = &["+"];
-const DIGIT_SEPARATOR: char = '_';
 
 // El valor de un literal: un texto (sin interpretar los escapes), un entero o un booleano.
 pub fn literal_of(node: Node<'_>, source: &[u8]) -> Option<Literal> {
     let text = node.utf8_text(source).unwrap_or_default();
     match node.kind() {
         INTERPRETED | RAW => Some(Literal::Text(text.trim_matches(QUOTES).to_owned())),
-        INTEGER => text
-            .replace(DIGIT_SEPARATOR, "")
-            .parse()
-            .ok()
-            .map(Literal::Integer),
-        TRUE => Some(Literal::Boolean(true)),
-        FALSE => Some(Literal::Boolean(false)),
-        _ => None,
+        INTEGER => integer_literal(text),
+        kind => boolean_literal(kind),
     }
 }
 
-impl Interpreter<'_, '_> {
-    pub(super) fn expression(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        if let Some(literal) = literal_of(node, self.source) {
-            return Value::Constant(literal);
+interpreter_evaluator!(literal_of, |self, node, state| {
+    let field = |name: &str| node.child_by_field_name(name);
+    match node.kind() {
+        SELECTOR => self.selector(node, state),
+        INDEX => self.element_at(node, (OPERAND_FIELD, INDEX_FIELD), state),
+        SLICE => Value::Data(
+            field(OPERAND_FIELD).map_or_else(Flow::default, |inner| self.expression(inner, state).flow()),
+        ),
+        CALL | CONVERSION => call(self, node, state),
+        BINARY => self.binary(node, state),
+        UNARY => {
+            let operand = self.field_value(node, OPERAND_FIELD, state);
+            let folded = operand.literal().map(|literal| {
+                fold_unary(self.operator_of(node), literal).map_or_else(Value::clean, Value::Constant)
+            });
+            folded.unwrap_or(operand)
         }
-        let field = |name: &str| node.child_by_field_name(name);
-        match node.kind() {
-            IDENTIFIER => state.get(self.text(node)).cloned().unwrap_or_else(Value::clean),
-            SELECTOR => self.selector(node, state),
-            INDEX => {
-                let collection =
-                    field(OPERAND_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                let index =
-                    field(INDEX_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                element(&collection, &index)
-            }
-            SLICE => Value::Data(
-                field(OPERAND_FIELD).map_or_else(Flow::default, |inner| self.expression(inner, state).flow()),
-            ),
-            CALL | CONVERSION => call(self, node, state),
-            BINARY => self.binary(node, state),
-            UNARY => {
-                let operand =
-                    field(OPERAND_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                let operator = field(OPERATOR_FIELD)
-                    .map(|written| self.text(written))
-                    .unwrap_or_default();
-                let folded = operand
-                    .literal()
-                    .map(|literal| fold_unary(operator, literal).map_or_else(Value::clean, Value::Constant));
-                folded.unwrap_or(operand)
-            }
-            COMPOSITE => field(BODY_FIELD).map_or_else(Value::clean, |body| self.composite(body, state)),
-            LITERAL_VALUE => self.composite(node, state),
-            kind if WRAPPERS.contains(&kind) => named_children(node)
-                .first()
-                .map_or_else(Value::clean, |inner| self.expression(*inner, state)),
-            FUNCTION_LITERAL => self.closure(node, state),
-            NIL => Value::clean(),
-            _ => Value::Data(
-                named_children(node)
-                    .into_iter()
-                    .fold(Flow::default(), |flow, child| {
-                        flow.union(&self.expression(child, state).flow())
-                    }),
-            ),
-        }
+        COMPOSITE => field(BODY_FIELD).map_or_else(Value::clean, |body| self.composite(body, state)),
+        LITERAL_VALUE => self.composite(node, state),
+        kind if WRAPPERS.contains(&kind) => named_children(node)
+            .first()
+            .map_or_else(Value::clean, |inner| self.expression(*inner, state)),
+        FUNCTION_LITERAL => self.closure(node, state),
+        NIL => Value::clean(),
+        _ => self.children_flow(node, state),
     }
+});
 
+impl Interpreter<'_, '_> {
     // `x = valor` sobre una variable o una posición de un mapa o arreglo; los campos no se siguen.
     pub(super) fn store(&mut self, target: Node<'_>, value: Value, state: &mut State) {
         match target.kind() {
@@ -189,28 +160,7 @@ impl Interpreter<'_, '_> {
     }
 
     fn binary(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        let side = |interpreter: &mut Self, name: &str, current: &mut State| {
-            node.child_by_field_name(name)
-                .map_or_else(Value::clean, |inner| interpreter.expression(inner, current))
-        };
-        let left = side(self, LEFT_FIELD, state);
-        let right = side(self, RIGHT_FIELD, state);
-        let operator = node
-            .child_by_field_name(OPERATOR_FIELD)
-            .map(|written| self.text(written))
-            .unwrap_or_default();
-        if let Some(folded) = left
-            .literal()
-            .zip(right.literal())
-            .and_then(|(one, two)| fold_binary(operator, one, two))
-        {
-            return Value::Constant(folded);
-        }
-        if KEEPS_OPERANDS.contains(&operator) {
-            Value::Data(left.flow().union(&right.flow()))
-        } else {
-            Value::clean()
-        }
+        self.carrying_binary(node, state, KEEPS_OPERANDS)
     }
 
     // `T{Campo: x}` y `map[string]string{"k": v}` son un mapa por clave; `[]T{a, b}`, una lista.

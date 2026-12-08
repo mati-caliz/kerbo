@@ -13,45 +13,36 @@ pub fn left_most(f: &Formatter<'_>, expression: NodeId) -> NodeId {
 }
 
 fn left_child(f: &Formatter<'_>, expression: NodeId) -> Option<NodeId> {
-    match f.ast.expr(expression)? {
-        Expr::BinOp { left, .. }
-        | Expr::Compare { left, .. }
-        | Expr::IfExp { body: left, .. }
-        | Expr::Call { func: left, .. }
-        | Expr::Attribute { value: left, .. }
-        | Expr::Subscript { value: left, .. } => Some(*left),
-        Expr::BoolOp { values, .. } => values.first().copied(),
-        Expr::Generator {
-            elt,
-            parenthesized: false,
-            ..
-        } => Some(*elt),
-        Expr::Tuple {
-            elts,
-            parenthesized: false,
-        } => elts.first().copied(),
-        Expr::Slice { lower, .. } => *lower,
-        Expr::Named { .. }
-        | Expr::UnaryOp { .. }
-        | Expr::Lambda { .. }
-        | Expr::Dict { .. }
-        | Expr::Set { .. }
-        | Expr::ListComp { .. }
-        | Expr::SetComp { .. }
-        | Expr::DictComp { .. }
-        | Expr::Generator { .. }
-        | Expr::Await { .. }
-        | Expr::Yield { .. }
-        | Expr::YieldFrom { .. }
-        | Expr::StringLiteral { .. }
-        | Expr::BytesLiteral { .. }
-        | Expr::NumberLiteral(_)
-        | Expr::BooleanLiteral(_)
-        | Expr::NoneLiteral
-        | Expr::EllipsisLiteral
-        | Expr::Starred { .. }
-        | Expr::Name
-        | Expr::List { .. }
-        | Expr::Tuple { .. } => None,
+    let node = f.ast.expr(expression)?;
+    if let Expr::BinOp { left, .. }
+    | Expr::Compare { left, .. }
+    | Expr::IfExp { body: left, .. }
+    | Expr::Call { func: left, .. }
+    | Expr::Attribute { value: left, .. }
+    | Expr::Subscript { value: left, .. } = node
+    {
+        return Some(*left);
     }
+    if let Expr::BoolOp { values, .. } = node {
+        return values.first().copied();
+    }
+    if let Expr::Generator {
+        elt,
+        parenthesized: false,
+        ..
+    } = node
+    {
+        return Some(*elt);
+    }
+    if let Expr::Tuple {
+        elts,
+        parenthesized: false,
+    } = node
+    {
+        return elts.first().copied();
+    }
+    if let Expr::Slice { lower, .. } = node {
+        return *lower;
+    }
+    None
 }

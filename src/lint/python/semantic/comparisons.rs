@@ -5,13 +5,14 @@ use super::qualified::{is_builtin_named, qualified_name};
 use super::redundant_tests::type_none_comparison;
 use super::version_checks::version_comparison;
 use crate::lint::python::Report;
+use crate::lint::python::ast::comparison_operators;
 use crate::lint::python::ast::{
     CALL, COMMENT, CONCATENATED_STRING, FALSE, FUNCTION_FIELD, IDENTIFIER, NONE, STRING, TRUE, is_f_string,
     is_string, named, text, unparenthesized,
 };
 use crate::lint::python::escapes::text_value;
 use crate::rules::PythonRule;
-use crate::syntax::fields::{ARGUMENTS_FIELD, OPERATORS_FIELD, VALUE_FIELD};
+use crate::syntax::fields::{ARGUMENTS_FIELD, VALUE_FIELD};
 
 const NUMBERS: [&str; 2] = ["integer", "float"];
 const ELLIPSIS: &str = "ellipsis";
@@ -85,11 +86,7 @@ fn version_info_comparison(
     let [left, right] = operands else {
         return None;
     };
-    let mut cursor = comparison.walk();
-    let operators: Vec<&str> = comparison
-        .children_by_field_name(OPERATORS_FIELD, &mut cursor)
-        .map(|operator| text(operator, source))
-        .collect();
+    let operators = comparison_operators(comparison, source);
     let [operator] = operators.as_slice() else {
         return None;
     };

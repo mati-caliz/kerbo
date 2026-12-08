@@ -3,7 +3,7 @@ use tree_sitter::Node;
 use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::qualified::qualified_name;
 use super::type_hints::Hints;
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
 use crate::lint::python::Report;
 use crate::lint::python::ast::{COMMENT, named, unparenthesized};
 use crate::lint::python::methods::{MethodKind, method_kind};
@@ -63,10 +63,6 @@ fn dispatch_fix(hints: Hints<'_, '_, '_>, expression: Node<'_>, rule: PythonRule
         style: ImportStyle::Import,
     };
     let (binding, import) = get_or_import_member(hints.model, hints.source, expression, request)?;
-    let reference = TextEdit {
-        start: TextPoint::from_point(expression.start_position()),
-        end: TextPoint::from_point(expression.end_position()),
-        replacement: binding,
-    };
+    let reference = TextEdit::over(expression, binding);
     Some(Fix::from_edits(hints.source, vec![reference, import]).marked_unsafe())
 }

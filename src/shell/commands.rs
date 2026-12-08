@@ -238,13 +238,7 @@ fn options<'tree>(
     };
     let mut parsed = Vec::new();
     let mut index = 0;
-    while let Some(&token) = arguments.get(index) {
-        index = index.saturating_add(1);
-        let text = literal_or(token, source, NOT_LITERAL);
-        if text == END_OF_FLAGS {
-            parsed.extend(rest(arguments.get(index..).unwrap_or_default()));
-            return Some(parsed);
-        }
+    while let Some((token, text)) = next_argument(arguments, &mut index, source, &mut parsed) {
         if text.starts_with(LONG_FLAG_PREFIX) {
             return None;
         }
@@ -253,13 +247,7 @@ fn options<'tree>(
                 parsed.extend(rest(arguments.get(index.saturating_sub(1)..).unwrap_or_default()));
                 return Some(parsed);
             }
-            parsed.push((
-                String::new(),
-                Opt {
-                    flag: token,
-                    value: token,
-                },
-            ));
+            parsed.push(operand(token));
             continue;
         };
         let mut letters = short.chars().peekable();
@@ -280,22 +268,42 @@ fn options<'tree>(
     Some(parsed)
 }
 
+// El próximo argumento con su texto, o nada al terminar. En un `--`, lo que sigue va entero como
+// operandos a `parsed` y la lectura termina.
+fn next_argument<'tree>(
+    arguments: &[Node<'tree>],
+    index: &mut usize,
+    source: &[u8],
+    parsed: &mut Vec<(String, Opt<'tree>)>,
+) -> Option<(Node<'tree>, String)> {
+    let token = *arguments.get(*index)?;
+    *index = index.saturating_add(1);
+    let text = literal_or(token, source, NOT_LITERAL);
+    if text == END_OF_FLAGS {
+        parsed.extend(rest(arguments.get(*index..).unwrap_or_default()));
+        return None;
+    }
+    Some((token, text))
+}
+
+const fn operand(token: Node<'_>) -> (String, Opt<'_>) {
+    (
+        String::new(),
+        Opt {
+            flag: token,
+            value: token,
+        },
+    )
+}
+
 fn rest<'tree, 'list>(arguments: &'list [Node<'tree>]) -> impl Iterator<Item = (String, Opt<'tree>)> + 'list {
-    arguments
-        .iter()
-        .map(|&value| (String::new(), Opt { flag: value, value }))
+    arguments.iter().map(|&value| operand(value))
 }
 
 pub fn generic_options<'tree>(arguments: &[Node<'tree>], source: &[u8]) -> Vec<(String, Opt<'tree>)> {
     let mut parsed = Vec::new();
     let mut index = 0;
-    while let Some(&token) = arguments.get(index) {
-        index = index.saturating_add(1);
-        let text = literal_or(token, source, NOT_LITERAL);
-        if text == END_OF_FLAGS {
-            parsed.extend(rest(arguments.get(index..).unwrap_or_default()));
-            break;
-        }
+    while let Some((token, text)) = next_argument(arguments, &mut index, source, &mut parsed) {
         if let Some(long) = text.strip_prefix(LONG_FLAG_PREFIX) {
             let name: String = long
                 .chars()
@@ -311,13 +319,7 @@ pub fn generic_options<'tree>(arguments: &[Node<'tree>], source: &[u8]) -> Vec<(
             continue;
         }
         let Some(short) = text.strip_prefix(FLAG_PREFIX) else {
-            parsed.push((
-                String::new(),
-                Opt {
-                    flag: token,
-                    value: token,
-                },
-            ));
+            parsed.push(operand(token));
             continue;
         };
         let letters: Vec<char> = short.chars().take_while(|letter| *letter != NUL).collect();

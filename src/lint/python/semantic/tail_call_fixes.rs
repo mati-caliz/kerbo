@@ -4,7 +4,7 @@ use super::builtin_calls::arguments;
 use super::importer::{ImportRequest, ImportStyle, get_or_import_member};
 use super::integer_calls::is_integer_literal;
 use super::model::Model;
-use crate::fix::{Fix, TextEdit, TextPoint};
+use crate::fix::{Fix, TextEdit};
 use crate::lint::python::ast::{
     ARGUMENTS_FIELD, CONCATENATED_STRING, FALSE, FUNCTION_FIELD, MODULE, NOT_OPERATOR, TRUE, text,
     unparenthesized,
@@ -95,11 +95,7 @@ pub fn identity_check_fix(call: Node<'_>, checked: Node<'_>, negated: bool, sour
 pub fn log_base_fix(model: &Model<'_>, call: Node<'_>, function: &str, source: &[u8]) -> Option<Fix> {
     let argument = *arguments(call).positional.first()?;
     let (binding, import) = get_or_import_member(model, source, call, import_module(MATH, function))?;
-    let replacement = TextEdit {
-        start: TextPoint::from_point(call.start_position()),
-        end: TextPoint::from_point(call.end_position()),
-        replacement: format!("{binding}({})", text(argument, source)),
-    };
+    let replacement = TextEdit::over(call, format!("{binding}({})", text(argument, source)));
     let fix = Fix::from_edits(source, vec![replacement, import]);
     let risky = function != MATH_LOG_FUNCTION
         || argument.kind() == LIST_SPLAT
@@ -113,11 +109,7 @@ pub const MATH_LOG_FUNCTION: &str = "log";
 pub fn get_logger_fix(model: &Model<'_>, function: Node<'_>, source: &[u8]) -> Option<Fix> {
     let (binding, import) =
         get_or_import_member(model, source, function, import_module(LOGGING, GET_LOGGER))?;
-    let reference = TextEdit {
-        start: TextPoint::from_point(function.start_position()),
-        end: TextPoint::from_point(function.end_position()),
-        replacement: binding,
-    };
+    let reference = TextEdit::over(function, binding);
     Some(Fix::from_edits(source, vec![reference, import]).marked_unsafe())
 }
 
@@ -132,16 +124,8 @@ pub fn checkpoint_fix(model: &Model<'_>, call: Node<'_>, qualified: &str, source
         get_or_import_member(model, source, function, import_module(&module, CHECKPOINT))?;
     let edits = vec![
         import,
-        TextEdit {
-            start: TextPoint::from_point(function.start_position()),
-            end: TextPoint::from_point(function.end_position()),
-            replacement: binding,
-        },
-        TextEdit {
-            start: TextPoint::from_point(arguments.start_position()),
-            end: TextPoint::from_point(arguments.end_position()),
-            replacement: EMPTY_CALL.to_owned(),
-        },
+        TextEdit::over(function, binding),
+        TextEdit::over(arguments, EMPTY_CALL.to_owned()),
     ];
     Some(commented_unsafe(Fix::from_edits(source, edits), call, source))
 }

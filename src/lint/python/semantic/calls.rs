@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::aliases::called_alias_reports;
 use super::async_blocking::async_blocking_reports;
+use super::builtin_calls::CallSite;
 use super::builtin_calls::builtin_call_reports;
 use super::call_fixes::{getattr_fix, open_alias_fix, range_start_fix, setattr_fix, super_arguments_fix};
 use super::cast_calls::cast_call_reports;
@@ -25,6 +26,7 @@ use super::ruff_calls::ruff_call_reports;
 use super::supers::is_super_with_parameters;
 use super::suspicious_calls::suspicious_call_reports;
 use super::tail_calls::tail_call_reports;
+use super::type_hints::Hints;
 use crate::fix::Fix;
 use crate::lint::python::Report;
 use crate::lint::python::ast::{
@@ -95,15 +97,17 @@ pub fn call_reports(model: &Model<'_>, source: &[u8], call: Node<'_>) -> Vec<Rep
     reports.extend(builtin_call_reports(model, source, call));
     reports.extend(integer_call_reports(model, source, call));
     reports.extend(cast_call_reports(model, source, call));
-    reports.extend(misc_call_reports(model, source, call));
     reports.extend(pylint_call_reports(model, source, call));
-    reports.extend(ruff_call_reports(model, source, call));
-    reports.extend(library_call_reports(model, source, call));
     reports.extend(logging_call_reports(model, source, call));
     reports.extend(gettext_call_reports(model, source, call));
     reports.extend(raises_without_exception(model, source, call));
     reports.extend(async_blocking_reports(model, source, call));
-    reports.extend(tail_call_reports(model, source, call));
+    if let Some(site) = CallSite::of(Hints { model, source }, call) {
+        reports.extend(misc_call_reports(&site));
+        reports.extend(ruff_call_reports(&site));
+        reports.extend(library_call_reports(&site));
+        reports.extend(tail_call_reports(&site));
+    }
     reports.extend(readlines_in_for(model, source, call));
     if let Some(function) = call.child_by_field_name(FUNCTION_FIELD) {
         reports.extend(called_alias_reports(model, source, function));

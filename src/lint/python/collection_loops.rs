@@ -2,21 +2,22 @@ use tree_sitter::Node;
 
 use super::Report;
 use super::ast::{
-    ASSIGNMENT, ATTRIBUTE, CALL, COMMENT, FUNCTION_FIELD, IDENTIFIER, LEFT_FIELD, RIGHT_FIELD, SUBSCRIPT,
-    TUPLE, VALUE_FIELD, named, text, unparenthesized,
+    ATTRIBUTE, CALL, FUNCTION_FIELD, IDENTIFIER, LEFT_FIELD, RIGHT_FIELD, SUBSCRIPT, TUPLE, VALUE_FIELD,
+    named, text, unparenthesized,
 };
 use super::branches::equivalent;
 use super::fix_edits::commented_unsafe;
 use super::known_types::{Known, is_known};
+use super::loop_lookups::is_load_subscript;
 use crate::fix::Fix;
+use crate::lint::python::ast::comparison_operators;
+use crate::lint::python::ast::sole_expression;
 use crate::rules::PythonRule;
 use crate::syntax::fields::{
     ALTERNATIVE_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD,
-    OBJECT_FIELD, OPERATORS_FIELD,
+    OBJECT_FIELD,
 };
 
-const EXPRESSION_STATEMENT: &str = "expression_statement";
-const PARENTHESIZED: &str = "parenthesized_expression";
 const FOR: &str = "for_statement";
 const IF: &str = "if_statement";
 const DELETE: &str = "delete_statement";
@@ -43,33 +44,6 @@ pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
     found
 }
 
-fn significant(node: Node<'_>) -> Vec<Node<'_>> {
-    named(node)
-        .into_iter()
-        .filter(|child| child.kind() != COMMENT)
-        .collect()
-}
-
-fn is_load_subscript(subscript: Node<'_>) -> bool {
-    let mut child = subscript;
-    let mut parent = subscript.parent();
-    while let Some(container) = parent.filter(|container| {
-        matches!(
-            container.kind(),
-            "pattern_list" | "tuple_pattern" | TUPLE | "list" | PARENTHESIZED
-        )
-    }) {
-        child = container;
-        parent = container.parent();
-    }
-    parent.is_none_or(|parent| match parent.kind() {
-        ASSIGNMENT | "augmented_assignment" | FOR => parent
-            .child_by_field_name(LEFT_FIELD)
-            .is_none_or(|left| left.id() != child.id()),
-        DELETE => false,
-        _ => true,
-    })
-}
 // PLC0206: `for key in d:` que lee `d[key]` en vez de recorrer `d.items()`. Como ruff, no entra en
 // un subíndice que se lee (`d[key][0]` no cuenta) pero sí en uno que se asigna. Avisa en la variable.
 fn dict_index_missing_items(statement: Node<'_>, source: &[u8]) -> Option<Report> {
@@ -81,7 +55,7 @@ fn dict_index_missing_items(statement: Node<'_>, source: &[u8]) -> Option<Report
             .filter(|function| function.kind() == ATTRIBUTE)?;
         let no_arguments = iterable
             .child_by_field_name(ARGUMENTS_FIELD)
-            .is_some_and(|arguments| significant(arguments).is_empty());
+            .is_some_and(|arguments| named(arguments).is_empty());
         if !no_arguments
             || function
                 .child_by_field_name(ATTRIBUTE_FIELD)
@@ -112,16 +86,16 @@ fn dict_index_missing_items(statement: Node<'_>, source: &[u8]) -> Option<Report
     indexed.then(|| Report::at(PythonRule::PLC0206, target, ""))
 }
 fn indexes_with(subscript: Node<'_>, target: Node<'_>, source: &[u8]) -> bool {
-    let mut indexes: Vec<Node<'_>> = significant(subscript).into_iter().skip(1).collect();
+    let mut indexes: Vec<Node<'_>> = named(subscript).into_iter().skip(1).collect();
     if let [only] = indexes.as_slice()
         && unparenthesized(*only).kind() == TUPLE
     {
-        indexes = significant(unparenthesized(*only));
+        indexes = named(unparenthesized(*only));
     }
     let targets = if target.kind() == IDENTIFIER {
         vec![target]
     } else {
-        significant(target)
+        named(target)
     };
     indexes.len() == targets.len()
         && indexes
@@ -135,23 +109,19 @@ fn key_in_dict_del(statement: Node<'_>, source: &[u8]) -> Option<Report> {
         return None;
     }
     let condition = unparenthesized(statement.child_by_field_name(CONDITION_FIELD)?);
-    let parts_3 = significant(condition);
+    let parts_3 = named(condition);
     let [key, dictionary] = parts_3.as_slice() else {
         return None;
     };
-    let mut cursor = condition.walk();
-    let operators: Vec<&str> = condition
-        .children_by_field_name(OPERATORS_FIELD, &mut cursor)
-        .map(|operator| text(operator, source))
-        .collect();
+    let operators = comparison_operators(condition, source);
     if condition.kind() != COMPARISON || operators != [IN] || !is_known(*dictionary, Known::Dict, source) {
         return None;
     }
-    let body = significant(statement.child_by_field_name(CONSEQUENCE_FIELD)?);
+    let body = named(statement.child_by_field_name(CONSEQUENCE_FIELD)?);
     let [delete] = body.as_slice() else {
         return None;
     };
-    let parts_4 = significant(*delete);
+    let parts_4 = named(*delete);
     let [target] = parts_4.as_slice() else {
         return None;
     };
@@ -160,7 +130,7 @@ fn key_in_dict_del(statement: Node<'_>, source: &[u8]) -> Option<Report> {
         && target
             .child_by_field_name(VALUE_FIELD)
             .is_some_and(|value| equivalent(value, *dictionary, source))
-        && matches!(significant(*target).as_slice(), [_, index] if equivalent(*index, *key, source));
+        && matches!(named(*target).as_slice(), [_, index] if equivalent(*index, *key, source));
     deletes.then(|| {
         let replacement = format!("{}.pop({}, None)", text(*dictionary, source), text(*key, source));
         let fix = commented_unsafe(Fix::replace(statement, &replacement, source), statement, source);
@@ -178,21 +148,14 @@ fn manual_list_copy(statement: Node<'_>, source: &[u8]) -> Option<Report> {
     let target = statement
         .child_by_field_name(LEFT_FIELD)
         .filter(|target| target.kind() == IDENTIFIER)?;
-    let body = significant(statement.child_by_field_name(BODY_FIELD)?);
-    let [only] = body.as_slice() else {
-        return None;
-    };
-    let call = significant(*only)
-        .first()
-        .copied()
-        .filter(|call| only.kind() == EXPRESSION_STATEMENT && call.kind() == CALL)?;
+    let call = sole_expression(statement, BODY_FIELD, CALL)?;
     let function = call
         .child_by_field_name(FUNCTION_FIELD)
         .filter(|function| function.kind() == ATTRIBUTE)?;
     let list = function
         .child_by_field_name(OBJECT_FIELD)
         .filter(|list| list.kind() == IDENTIFIER)?;
-    let arguments = significant(call.child_by_field_name(ARGUMENTS_FIELD)?);
+    let arguments = named(call.child_by_field_name(ARGUMENTS_FIELD)?);
     let copies = function
         .child_by_field_name(ATTRIBUTE_FIELD)
         .is_some_and(|attribute| text(attribute, source) == APPEND)

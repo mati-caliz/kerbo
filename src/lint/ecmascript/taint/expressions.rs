@@ -1,13 +1,16 @@
 use tree_sitter::Node;
 
-use super::calls::{call, sink_at};
+use super::calls::call;
 use super::statements::Interpreter;
 use super::tables;
-use crate::lint::taint::folding::{fold_binary, fold_unary, truth};
+use crate::lint::taint::evaluator::boolean_literal;
+use crate::lint::taint::evaluator::interpreter_evaluator;
+use crate::lint::taint::evaluator::{Evaluator, integer_literal};
+use crate::lint::taint::folding::fold_binary;
+use crate::lint::taint::sink_at;
 use crate::lint::taint::{Atom, Flow, Literal, SinkKind, State, Value, element};
 use crate::syntax::fields::{
-    ALTERNATIVE_FIELD, ARGUMENT_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, INDEX_FIELD, KEY_FIELD,
-    LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, PROPERTY_FIELD, RIGHT_FIELD, VALUE_FIELD,
+    ARGUMENT_FIELD, INDEX_FIELD, KEY_FIELD, LEFT_FIELD, OBJECT_FIELD, PROPERTY_FIELD, VALUE_FIELD,
 };
 use crate::syntax::named_children;
 
@@ -17,8 +20,6 @@ const STRING_FRAGMENT: &str = "string_fragment";
 const TEMPLATE: &str = "template_string";
 const SUBSTITUTION: &str = "template_substitution";
 const NUMBER: &str = "number";
-const TRUE: &str = "true";
-const FALSE: &str = "false";
 const MEMBER: &str = "member_expression";
 const SUBSCRIPT: &str = "subscript_expression";
 const CALL: &str = "call_expression";
@@ -52,7 +53,6 @@ const PLUS: &str = "+";
 const KEEPS_OPERANDS: &[&str] = &["+", "||", "??", "&&"];
 const DANGEROUS_HTML: &str = "dangerouslySetInnerHTML";
 const HTML_KEY: &str = "__html";
-const DIGIT_SEPARATOR: char = '_';
 
 // El valor de un literal: un texto sin escapes, un entero o un booleano.
 pub fn literal_of(node: Node<'_>, source: &[u8]) -> Option<Literal> {
@@ -65,86 +65,39 @@ pub fn literal_of(node: Node<'_>, source: &[u8]) -> Option<Literal> {
                 .map(text)
                 .collect(),
         )),
-        NUMBER => text(node)
-            .replace(DIGIT_SEPARATOR, "")
-            .parse()
-            .ok()
-            .map(Literal::Integer),
-        TRUE => Some(Literal::Boolean(true)),
-        FALSE => Some(Literal::Boolean(false)),
-        _ => None,
+        NUMBER => integer_literal(text(node)),
+        kind => boolean_literal(kind),
     }
 }
 
-impl Interpreter<'_, '_> {
-    pub(super) fn expression(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        if let Some(literal) = literal_of(node, self.source) {
-            return Value::Constant(literal);
-        }
-        let field = |name: &str| node.child_by_field_name(name);
-        match node.kind() {
-            IDENTIFIER => state.get(self.text(node)).cloned().unwrap_or_else(Value::clean),
-            TEMPLATE => self.template(node, state),
-            MEMBER => self.member(node, state),
-            SUBSCRIPT => {
-                let collection =
-                    field(OBJECT_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                let index =
-                    field(INDEX_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                element(&collection, &index)
-            }
-            CALL | NEW => call(self, node, state),
-            ASSIGNMENT | AUGMENTED => self.assignment(node, state),
-            BINARY => self.binary(node, state),
-            UNARY => {
-                let operand =
-                    field(ARGUMENT_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                let operator = field(OPERATOR_FIELD)
-                    .map(|written| self.text(written))
-                    .unwrap_or_default();
-                operand
-                    .literal()
-                    .and_then(|literal| fold_unary(operator, literal))
-                    .map_or_else(Value::clean, Value::Constant)
-            }
-            TERNARY => {
-                let condition =
-                    field(CONDITION_FIELD).map_or_else(Value::clean, |inner| self.expression(inner, state));
-                let mut branch = |name: &str, current: &mut State| {
-                    field(name).map_or_else(Value::clean, |inner| self.expression(inner, current))
-                };
-                match truth(condition.literal()) {
-                    Some(true) => branch(CONSEQUENCE_FIELD, state),
-                    Some(false) => branch(ALTERNATIVE_FIELD, state),
-                    None => {
-                        let taken = branch(CONSEQUENCE_FIELD, state);
-                        taken.join(branch(ALTERNATIVE_FIELD, state))
-                    }
-                }
-            }
-            ARRAY => Value::List(
-                named_children(node)
-                    .into_iter()
-                    .map(|item| self.expression(item, state))
-                    .collect(),
-            ),
-            OBJECT => self.object(node, state),
-            JSX_ATTRIBUTE => self.jsx_attribute(node, state),
-            kind if WRAPPERS.contains(&kind) => named_children(node)
-                .first()
-                .map_or_else(Value::clean, |inner| self.expression(*inner, state)),
-            kind if CLOSURES.contains(&kind) => self.closure(node, state, &Value::clean()),
-            kind if OPAQUE.contains(&kind) => Value::clean(),
-            _ => Value::Data(
-                named_children(node)
-                    .into_iter()
-                    .fold(Flow::default(), |flow, child| {
-                        flow.union(&self.expression(child, state).flow())
-                    }),
-            ),
-        }
+interpreter_evaluator!(literal_of, |self, node, state| {
+    match node.kind() {
+        TEMPLATE => self.interpolated(node, (STRING_FRAGMENT, SUBSTITUTION), state),
+        MEMBER => self.member(node, state),
+        SUBSCRIPT => self.element_at(node, (OBJECT_FIELD, INDEX_FIELD), state),
+        CALL | NEW => call(self, node, state),
+        ASSIGNMENT | AUGMENTED => self.assignment(node, state),
+        BINARY => self.binary(node, state),
+        UNARY => self.folded_unary(node, ARGUMENT_FIELD, state),
+        TERNARY => self.ternary(node, state),
+        ARRAY => Value::List(
+            named_children(node)
+                .into_iter()
+                .map(|item| self.expression(item, state))
+                .collect(),
+        ),
+        OBJECT => self.object(node, state),
+        JSX_ATTRIBUTE => self.jsx_attribute(node, state),
+        kind if WRAPPERS.contains(&kind) => named_children(node)
+            .first()
+            .map_or_else(Value::clean, |inner| self.expression(*inner, state)),
+        kind if CLOSURES.contains(&kind) => self.closure(node, state, &Value::clean()),
+        kind if OPAQUE.contains(&kind) => Value::clean(),
+        _ => self.children_flow(node, state),
     }
+});
 
+impl Interpreter<'_, '_> {
     // Asigna a un nombre o a cada parte de una desestructuración (`const { id } = req.params`).
     pub(super) fn bind(&mut self, target: Node<'_>, value: &Value, state: &mut State) {
         match target.kind() {
@@ -163,27 +116,6 @@ impl Interpreter<'_, '_> {
             }
             _ => {}
         }
-    }
-
-    fn template(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        let parts = named_children(node);
-        if parts.iter().all(|part| part.kind() != SUBSTITUTION) {
-            let written: String = parts
-                .iter()
-                .filter(|part| part.kind() == STRING_FRAGMENT)
-                .map(|part| self.text(*part))
-                .collect();
-            return Value::Constant(Literal::Text(written));
-        }
-        Value::Data(
-            parts
-                .into_iter()
-                .filter(|part| part.kind() == SUBSTITUTION)
-                .flat_map(named_children)
-                .fold(Flow::default(), |flow, inner| {
-                    flow.union(&self.expression(inner, state).flow())
-                }),
-        )
     }
 
     // `req.query`: lo que trae el pedido; `location.hash`: lo que trae la URL; el resto, lo del objeto.
@@ -208,13 +140,9 @@ impl Interpreter<'_, '_> {
     }
 
     fn assignment(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        let (Some(left), Some(right)) = (
-            node.child_by_field_name(LEFT_FIELD),
-            node.child_by_field_name(RIGHT_FIELD),
-        ) else {
+        let Some((left, assigned)) = self.assigned(node, state) else {
             return Value::clean();
         };
-        let assigned = self.expression(right, state);
         if left.kind() == MEMBER
             && left
                 .child_by_field_name(PROPERTY_FIELD)
@@ -241,16 +169,8 @@ impl Interpreter<'_, '_> {
     }
 
     fn binary(&mut self, node: Node<'_>, state: &mut State) -> Value {
-        let left = node
-            .child_by_field_name(LEFT_FIELD)
-            .map_or_else(Value::clean, |inner| self.expression(inner, state));
-        let right = node
-            .child_by_field_name(RIGHT_FIELD)
-            .map_or_else(Value::clean, |inner| self.expression(inner, state));
-        let operator = node
-            .child_by_field_name(OPERATOR_FIELD)
-            .map(|written| self.text(written))
-            .unwrap_or_default();
+        let (left, right) = self.operands(node, state);
+        let operator = self.operator_of(node);
         let comparable = operator.trim_end_matches('=');
         if let Some(folded) = left.literal().zip(right.literal()).and_then(|(one, two)| {
             fold_binary(operator, one, two).or_else(|| fold_binary(comparable, one, two))

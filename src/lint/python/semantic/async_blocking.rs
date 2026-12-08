@@ -6,16 +6,13 @@ use super::model::Model;
 use super::qualified::qualified_name;
 use crate::fix::{Fix, TextEdit, TextPoint};
 use crate::lint::python::Report;
-use crate::lint::python::ast::{
-    ARGUMENTS_FIELD, CLASS, FUNCTION, FUNCTION_FIELD, LAMBDA, MODULE, PARENTHESIZED, text, unparenthesized,
-};
+use crate::lint::python::ast::in_async_function;
+use crate::lint::python::ast::{ARGUMENTS_FIELD, FUNCTION_FIELD, PARENTHESIZED, text, unparenthesized};
 use crate::rules::PythonRule;
 
-const ASYNC: &str = "async";
 const AWAIT: &str = "await";
 const INTEGER: &str = "integer";
 const FLOAT: &str = "float";
-const SCOPES: [&str; 4] = [FUNCTION, CLASS, LAMBDA, MODULE];
 const SECONDS_IN_A_DAY: f64 = 86_400.0;
 const DIGIT_SEPARATOR: char = '_';
 const TRIO_SLEEP: &str = "trio.sleep";
@@ -146,14 +143,6 @@ fn is_awaited(call: Node<'_>) -> bool {
         .is_some_and(|parent| parent.kind() == AWAIT)
 }
 
-fn in_async_function(call: Node<'_>, source: &[u8]) -> bool {
-    std::iter::successors(call.parent(), Node::parent)
-        .find(|ancestor| SCOPES.contains(&ancestor.kind()))
-        .is_some_and(|scope| {
-            scope.kind() == FUNCTION && scope.child(0).is_some_and(|first| text(first, source) == ASYNC)
-        })
-}
-
 // El `pad` de ruff para una inserción: un espacio adelante si queda pegada a una letra.
 fn pad_before(content: &str, at: usize, source: &[u8]) -> String {
     let glued = at
@@ -180,16 +169,8 @@ fn sleep_forever_fix(model: &Model<'_>, call: Node<'_>, qualified: &str, source:
     let (binding, import) = get_or_import_member(model, source, function, request)?;
     let edits = vec![
         import,
-        TextEdit {
-            start: TextPoint::from_point(function.start_position()),
-            end: TextPoint::from_point(function.end_position()),
-            replacement: binding,
-        },
-        TextEdit {
-            start: TextPoint::from_point(arguments.start_position()),
-            end: TextPoint::from_point(arguments.end_position()),
-            replacement: EMPTY_CALL.to_owned(),
-        },
+        TextEdit::over(function, binding),
+        TextEdit::over(arguments, EMPTY_CALL.to_owned()),
     ];
     Some(Fix::from_edits(source, edits).marked_unsafe())
 }

@@ -68,14 +68,7 @@ impl<'tree> Reachability<'tree> {
 
 pub fn reachability<'tree>(context: &Context<'tree, '_>) -> Reachability<'tree> {
     let mut interpreter = Interpreter::new(context, &[]);
-    let environment = environment();
-    interpreter
-        .stack
-        .frames
-        .push(Frame::new(environment.clone(), false, NOT_A_FUNCTION));
-    let exit = interpreter.run_frame(context.root, State::default());
-    interpreter.stack.frames.clear();
-    interpreter.run_stragglers(&environment, &exit);
+    run_script(&mut interpreter, context);
     let live = std::mem::take(&mut interpreter.live_statements);
     let mut dead: Vec<Node<'tree>> = std::mem::take(&mut interpreter.dead_statements)
         .into_values()
@@ -95,6 +88,18 @@ fn expansions_where(
     holds: impl Fn(Variable) -> bool,
 ) -> HashSet<usize> {
     let mut interpreter = Interpreter::new(context, candidates);
+    run_script(&mut interpreter, context);
+    interpreter
+        .records
+        .into_iter()
+        .filter(|(_, recorded)| holds(*recorded))
+        .map(|(byte, _)| byte)
+        .collect()
+}
+
+// Corre el script entero desde arriba, con el entorno de afuera, y después las funciones que nadie
+// llamó.
+fn run_script<'tree>(interpreter: &mut Interpreter<'tree, '_, '_>, context: &Context<'tree, '_>) {
     let environment = environment();
     interpreter
         .stack
@@ -103,12 +108,6 @@ fn expansions_where(
     let exit = interpreter.run_frame(context.root, State::default());
     interpreter.stack.frames.clear();
     interpreter.run_stragglers(&environment, &exit);
-    interpreter
-        .records
-        .into_iter()
-        .filter(|(_, recorded)| holds(*recorded))
-        .map(|(byte, _)| byte)
-        .collect()
 }
 
 fn environment() -> State {

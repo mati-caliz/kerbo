@@ -163,23 +163,76 @@ mod python_slots;
 mod shell;
 mod taint;
 
-pub use eslint::{EslintRule, eslint_index};
-pub use go::{GoRule, go_index};
-pub use java::{JavaRule, java_index};
+pub use eslint::EslintRule;
+pub use go::GoRule;
+pub use java::JavaRule;
 pub use python::PythonRule;
-pub use python_slots::python_index;
-pub use shell::{ShellRule, shell_index};
-pub use taint::{TaintRule, taint_index};
+pub use shell::ShellRule;
+pub use taint::TaintRule;
 
-pub const FAMILY_RULES: usize = MigrationRule::ALL.len()
-    + DockerfileRule::ALL.len()
-    + ComposeRule::ALL.len()
-    + PythonRule::ALL.len()
-    + EslintRule::ALL.len()
-    + ShellRule::ALL.len()
-    + GoRule::ALL.len()
-    + JavaRule::ALL.len()
-    + TaintRule::ALL.len();
+// Las familias de reglas en el orden en que van después de las de código, y cuántas reglas tiene
+// cada una.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Family {
+    Migration,
+    Dockerfile,
+    Compose,
+    Python,
+    Eslint,
+    Shell,
+    Go,
+    Java,
+    Taint,
+}
+
+const FAMILY_SIZES: [usize; 9] = [
+    MigrationRule::ALL.len(),
+    DockerfileRule::ALL.len(),
+    ComposeRule::ALL.len(),
+    PythonRule::ALL.len(),
+    EslintRule::ALL.len(),
+    ShellRule::ALL.len(),
+    GoRule::ALL.len(),
+    JavaRule::ALL.len(),
+    TaintRule::ALL.len(),
+];
+
+pub const FAMILY_RULES: usize = rules_before(&FAMILY_SIZES);
+
+const fn rules_before(sizes: &[usize]) -> usize {
+    match sizes {
+        [first, rest @ ..] => first.saturating_add(rules_before(rest)),
+        [] => 0,
+    }
+}
+
+// El lugar de la regla `position` de la familia entre todas: después de las de código y de las
+// familias que van antes.
+pub fn family_index(family: Family, position: usize, code_rules: usize) -> usize {
+    let earlier = FAMILY_SIZES.get(..family.order()).map_or(0, rules_before);
+    code_rules.saturating_add(earlier).saturating_add(position)
+}
+
+impl Family {
+    const ORDER: [Self; 9] = [
+        Self::Migration,
+        Self::Dockerfile,
+        Self::Compose,
+        Self::Python,
+        Self::Eslint,
+        Self::Shell,
+        Self::Go,
+        Self::Java,
+        Self::Taint,
+    ];
+
+    fn order(self) -> usize {
+        Self::ORDER
+            .iter()
+            .position(|family| *family == self)
+            .unwrap_or(Self::ORDER.len())
+    }
+}
 
 pub const fn with_families<const CODE: usize, const TOTAL: usize>(code: [RuleId; CODE]) -> [RuleId; TOTAL] {
     let mut all = [RuleId::FileLength; TOTAL];
@@ -240,23 +293,6 @@ const fn wrap_compose<'slots>(slots: &'slots mut [RuleId], rules: &[ComposeRule]
         }
         (free, _) => free,
     }
-}
-
-pub fn migration_index(rule: MigrationRule, code_rules: usize) -> usize {
-    code_rules.saturating_add(rule.position())
-}
-
-pub fn dockerfile_index(rule: DockerfileRule, code_rules: usize) -> usize {
-    code_rules
-        .saturating_add(MigrationRule::ALL.len())
-        .saturating_add(rule.position())
-}
-
-pub fn compose_index(rule: ComposeRule, code_rules: usize) -> usize {
-    code_rules
-        .saturating_add(MigrationRule::ALL.len())
-        .saturating_add(DockerfileRule::ALL.len())
-        .saturating_add(rule.position())
 }
 
 impl Serialize for RuleId {
