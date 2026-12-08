@@ -10,6 +10,8 @@
 #   scripts/verify-rust.sh                   el gate entero: formato, clippy, largo, cobertura y deny
 #   scripts/verify-rust.sh --quick [filtro]  para durante el trabajo: formato, clippy, largo y los
 #                                            tests (los que pasen el filtro), sin cobertura ni deny
+#   scripts/verify-rust.sh --fix             aplica el formato (cargo fmt) en el repo, como el usuario
+#                                            que lo llama: lo usa validate-changes.sh antes de los checks
 set -euo pipefail
 
 readonly RUST_IMAGE="rust:1.99.1-slim-trixie@sha256:4df2ae8cfdfebdfc13a65da7f253b73d68983dc0339f2719bc17a279c913b13d"
@@ -30,10 +32,14 @@ readonly LINKER_FLAGS="-C link-arg=-fuse-ld=mold"
 readonly DEBUG_INFO="line-tables-only"
 gate_mode="full"
 test_filter=""
-if [[ "${1:-}" = "--quick" ]]; then
-  gate_mode="quick"
-  test_filter="${2:-}"
-fi
+case "${1:-}" in
+  --quick)
+    gate_mode="quick"
+    test_filter="${2:-}"
+    ;;
+  --fix) gate_mode="fix" ;;
+  *) ;;
+esac
 
 # Todo clippy (pedantic, nursery y cargo) más los de restriction que hacen cumplir el estándar:
 # sin unwrap ni panic fuera de los tests, sin casteos con `as`, sin `allow` (una excepción va con
@@ -77,6 +83,13 @@ if ! docker image inspect "${image_tag}" >/dev/null 2>&1; then
   printf '%s\n' "${recipe}" | docker build --cgroup-parent="${VERIFY_CGROUP}" -q -t "${image_tag}" - >/dev/null
   docker images --format '{{.Repository}}:{{.Tag}}' quality-rust | grep -vxF "${image_tag}" |
     xargs -r docker rmi >/dev/null
+fi
+
+if [[ "${gate_mode}" == "fix" ]]; then
+  group_id="$(id -g)"
+  docker run --rm -m "${MEMORY_LIMIT}" --cgroup-parent="${VERIFY_CGROUP}" -u "${UID}:${group_id}" \
+    -v "${crate_dir}:/src" -w /src -e CARGO_HOME=/tmp/cargo "${image_tag}" cargo fmt --all
+  exit 0
 fi
 
 docker run --rm -i -m "${MEMORY_LIMIT}" --cgroup-parent="${VERIFY_CGROUP}" \
