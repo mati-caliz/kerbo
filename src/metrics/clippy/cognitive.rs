@@ -2,6 +2,10 @@ use tree_sitter::Node;
 
 use super::macros;
 use crate::macro_rules::Code;
+use crate::syntax::fields::{
+    BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, FIELD_FIELD, FUNCTION_FIELD, PATTERN_FIELD,
+    RETURN_TYPE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{children_with_fields, named_children};
 
 const BASE_COMPLEXITY: usize = 1;
@@ -9,14 +13,6 @@ const DECISION: usize = 1;
 const SINGLE_ARM: usize = 1;
 const COUNTED_RETURN: usize = 1;
 const RETURNS_PER_DISCOUNT_WITHOUT_RESULT: usize = 2;
-const BODY_FIELD: &str = "body";
-const RETURN_TYPE_FIELD: &str = "return_type";
-const CONDITION_FIELD: &str = "condition";
-const PATTERN_FIELD: &str = "pattern";
-const FUNCTION_FIELD: &str = "function";
-const FIELD_FIELD: &str = "field";
-const VALUE_FIELD: &str = "value";
-const CONSEQUENCE_FIELD: &str = "consequence";
 const SKIPPED_FIELDS: &[&str] = &[
     "pattern",
     "type",

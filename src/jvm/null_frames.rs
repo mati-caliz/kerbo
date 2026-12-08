@@ -146,3 +146,25 @@ fn invoke(frame: &mut Frame, call: &Call) -> Option<Partial> {
             meet(delta, passed(parameter)).ok()
         })
 }
+
+// Un salto sobre algo que se sabe null, o sobre el `instanceof` de un null (que da cero), toma un
+// solo camino: este.
+pub(super) fn known_null_target(operation: &Operation, top: Option<Slot>, next: usize) -> Option<usize> {
+    if let Operation::NullBranch {
+        jumps_on_null,
+        target,
+    } = operation
+        && top == Some(Slot::Parameter)
+    {
+        return Some(if *jumps_on_null { *target } else { next });
+    }
+    if let Operation::ZeroBranch {
+        jumps_on_zero,
+        target,
+    } = operation
+        && top == Some(Slot::TypeCheck)
+    {
+        return Some(if *jumps_on_zero { *target } else { next });
+    }
+    None
+}

@@ -3,6 +3,7 @@ use tree_sitter::Node;
 use super::imports::javadoc;
 use super::java::{NAME_FIELD, TYPE_DECLARATIONS, children, qualified_name, text};
 use super::java_receivers::{simple_type_name, supertypes};
+use crate::syntax::fields::{BODY_FIELD, TYPE_FIELD};
 use crate::syntax::{descendants, named_children, one_based};
 
 const IMPORT: &str = "import_declaration";
@@ -12,8 +13,6 @@ const OBJECT_CREATION: &str = "object_creation_expression";
 const CLASS_BODY: &str = "class_body";
 const TYPE_IDENTIFIER: &str = "type_identifier";
 const IDENTIFIER: &str = "identifier";
-const BODY_FIELD: &str = "body";
-const TYPE_FIELD: &str = "type";
 const SEPARATOR: char = '.';
 
 // Una clase que encierra un uso: su nombre (ninguno si es anónima) y los supertipos escritos.

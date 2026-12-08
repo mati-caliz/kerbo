@@ -23,6 +23,7 @@ use super::java_switch::{rule_bodies, yields_value};
 use super::java_taint::taint_method;
 use super::java_throws::{MethodThrows, method_throws};
 use super::taint::TaintMethod;
+use crate::syntax::fields::{ARGUMENTS_FIELD, BODY_FIELD, PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 pub const TYPE_DECLARATIONS: &[&str] = &[
@@ -47,10 +48,6 @@ const METHOD_REFERENCE: &str = "method_reference";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
 const SWITCH: &str = "switch_expression";
 const STRING_LITERAL: &str = "string_literal";
-const ARGUMENTS_FIELD: &str = "arguments";
-const PARAMETERS_FIELD: &str = "parameters";
-const BODY_FIELD: &str = "body";
-const TYPE_FIELD: &str = "type";
 const FORMAL_PARAMETER: &str = "formal_parameter";
 const SPREAD_PARAMETER: &str = "spread_parameter";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";

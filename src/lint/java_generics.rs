@@ -4,14 +4,13 @@ use super::java::{NAME_FIELD, text};
 use super::java_calls::TYPE_DECLARATIONS;
 use super::java_receivers::{simple_type_name, supertype_nodes, type_arguments};
 use super::java_type_variables::declared_bound_is_nullable;
+use crate::syntax::fields::{PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::{descendants, named_children, one_based};
 
 const METHODS: &[&str] = &["method_declaration", "constructor_declaration"];
 const TYPE_PARAMETERS: &str = "type_parameters";
 const TYPE_PARAMETER: &str = "type_parameter";
 const TYPE_IDENTIFIER: &str = "type_identifier";
-const PARAMETERS_FIELD: &str = "parameters";
-const TYPE_FIELD: &str = "type";
 const FORMAL_PARAMETER: &str = "formal_parameter";
 const FORMAL_PARAMETERS: &[&str] = &["formal_parameter", "spread_parameter"];
 const GENERIC_TYPE: &str = "generic_type";

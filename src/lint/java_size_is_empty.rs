@@ -8,21 +8,17 @@ use super::java_throws::{ThrowOrigin, call_origin};
 use super::{LintFinding, LintKind, finding};
 use crate::fix::Fix;
 use crate::rules::JavaRule;
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, TYPE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children, one_based};
 
 const BINARY: &str = "binary_expression";
 const METHOD_DECLARATION: &str = "method_declaration";
 const ARRAY_TYPE: &str = "array_type";
-const TYPE_FIELD: &str = "type";
 const INVOCATION: &str = "method_invocation";
 const PARENTHESIZED: &str = "parenthesized_expression";
 const DECIMAL_LITERAL: &str = "decimal_integer_literal";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
-const VALUE_FIELD: &str = "value";
 const SIZE_METHODS: [&str; 2] = ["size", "length"];
 const NEGATION: &str = "!";
 const IS_EMPTY_CALL: &str = ".isEmpty()";

@@ -7,12 +7,11 @@ use super::strings::cooked;
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::{CONSTRUCTOR_FIELD, PATTERN_FIELD};
 
 pub const REGEX: &str = "regex";
-const PATTERN_FIELD: &str = "pattern";
 const FLAGS_FIELD: &str = "flags";
 const NEW: &str = "new_expression";
-const CONSTRUCTOR_FIELD: &str = "constructor";
 const REG_EXP: &str = "RegExp";
 const VALID_FLAGS: &str = "dgimsuvy";
 const UNICODE_FLAG: char = 'u';

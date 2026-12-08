@@ -250,12 +250,12 @@ fn read_u16(bytes: &[u8], offset: usize) -> Option<u16> {
     Some(u16::from_le_bytes(slice.try_into().ok()?))
 }
 
-fn read_u32(bytes: &[u8], offset: usize) -> Option<u32> {
+pub(super) fn read_u32(bytes: &[u8], offset: usize) -> Option<u32> {
     let slice = bytes.get(offset..offset.checked_add(size_of::<u32>())?)?;
     Some(u32::from_le_bytes(slice.try_into().ok()?))
 }
 
-fn read_u64(bytes: &[u8], offset: usize) -> Option<u64> {
+pub(super) fn read_u64(bytes: &[u8], offset: usize) -> Option<u64> {
     let slice = bytes.get(offset..offset.checked_add(size_of::<u64>())?)?;
     Some(u64::from_le_bytes(slice.try_into().ok()?))
 }

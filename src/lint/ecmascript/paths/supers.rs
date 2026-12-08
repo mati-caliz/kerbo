@@ -5,22 +5,18 @@ use tree_sitter::Node;
 use super::segments::{Graph, SegmentId};
 use super::traversal::traverse_segments;
 use crate::lint::ecmascript::nodes::text;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD, NAME_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD,
+};
 
 const METHOD: &str = "method_definition";
 const CLASS_BODY: &str = "class_body";
 const CLASS_HERITAGE: &str = "class_heritage";
 const EXTENDS_CLAUSE: &str = "extends_clause";
-const NAME_FIELD: &str = "name";
-const VALUE_FIELD: &str = "value";
 const CONSTRUCTOR: &str = "constructor";
 const NOT_CONSTRUCTOR_KINDS: [&str; 3] = ["static", "get", "set"];
 const QUOTES: [char; 2] = ['"', '\''];
 const PARENTHESIZED: &str = "parenthesized_expression";
-const OPERATOR_FIELD: &str = "operator";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const UNDEFINED: &str = "undefined";
 const NULL: &str = "null";
 const VOID: &str = "void";

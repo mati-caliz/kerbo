@@ -100,24 +100,29 @@ def kerbo_findings(repo, rules):
     return found
 
 
+def report_comparison(repo, tool, rules, reference, kerbo, shown):
+    """Regla por regla, lo que la herramienta de referencia encuentra y kerbo no, y al revés."""
+    totals = collections.Counter()
+    for rule in rules:
+        missing = reference[rule] - kerbo[rule]
+        extra = kerbo[rule] - reference[rule]
+        total = sum(reference[rule].values())
+        totals.update(matched=total - sum(missing.values()), missing_count=sum(missing.values()), extra_count=sum(extra.values()))
+        status = "igual" if not missing and not extra else f"faltan {sum(missing.values())}, sobran {sum(extra.values())}"
+        print(f"{rule}: {tool} {total}, {status}")
+        for title, diff in (("faltan", missing), ("sobran", extra)):
+            for (path, line), count in sorted(diff.items())[:shown]:
+                print(f"    {title} {path}:{line} x{count}")
+    print(f"== {repo}: {totals['matched']} coinciden, {totals['missing_count']} faltan, {totals['extra_count']} de más")
+
+
 def main():
     repo = sys.argv[1]
     folder, jar = ensure_jar()
     output = folder / f"{repo}.xml" if "--skip-checkstyle" in sys.argv else run_checkstyle(repo, folder, jar)
     reference = checkstyle_findings(output, repo)
     kerbo = kerbo_findings(repo, set(reference))
-    totals = collections.Counter()
-    for rule in sorted(reference):
-        missing = reference[rule] - kerbo[rule]
-        extra = kerbo[rule] - reference[rule]
-        total = sum(reference[rule].values())
-        totals.update(matched=total - sum(missing.values()), missing_count=sum(missing.values()), extra_count=sum(extra.values()))
-        status = "igual" if not missing and not extra else f"faltan {sum(missing.values())}, sobran {sum(extra.values())}"
-        print(f"{rule}: Checkstyle {total}, {status}")
-        for title, diff in (("faltan", missing), ("sobran", extra)):
-            for (path, line), count in sorted(diff.items())[:SHOWN]:
-                print(f"    {title} {path}:{line} x{count}")
-    print(f"== {repo}: {totals['matched']} coinciden, {totals['missing_count']} faltan, {totals['extra_count']} de más")
+    report_comparison(repo, "Checkstyle", sorted(reference), reference, kerbo, SHOWN)
 
 
 if __name__ == "__main__":

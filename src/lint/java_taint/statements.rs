@@ -8,6 +8,9 @@ use crate::lint::java::{NAME_FIELD, text};
 use crate::lint::java_receivers::{StaticImports, Variables};
 use crate::lint::taint::folding::{same_label, truth};
 use crate::lint::taint::{Flow, Literal, SinkReceiver, State, TaintCall, TaintSink, Value, join_states};
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, INIT_FIELD, UPDATE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const BLOCK: &str = "block";
@@ -36,13 +39,7 @@ const BREAK: &str = "break_statement";
 const CONTINUE: &str = "continue_statement";
 const EXITS: &[&str] = &["throw_statement", "yield_statement"];
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 pub(super) const BODY_FIELD: &str = "body";
-const INIT_FIELD: &str = "init";
-const UPDATE_FIELD: &str = "update";
-const VALUE_FIELD: &str = "value";
 const DEFAULT_LABEL: &str = "default";
 // Dos vueltas alcanzan para que lo que entra en una vuelta llegue a la siguiente.
 const LOOP_PASSES: usize = 2;

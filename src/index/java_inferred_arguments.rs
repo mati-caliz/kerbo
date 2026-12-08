@@ -1,5 +1,6 @@
 use super::java::{Declaration, JavaSummary, Parameter};
-use super::java_null_arguments::{Slot, accepts, declares_method_variable, parameter_at, project_owners};
+use super::java_method_lookup::first_owner_declarations;
+use super::java_null_arguments::{Slot, accepts, declares_method_variable, parameter_at};
 use super::java_nullness::{ProjectTypes, Resolved, resolve};
 use crate::jvm::generics::{Generic, method_signature};
 use crate::jvm::library::Library;
@@ -148,22 +149,13 @@ pub(super) fn project_candidates<'summary>(
     summary: &JavaSummary,
     argument: &NullArgument,
 ) -> Vec<(&'summary JavaSummary, &'summary Declaration, &'summary Parameter)> {
-    project_owners(types, library, summary, argument)
-        .iter()
-        .find_map(|owner| {
-            let found: Vec<_> = types
-                .declarations_of(owner)
-                .filter(|(_, declaration)| {
-                    declaration.is_constructor == argument.is_constructor
-                        && declaration.name == argument.name
-                        && accepts(declaration, argument.arity)
-                })
-                .filter_map(|(declaring, declaration)| {
-                    let (parameter, slot) = parameter_at(declaration, argument)?;
-                    (slot == Slot::Whole).then_some((declaring, declaration, parameter))
-                })
-                .collect();
-            (!found.is_empty()).then_some(found)
-        })
-        .unwrap_or_default()
+    first_owner_declarations((types, library), summary, argument, |declaring, declaration| {
+        let (parameter, slot) = parameter_at(declaration, argument)?;
+        (accepts(declaration, argument.arity) && slot == Slot::Whole).then_some((
+            declaring,
+            declaration,
+            parameter,
+        ))
+    })
+    .unwrap_or_default()
 }

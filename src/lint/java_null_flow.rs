@@ -19,6 +19,7 @@ use super::java_null_returns::{method_marking, note_return};
 use super::java_null_uses::{dereference, passed};
 use super::java_owner::NullMarking;
 use super::java_receivers::{StaticImports, Variables};
+use crate::syntax::fields::{ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, VALUE_FIELD};
 use crate::syntax::named_children;
 
 pub use super::java_null_origin::{Dereference, NullFlow, NullOrigin, NullReturn};
@@ -63,11 +64,6 @@ const EXITS: &[&str] = &[
 ];
 pub(super) const OBJECT_FIELD: &str = "object";
 pub(super) const ARGUMENTS_FIELD: &str = "arguments";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const BODY_FIELD: &str = "body";
-const VALUE_FIELD: &str = "value";
 pub(super) const LEFT_FIELD: &str = "left";
 pub(super) const RIGHT_FIELD: &str = "right";
 pub(super) const OPERATOR_FIELD: &str = "operator";

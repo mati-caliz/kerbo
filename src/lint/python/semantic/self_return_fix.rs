@@ -11,14 +11,13 @@ use super::type_hints::{subscript_parts, unwrapped};
 use crate::fix::{Fix, TextEdit, TextPoint};
 use crate::lint::python::ast::{ATTRIBUTE, IDENTIFIER, NAME_FIELD, TYPE_FIELD, named, text};
 use crate::lint::python::builtins::is_builtin;
+use crate::syntax::fields::{RETURN_TYPE_FIELD, TYPE_PARAMETERS_FIELD};
 
 const TYPING: &str = "typing";
 const SELF: &str = "Self";
 const TYPE_BUILTIN: &str = "type";
 const TYPING_TYPE: &str = "Type";
 const ANY_STR: &str = "AnyStr";
-const RETURN_TYPE_FIELD: &str = "return_type";
-const TYPE_PARAMETERS_FIELD: &str = "type_parameters";
 const LIST_SPLAT: &str = "list_splat";
 const TYPE_VARIABLE_FACTORIES: [&str; 3] = ["TypeVar", "ParamSpec", "TypeVarTuple"];
 

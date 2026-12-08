@@ -3,10 +3,10 @@ use std::collections::HashMap;
 use tree_sitter::Node;
 
 use crate::syntax::descendants;
+use crate::syntax::fields::NAME_FIELD;
 
 const IMPORT_SPEC: &str = "import_spec";
 const PATH_FIELD: &str = "path";
-const NAME_FIELD: &str = "name";
 const QUOTES: &[char] = &['"', '`'];
 const PATH_SEPARATOR: char = '/';
 const QUALIFIER_SEPARATOR: char = '.';

@@ -5,6 +5,7 @@ use super::java_sequenced_receivers::{inside_type_named, receiver_type, simple_n
 use super::{LintFinding, LintKind, finding};
 use crate::fix::Fix;
 use crate::rules::JavaRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, RIGHT_FIELD};
 use crate::syntax::{descendants, named_children, one_based};
 
 const SEQUENCED_COLLECTIONS_RELEASE: u32 = 21;
@@ -13,11 +14,6 @@ const BINARY: &str = "binary_expression";
 const BLOCK: &str = "block";
 const THIS_QUALIFIER: &str = "this.";
 const DECIMAL_LITERAL: &str = "decimal_integer_literal";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
 const COMMENT_SUFFIX: &str = "comment";
 const MINUS: &str = "-";
 const ZERO: &str = "0";

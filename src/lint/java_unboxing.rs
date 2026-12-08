@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
 use super::java::text;
+use crate::syntax::fields::{OPERATOR_FIELD, TYPE_FIELD};
 use crate::syntax::one_based;
 
 const PARENTHESIZED: &str = "parenthesized_expression";
@@ -10,9 +11,7 @@ const METHOD: &str = "method_declaration";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const CAST: &str = "cast_expression";
 const BINARY: &str = "binary_expression";
-const OPERATOR_FIELD: &str = "operator";
 const UNBOXING_OPERATORS: &[&str] = &["-", "*", "/", "%", "^", "<<", ">>", ">>>", "<", ">", "<=", ">="];
-const TYPE_FIELD: &str = "type";
 const VOID: &str = "void";
 const PRIMITIVE_TYPES: &[&str] = &["integral_type", "floating_point_type", "boolean_type"];
 

@@ -4,8 +4,8 @@ use super::model::{
     Alias, AliasComments, Annotated, AnnotatedAlias, Comments, FromModule, FromParts, SourceText,
 };
 use crate::lint::python::ast::{ALIAS_FIELD, ALIASED_IMPORT, COMMENT, IMPORT, NAME_FIELD, text};
+use crate::syntax::fields::MODULE_NAME_FIELD;
 
-const MODULE_NAME_FIELD: &str = "module_name";
 const RELATIVE_IMPORT: &str = "relative_import";
 const IMPORT_PREFIX: &str = "import_prefix";
 const WILDCARD_IMPORT: &str = "wildcard_import";

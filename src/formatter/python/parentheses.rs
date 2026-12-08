@@ -41,29 +41,28 @@ pub fn parenthesized(
     comments: &[SourceComment],
     content: impl FnOnce(&mut Formatter<'_>) -> Formatted,
 ) -> Formatted {
-    let enclosing_level = f.enter(NodeLevel::ParenthesizedExpression);
-    f.token(left);
-    let fits_expanded = if let NodeLevel::Expression(Some(group)) = enclosing_level {
-        f.start_fits_expanded(Some(Condition::if_group_fits_on_line(group)));
-        true
-    } else {
-        false
-    };
-    f.start_group(None);
-    dangling_open_parenthesis_comments(f, comments);
-    soft_block_indent(f, content)?;
-    f.end_group();
-    if fits_expanded {
-        f.end(TagKind::FitsExpanded);
-    }
-    f.token(right);
-    f.node_level = enclosing_level;
-    Ok(())
+    between_parentheses(f, (left, right), |f| {
+        f.start_group(None);
+        dangling_open_parenthesis_comments(f, comments);
+        soft_block_indent(f, content)?;
+        f.end_group();
+        Ok(())
+    })
 }
 
 // Como `parenthesized`, pero el contenido va pegado a los paréntesis, sin sangría ni grupo propio:
 // así queda una cadena de varias líneas que es el único argumento de una llamada.
 pub fn hugging_parentheses(
+    f: &mut Formatter<'_>,
+    (left, right): (&'static str, &'static str),
+    content: impl FnOnce(&mut Formatter<'_>) -> Formatted,
+) -> Formatted {
+    between_parentheses(f, (left, right), content)
+}
+
+// Los paréntesis con lo de adentro: si el paréntesis está dentro de una expresión que entra en
+// la línea, lo de adentro puede expandirse sin partir la línea de afuera.
+fn between_parentheses(
     f: &mut Formatter<'_>,
     (left, right): (&'static str, &'static str),
     content: impl FnOnce(&mut Formatter<'_>) -> Formatted,

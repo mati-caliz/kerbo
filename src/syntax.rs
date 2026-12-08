@@ -11,8 +11,10 @@ use tree_sitter::{Node, Parser, Tree};
 use crate::language::Language;
 use crate::profile::{Kinds, Profile};
 
+pub mod fields;
+use crate::syntax::fields::NAME_FIELD;
+
 pub const ANONYMOUS_FUNCTION_IDENTITY: &str = "(anónima)";
-const NAME_FIELD: &str = "name";
 const PRIMITIVE_MACRO_ALIAS: &[u8] = b"s7r$bang";
 static PRIMITIVE_MACRO: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"\bstr(?P<bang>\s*!)").ok());
 const NAMING_PARENTS: &[&str] = &[

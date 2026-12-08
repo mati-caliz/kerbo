@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::instructions::{Body, Operation};
-use super::null_frames::{Frame, Slot, execute};
+use super::null_frames::{Frame, execute, known_null_target};
 use super::null_partial::{Partial, join, meet};
 
 // El `STEPS_LIMIT` de IntelliJ: un método que pide más pasos que esto queda sin inferir.
@@ -193,23 +193,10 @@ impl Exploration<'_> {
 
     fn successors(&self, operation: &Operation, state: &State, after: &Frame) -> Vec<State> {
         let next_instruction = state.instruction + 1;
-        let mut instructions = match operation {
-            Operation::Jump(target) => vec![*target],
-            Operation::Switch(targets) => targets.clone(),
-            Operation::NullBranch { target, .. }
-            | Operation::ZeroBranch { target, .. }
-            | Operation::Branch { target, .. } => vec![next_instruction, *target],
-            Operation::Effect { .. }
-            | Operation::LoadReference(_)
-            | Operation::StoreReference(_)
-            | Operation::StorePrimitive { .. }
-            | Operation::Duplicate { .. }
-            | Operation::Swap
-            | Operation::Dereference { .. }
-            | Operation::TypeCheck
-            | Operation::Invoke(_)
-            | Operation::Return
-            | Operation::Throw => vec![next_instruction],
+        let mut instructions = if matches!(operation, Operation::Return | Operation::Throw) {
+            vec![next_instruction]
+        } else {
+            operation.successors(next_instruction)
         };
         instructions.dedup();
         let mut found: Vec<State> = instructions
@@ -249,37 +236,19 @@ impl Exploration<'_> {
 }
 
 fn next(operation: &Operation, state: &State) -> Next {
-    let top = state.frame.top();
     let following = state.instruction + 1;
-    match operation {
-        Operation::Return => Next::Returned,
-        Operation::Throw if state.null_checked => Next::Settled(Partial::Dereference),
-        Operation::Throw => Next::Settled(Partial::Identity),
-        Operation::NullBranch {
-            jumps_on_null,
-            target,
-        } if top == Some(Slot::Parameter) => {
-            Next::OnlyWhenNull(if *jumps_on_null { *target } else { following })
-        }
-        Operation::ZeroBranch {
-            jumps_on_zero,
-            target,
-        } if top == Some(Slot::TypeCheck) => {
-            Next::OnlyWhenNull(if *jumps_on_zero { *target } else { following })
-        }
-        Operation::NullBranch { .. }
-        | Operation::ZeroBranch { .. }
-        | Operation::Effect { .. }
-        | Operation::LoadReference(_)
-        | Operation::StoreReference(_)
-        | Operation::StorePrimitive { .. }
-        | Operation::Duplicate { .. }
-        | Operation::Swap
-        | Operation::Dereference { .. }
-        | Operation::TypeCheck
-        | Operation::Invoke(_)
-        | Operation::Branch { .. }
-        | Operation::Jump(_)
-        | Operation::Switch(_) => Next::Successors,
+    if let Some(target) = known_null_target(operation, state.frame.top(), following) {
+        return Next::OnlyWhenNull(target);
     }
+    if matches!(operation, Operation::Return) {
+        return Next::Returned;
+    }
+    if matches!(operation, Operation::Throw) {
+        return Next::Settled(if state.null_checked {
+            Partial::Dereference
+        } else {
+            Partial::Identity
+        });
+    }
+    Next::Successors
 }

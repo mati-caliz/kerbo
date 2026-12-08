@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
 use crate::lint::java::children;
+use crate::syntax::fields::NAME_FIELD;
 use crate::syntax::named_children;
 
 const PACKAGE: &str = "package_declaration";
@@ -10,7 +11,6 @@ const IMPORT: &str = "import_declaration";
 const STATIC: &str = "static";
 const ASTERISK: &str = "asterisk";
 const WILDCARD_SUFFIX: &str = ".*";
-const NAME_FIELD: &str = "name";
 const QUALIFIER_SEPARATOR: char = '.';
 
 pub(super) fn package_of(root: Node<'_>, source: &[u8]) -> String {

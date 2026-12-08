@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::java::{IDENTIFIER, NAME_FIELD, text, unparenthesized};
 use super::java_receivers::declared_type;
+use crate::syntax::fields::{ARGUMENTS_FIELD, OBJECT_FIELD, OPERAND_FIELD, OPERATOR_FIELD};
 use crate::syntax::named_children;
 
 const DECIMAL_INTEGER: &str = "decimal_integer_literal";
@@ -9,10 +10,6 @@ const DECIMAL_FLOAT: &str = "decimal_floating_point_literal";
 const INVOCATION: &str = "method_invocation";
 const UNARY: &str = "unary_expression";
 const FIELD_ACCESS: &str = "field_access";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
-const OPERATOR_FIELD: &str = "operator";
-const OPERAND_FIELD: &str = "operand";
 const MINUS: &str = "-";
 const SIZE_METHODS: [&str; 2] = ["size", "length"];
 const NUMERIC_TYPES: [&str; 4] = ["int", "long", "float", "double"];

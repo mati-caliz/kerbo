@@ -9,6 +9,7 @@ use crate::lint::python::ast::{
     CALL, FUNCTION_FIELD, LEFT_FIELD, LIST, RIGHT_FIELD, named, text, unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, OPERATOR_FIELD};
 
 const SUM: &str = "sum";
 const INT: &str = "int";
@@ -18,9 +19,7 @@ const NDIGITS: &str = "ndigits";
 const INTEGER: &str = "integer";
 const NONE_LITERAL: &str = "none";
 const UNARY_OPERATOR: &str = "unary_operator";
-const ARGUMENT_FIELD: &str = "argument";
 const BINARY_OPERATOR: &str = "binary_operator";
-const OPERATOR_FIELD: &str = "operator";
 const INTEGER_OPERATORS: [&str; 11] = ["+", "-", "*", "//", "%", "**", "<<", ">>", "&", "|", "^"];
 const IMAGINARY_SUFFIXES: [char; 2] = ['j', 'J'];
 const INTEGER_RESULTS: [&str; 11] = [

@@ -1,4 +1,4 @@
-use crate::i18n::catalog::RuleText;
+use crate::i18n::catalog::{RuleText, java_rule_text};
 use crate::lint::JavadocTagProblem;
 use crate::rules::JavaRule;
 
@@ -77,8 +77,5 @@ const RULE_TEXTS: [(JavaRule, RuleText); RULE_COUNT] = [
 ];
 
 pub fn rule_text(rule: JavaRule) -> Option<RuleText> {
-    RULE_TEXTS
-        .iter()
-        .find(|(known, _)| *known == rule)
-        .map(|(_, text)| *text)
+    java_rule_text(&RULE_TEXTS, rule)
 }

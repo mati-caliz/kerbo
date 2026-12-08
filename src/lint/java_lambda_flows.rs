@@ -2,12 +2,12 @@ use tree_sitter::Node;
 
 use super::java_null_flow::{NullFlow, null_flows};
 use super::java_receivers::{StaticImports, Variables};
+use crate::syntax::fields::BODY_FIELD;
 use crate::syntax::named_children;
 
 const LAMBDA: &str = "lambda_expression";
 pub const STATIC_INITIALIZER: &str = "static_initializer";
 const BLOCK: &str = "block";
-const BODY_FIELD: &str = "body";
 
 // El bloque `static { ... }` se recorre igual, como un método sin parámetros.
 // El flujo dentro del cuerpo de una lambda con bloque (`sesion.then(r -> { User u = buscar(); u.x(); })`),

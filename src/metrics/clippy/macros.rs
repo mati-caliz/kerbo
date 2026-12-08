@@ -5,10 +5,10 @@ use std::rc::Rc;
 use tree_sitter::{Node, Tree};
 
 use crate::macro_rules::Code;
+use crate::syntax::fields::BODY_FIELD;
 use crate::syntax::{SnippetLanguage, children_with_fields, descendants, parse_snippet};
 
 const MACRO_FIELD: &str = "macro";
-const BODY_FIELD: &str = "body";
 const TOKEN_TREE: &str = "token_tree";
 const SEPARATORS: &[&str] = &[",", ";"];
 const GUARD: &str = "if";

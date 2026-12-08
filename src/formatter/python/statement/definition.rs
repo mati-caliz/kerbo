@@ -109,35 +109,24 @@ pub fn fmt_function(f: &mut Formatter<'_>, statement: NodeId) -> Formatted {
     else {
         return Err(f.unsupported(statement, DEFINITION));
     };
-    let comments = f.comments;
-    let (leading_definition_comments, trailing_definition_comments) = split_definition_comments(f, statement);
-    empty_lines_after_leading_comments(f, comments.leading(statement));
-    fmt_decorators(f, decorators, leading_definition_comments)?;
-    clause(
-        f,
-        ClauseComments::trailing(trailing_definition_comments),
-        (body, SuiteKind::Function),
-        |f| {
-            if *is_async {
-                f.token("async");
-                f.space();
-            }
-            f.token("def");
+    fmt_definition(f, statement, (decorators, body, SuiteKind::Function), |f| {
+        if *is_async {
+            f.token("async");
             f.space();
-            f.source_text(*name);
-            fmt_optional_type_params(f, *type_params)?;
-            group(f, |f| {
-                format_node_with(f, *parameters, |f| {
-                    fmt_parameters(f, *parameters, ParametersParentheses::Preserve)
-                })?;
-                returns.as_ref().map_or(Ok(()), |returns| {
-                    fmt_return_annotation(f, statement, *parameters, *returns)
-                })
+        }
+        f.token("def");
+        f.space();
+        f.source_text(*name);
+        fmt_optional_type_params(f, *type_params)?;
+        group(f, |f| {
+            format_node_with(f, *parameters, |f| {
+                fmt_parameters(f, *parameters, ParametersParentheses::Preserve)
+            })?;
+            returns.as_ref().map_or(Ok(()), |returns| {
+                fmt_return_annotation(f, statement, *parameters, *returns)
             })
-        },
-    )?;
-    empty_lines_before_trailing_comments(f, comments.trailing(statement));
-    Ok(())
+        })
+    })
 }
 
 fn fmt_class_header(
@@ -172,6 +161,19 @@ pub fn fmt_class(f: &mut Formatter<'_>, statement: NodeId) -> Formatted {
     else {
         return Err(f.unsupported(statement, DEFINITION));
     };
+    fmt_definition(f, statement, (decorators, body, SuiteKind::Class), |f| {
+        fmt_class_header(f, (*name, *type_params), *arguments)
+    })
+}
+
+// Una función o una clase: los comentarios de antes, los decoradores, el encabezado, el cuerpo y
+// las líneas en blanco que pide el lugar donde está.
+fn fmt_definition(
+    f: &mut Formatter<'_>,
+    statement: NodeId,
+    (decorators, body, kind): (&[NodeId], &[NodeId], SuiteKind),
+    header: impl FnOnce(&mut Formatter<'_>) -> Formatted,
+) -> Formatted {
     let comments = f.comments;
     let (leading_definition_comments, trailing_definition_comments) = split_definition_comments(f, statement);
     empty_lines_after_leading_comments(f, comments.leading(statement));
@@ -179,8 +181,8 @@ pub fn fmt_class(f: &mut Formatter<'_>, statement: NodeId) -> Formatted {
     clause(
         f,
         ClauseComments::trailing(trailing_definition_comments),
-        (body, SuiteKind::Class),
-        |f| fmt_class_header(f, (*name, *type_params), *arguments),
+        (body, kind),
+        header,
     )?;
     empty_lines_before_trailing_comments(f, comments.trailing(statement));
     Ok(())

@@ -8,6 +8,7 @@ use super::scope::GLOBAL;
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const KNOWN_GLOBALS: &str = include_str!("globals.txt");
 const TYPESCRIPT_LIB: &str = include_str!("typescript_lib.txt");
@@ -20,7 +21,6 @@ const VALUE_SEPARATOR: char = ':';
 const NORMALIZED_VALUE: &str = ":";
 const TURNED_OFF: &str = "off";
 const UNARY: &str = "unary_expression";
-const OPERATOR_FIELD: &str = "operator";
 const TYPEOF: &str = "typeof";
 
 // Los globales de todos los entornos que suele declarar un repo (ES, navegador, Node, CommonJS,

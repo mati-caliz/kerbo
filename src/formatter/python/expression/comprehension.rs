@@ -1,4 +1,4 @@
-use super::collections::{TupleParentheses, fmt_tuple_node};
+use super::collections::{BRACES, BRACKETS, PARENTHESES, TupleParentheses, fmt_tuple_node};
 use super::{format_expr_preserving, format_node_with};
 use crate::formatter::document::LineMode;
 use crate::formatter::python::ast::{Expr, NodeId, Other, Span};
@@ -8,10 +8,6 @@ use crate::formatter::python::comments::format::{dangling_comments, leading_comm
 use crate::formatter::python::context::{Formatted, Formatter};
 use crate::formatter::python::parentheses::parenthesized;
 use crate::formatter::python::trivia::{TokenKind, Tokenizer};
-
-const PARENTHESES: (&str, &str) = ("(", ")");
-const BRACKETS: (&str, &str) = ("[", "]");
-const BRACES: (&str, &str) = ("{", "}");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeneratorParentheses {

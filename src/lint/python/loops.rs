@@ -15,6 +15,7 @@ mod overrides;
 
 pub use overrides::{iteration_over_set, loop_variable_overrides};
 
+use crate::syntax::fields::{DEFINITION_FIELD, PARAMETERS_FIELD};
 use names::{NameRole, name_role, parameter_names};
 
 const LOOPS: [&str; 6] = [
@@ -28,8 +29,6 @@ const LOOPS: [&str; 6] = [
 const FOR: &str = "for_statement";
 const FOR_IN: &str = "for_in_clause";
 const RETURN: &str = "return_statement";
-const PARAMETERS_FIELD: &str = "parameters";
-const DEFINITION_FIELD: &str = "definition";
 const CONSUMING_BUILTINS: [&str; 3] = ["filter", "reduce", "map"];
 const FUNCTOOLS: &str = "functools";
 const REDUCE: &str = "reduce";

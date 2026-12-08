@@ -5,6 +5,9 @@ use std::collections::HashMap;
 
 use tree_sitter::Node;
 
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, FIELD_FIELD, FUNCTION_FIELD, NAME_FIELD, OPERAND_FIELD, TYPE_FIELD,
+};
 use crate::syntax::{children_with_fields, descendants, named_children, one_based};
 use constants::constant_specs;
 use pending::{FileNames, has_constants, message_pieces, package_constants};
@@ -25,12 +28,6 @@ const POINTER_TYPE: &str = "pointer_type";
 const PARENTHESIZED_TYPE: &str = "parenthesized_type";
 const GENERIC_TYPE: &str = "generic_type";
 const RECEIVER_FIELD: &str = "receiver";
-const TYPE_FIELD: &str = "type";
-const FUNCTION_FIELD: &str = "function";
-const ARGUMENTS_FIELD: &str = "arguments";
-const OPERAND_FIELD: &str = "operand";
-const FIELD_FIELD: &str = "field";
-const NAME_FIELD: &str = "name";
 const PATH_FIELD: &str = "path";
 const COMMENT: &str = "comment";
 const PATH_SEPARATOR: char = '/';

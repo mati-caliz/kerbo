@@ -2,12 +2,12 @@ use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, text};
 use super::java_receivers::{Receiver, Variables, receiver_of};
+use crate::syntax::fields::OBJECT_FIELD;
 use crate::syntax::named_children;
 
 const IMPORT: &str = "import_declaration";
 const ASTERISK: &str = "asterisk";
 const STATIC: &str = "static ";
-const OBJECT_FIELD: &str = "object";
 const QUALIFIER_SEPARATOR: char = '.';
 
 // Un método importado con `import static` (o con un comodín) se llama sin calificar desde afuera de

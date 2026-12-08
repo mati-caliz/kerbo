@@ -12,17 +12,16 @@ use super::escapes::text_value;
 use super::natural::{isort_compare, natural_compare};
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{KEY_FIELD, OPERATOR_FIELD};
 
 const LINE_FEED: char = '\n';
 const ALL: &str = "__all__";
 const SLOTS: &str = "__slots__";
 const EXTEND: &str = "extend";
 const ADD: &str = "+=";
-const OPERATOR_FIELD: &str = "operator";
 const EXPRESSION_LIST: &str = "expression_list";
 const DICTIONARY: &str = "dictionary";
 const PAIR: &str = "pair";
-const KEY_FIELD: &str = "key";
 
 // RUF022 (`__all__` sin ordenar, en el módulo) y RUF023 (`__slots__` sin ordenar, en una clase).
 pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {

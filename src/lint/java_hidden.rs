@@ -5,6 +5,7 @@ use tree_sitter::Node;
 use super::java::{METHOD, NAME_FIELD, STATIC, VARIABLE_DECLARATOR, children, modifiers, text};
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::PARAMETERS_FIELD;
 use crate::syntax::named_children;
 
 const FIELD: &str = "field_declaration";
@@ -16,7 +17,6 @@ const ENHANCED_FOR: &str = "enhanced_for_statement";
 const LAMBDA: &str = "lambda_expression";
 const INFERRED_PARAMETERS: &str = "inferred_parameters";
 const IDENTIFIER: &str = "identifier";
-const PARAMETERS_FIELD: &str = "parameters";
 const INSTANCEOF: &str = "instanceof_expression";
 const CLASS_BODY: &str = "class_body";
 const ENUM_BODY: &str = "enum_body";

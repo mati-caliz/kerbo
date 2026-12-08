@@ -6,6 +6,7 @@ use super::token_index::TokenIndex;
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::{BODY_FIELD, FUNCTION_FIELD, NAME_FIELD};
 
 const CHECKED: &[&str] = &[
     "break_statement",
@@ -38,10 +39,7 @@ const NOT_BLOCK_STATEMENTS: &[&str] = &[
 ];
 const METHOD: &str = "method_definition";
 const CONSTRUCTOR: &str = "constructor";
-const NAME_FIELD: &str = "name";
-const BODY_FIELD: &str = "body";
 const CALL: &str = "call_expression";
-const FUNCTION_FIELD: &str = "function";
 const SUPER: &str = "super";
 const CLASS_HERITAGE: &str = "class_heritage";
 const IMPLEMENTS: &str = "implements_clause";

@@ -143,6 +143,44 @@ pub enum Element {
     End(TagKind),
 }
 
+// Qué hace un elemento con la profundidad de las etiquetas que se están contando.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Nesting {
+    Opens,
+    Closes,
+    Neither,
+}
+
+impl Nesting {
+    pub const fn applied_to(self, depth: usize) -> usize {
+        match self {
+            Self::Opens => depth.saturating_add(1),
+            Self::Closes => depth.saturating_sub(1),
+            Self::Neither => depth,
+        }
+    }
+}
+
+impl Element {
+    // Si abre o cierra una de las etiquetas que se cuentan: las que cumplen `opens` y `closes`.
+    pub fn nesting(&self, opens: impl Fn(&Start) -> bool, closes: impl Fn(&TagKind) -> bool) -> Nesting {
+        match self {
+            Self::Start(start) if opens(start) => Nesting::Opens,
+            Self::End(kind) if closes(kind) => Nesting::Closes,
+            Self::Space
+            | Self::Line(_)
+            | Self::ExpandParent
+            | Self::LineSuffixBoundary
+            | Self::Token(_)
+            | Self::Text { .. }
+            | Self::Interned(_)
+            | Self::BestFitting { .. }
+            | Self::Start(_)
+            | Self::End(_) => Nesting::Neither,
+        }
+    }
+}
+
 pub fn char_width(character: char) -> u32 {
     if character == TAB {
         INDENT_WIDTH

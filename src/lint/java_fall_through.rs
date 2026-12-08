@@ -5,6 +5,7 @@ use tree_sitter::Node;
 use super::java::text;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD};
 use crate::syntax::named_children;
 
 const SWITCH_BLOCK: &str = "switch_block";
@@ -33,10 +34,6 @@ const TRUE: &str = "true";
 const FALSE: &str = "false";
 const PARENTHESIZED: &str = "parenthesized_expression";
 const COMMENT_SUFFIX: &str = "comment";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const CONDITION_FIELD: &str = "condition";
-const BODY_FIELD: &str = "body";
 const RELIEF_WORD: &str = "fall";
 const RELIEF_SEPARATORS: [char; 2] = [' ', '-'];
 const RELIEF_ENDINGS: [&str; 2] = ["thru", "through"];

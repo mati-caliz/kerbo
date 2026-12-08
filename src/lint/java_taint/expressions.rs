@@ -11,6 +11,10 @@ use crate::lint::java_receivers::{Receiver, simple_type_name};
 use crate::lint::taint::commands::is_shell;
 use crate::lint::taint::folding::{fold_binary, fold_text_method, fold_unary, truth};
 use crate::lint::taint::{Atom, Flow, Literal, SinkKind, SinkReceiver, State, TaintCall, Value};
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENTS_FIELD, ARRAY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD,
+    OBJECT_FIELD, OPERAND_FIELD, OPERATOR_FIELD, RIGHT_FIELD, TYPE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const IDENTIFIER: &str = "identifier";
@@ -35,18 +39,6 @@ const CLEAN_EXPRESSIONS: &[&str] = &[
     "field_access",
 ];
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
-const TYPE_FIELD: &str = "type";
-const VALUE_FIELD: &str = "value";
-const ARRAY_FIELD: &str = "array";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const OPERAND_FIELD: &str = "operand";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const CLASS_BODY: &str = "class_body";
 const PLUS: &str = "+";
 const ARRAY_INITIALIZER: &str = "array_initializer";

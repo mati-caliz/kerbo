@@ -1,9 +1,9 @@
 use tree_sitter::Node;
 
+use crate::syntax::fields::BODY_FIELD;
 use crate::syntax::named_children;
 
 const EXPRESSION_STATEMENT: &str = "expression_statement";
-const BODY_FIELD: &str = "body";
 const SWITCH_RULE: &str = "switch_rule";
 const STATEMENT_PARENTS: &[&str] = &[
     "block",

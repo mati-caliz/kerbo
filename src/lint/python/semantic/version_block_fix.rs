@@ -4,13 +4,10 @@ use crate::fix::{Fix, TextEdit};
 use crate::lint::python::ast::{COMMENT, named};
 use crate::lint::python::fix_edits::{delete_between, point_of};
 use crate::lint::python::statement_removal::delete_statement;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD};
 
 const ELIF: &str = "elif_clause";
 const ELSE_KEYWORD: &str = "else";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const BODY_FIELD: &str = "body";
 const STRING: &str = "string";
 const ELIF_PREFIX_LENGTH: usize = "el".len();
 const LINE_FEED: u8 = b'\n';

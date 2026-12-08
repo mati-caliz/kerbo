@@ -15,6 +15,7 @@ use crate::lint::python::ast::{
 use crate::lint::python::escapes::text_value;
 use crate::lint::python::fix_edits::{Parentheses, remove_argument};
 use crate::rules::PythonRule;
+use crate::syntax::fields::KEY_FIELD;
 
 const LOGGING: &str = "logging";
 const LOGGING_PREFIX: &str = "logging.";
@@ -36,7 +37,6 @@ const SYS_EXC_INFO: &str = "sys.exc_info";
 const DICT: &str = "dict";
 const DICTIONARY: &str = "dictionary";
 const PAIR: &str = "pair";
-const KEY_FIELD: &str = "key";
 const GET_LOGGER: &str = "logging.getLogger";
 const FILE_DUNDERS: [&str; 2] = ["__file__", "__cached__"];
 const EXCEPT_CLAUSES: [&str; 2] = ["except_clause", "except_group_clause"];

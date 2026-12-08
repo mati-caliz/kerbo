@@ -4,10 +4,9 @@ use crate::lint::python::ast::{
     ARGUMENTS_FIELD, ATTRIBUTE, CALL, COMPARISON, CONCATENATED_STRING, FUNCTION_FIELD, IDENTIFIER,
     PARENTHESIZED, STRING, is_bytes, named, string_prefix, text,
 };
+use crate::syntax::fields::{LEFT_FIELD, RIGHT_FIELD};
 
 const BINARY: &str = "binary_operator";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
 const ELLIPSIS: &str = "ellipsis";
 const TEMPLATE_PREFIX: char = 't';
 const ARGUMENT_LIST: &str = "argument_list";

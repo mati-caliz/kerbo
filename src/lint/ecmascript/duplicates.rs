@@ -11,6 +11,7 @@ use super::tokens::{AND, OR, equal_tokens, estree_kind, logical_operands};
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::ALTERNATIVE_FIELD;
 use crate::syntax::named_children;
 
 const SWITCH: &str = "switch_statement";
@@ -23,7 +24,6 @@ const PROPERTY_IDENTIFIER: &str = "property_identifier";
 const GETTER: &str = "get";
 const SETTER: &str = "set";
 const PROTO: &str = "__proto__";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const LITERAL_WORDS: &[&str] = &["true", "false", "null", "regex"];
 
 pub fn duplicate_cases(context: &Context<'_, '_>) -> Vec<LintFinding> {

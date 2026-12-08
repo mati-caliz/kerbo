@@ -1,6 +1,6 @@
 use crate::formatter::Unparsable;
 use crate::lint::LintKind;
-use crate::rules::RuleId;
+use crate::rules::{JavaRule, RuleId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Explanation {
@@ -353,4 +353,12 @@ pub trait Catalog: Sync {
     fn lint(&self, kind: LintKind, subject: &str) -> String;
     fn problem(&self, problem: &Problem) -> String;
     fn notice(&self, notice: &Notice) -> String;
+}
+
+// El texto de una regla de Java en una de las tablas de un idioma, si está ahí.
+pub fn java_rule_text(texts: &[(JavaRule, RuleText)], rule: JavaRule) -> Option<RuleText> {
+    texts
+        .iter()
+        .find(|(known, _)| *known == rule)
+        .map(|(_, text)| *text)
 }

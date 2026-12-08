@@ -3,10 +3,9 @@ use tree_sitter::Node;
 use super::super::roles::Place;
 use super::Analyzer;
 use crate::lint::ecmascript::nodes::{CALL, COMMENT};
+use crate::syntax::fields::{FUNCTION_FIELD, INCREMENT_FIELD};
 
 const FOR: &str = "for_statement";
-const INCREMENT_FIELD: &str = "increment";
-const FUNCTION_FIELD: &str = "function";
 const RETURN: &str = "return_statement";
 const THIS: &str = "this";
 const SUPER: &str = "super";

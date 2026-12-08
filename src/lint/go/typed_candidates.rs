@@ -1,15 +1,12 @@
 use tree_sitter::{Node, Point};
 
 use super::parentheses::without_parentheses;
+use crate::syntax::fields::{ARGUMENTS_FIELD, FIELD_FIELD, FUNCTION_FIELD, OPERAND_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const SELECTOR: &str = "selector_expression";
 const CALL: &str = "call_expression";
 const COMMENT: &str = "comment";
-const OPERAND_FIELD: &str = "operand";
-const FIELD_FIELD: &str = "field";
-const FUNCTION_FIELD: &str = "function";
-const ARGUMENTS_FIELD: &str = "arguments";
 const WRITE_METHODS: &[&str] = &["Write", "WriteString"];
 
 // QF1008 sin tipos: cada campo que no es el último de una cadena `a.b.c` podría ser un embebido

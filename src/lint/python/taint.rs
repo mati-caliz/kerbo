@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use tree_sitter::Node;
 
 use crate::lint::taint::{Atom, Flow, State, TaintMethod, Value};
+use crate::syntax::fields::{BODY_FIELD, DEFINITION_FIELD, NAME_FIELD, PARAMETERS_FIELD};
 use crate::syntax::named_children;
 use imports::Imports;
 use statements::Interpreter;
@@ -21,10 +22,6 @@ const CLASS: &str = "class_definition";
 const DECORATED: &str = "decorated_definition";
 const DECORATOR: &str = "decorator";
 const IDENTIFIER: &str = "identifier";
-const NAME_FIELD: &str = "name";
-const BODY_FIELD: &str = "body";
-const PARAMETERS_FIELD: &str = "parameters";
-const DEFINITION_FIELD: &str = "definition";
 const RECEIVERS: &[&str] = &["self", "cls"];
 // Un nombre del archivo: empieza con `@` para que el índice lo complete con el módulo.
 const LOCAL_PREFIX: &str = "@";

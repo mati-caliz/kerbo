@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{CONDITION_FIELD, INIT_FIELD, OPERATOR_FIELD, UPDATE_FIELD};
 use crate::syntax::named_children;
 
 const BLOCK: &str = "block";
@@ -42,10 +43,6 @@ const EMPTY_BLOCK_OWNERS: &[&str] = &[
 ];
 const SWITCH_BLOCK: &str = "switch_block";
 const ASSIGNMENT: &str = "assignment_expression";
-const OPERATOR_FIELD: &str = "operator";
-const CONDITION_FIELD: &str = "condition";
-const INIT_FIELD: &str = "init";
-const UPDATE_FIELD: &str = "update";
 const PARENTHESIZED: &str = "parenthesized_expression";
 const BINARY: &str = "binary_expression";
 const UNARY: &str = "unary_expression";

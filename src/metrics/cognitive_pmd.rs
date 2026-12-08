@@ -5,14 +5,11 @@ mod recursion;
 use recursion::{Call, Receiver, Recursion, item_count};
 
 use crate::profile::{PmdShape, Profile};
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENTS_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, NAME_FIELD, OBJECT_FIELD,
+};
 use crate::syntax::logical_operator;
 
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const NAME_FIELD: &str = "name";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
 const IDENTIFIER_KIND: &str = "identifier";
 
 #[derive(Debug, Clone, Copy)]

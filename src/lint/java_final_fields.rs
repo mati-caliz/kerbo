@@ -5,6 +5,7 @@ use super::java_calls::has_modifier;
 use super::java_owner::annotation_names;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{BODY_FIELD, FIELD_FIELD, LEFT_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const CLASSES: &[&str] = &["class_declaration", "enum_declaration"];
@@ -26,10 +27,6 @@ const EXPRESSION_STATEMENT: &str = "expression_statement";
 const EXPLICIT_CONSTRUCTOR: &str = "explicit_constructor_invocation";
 const ENUM_BODY_DECLARATIONS: &str = "enum_body_declarations";
 const THIS: &str = "this";
-const BODY_FIELD: &str = "body";
-const VALUE_FIELD: &str = "value";
-const FIELD_FIELD: &str = "field";
-const LEFT_FIELD: &str = "left";
 const PRIVATE: &str = "private";
 const FINAL: &str = "final";
 const VOLATILE: &str = "volatile";

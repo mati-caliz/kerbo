@@ -316,3 +316,25 @@ fn call_kind(cursor: &mut Cursor<'_>, opcode: u8) -> Option<CallKind> {
         _ => return None,
     })
 }
+
+impl Operation {
+    // Las instrucciones a las que puede seguir la ejecución, sin saber nada de la pila.
+    pub(super) fn successors(&self, next: usize) -> Vec<usize> {
+        if matches!(self, Self::Return | Self::Throw) {
+            return Vec::new();
+        }
+        if let Self::Switch(targets) = self {
+            return targets.clone();
+        }
+        if let Self::Jump(target) = self {
+            return vec![*target];
+        }
+        if let Self::NullBranch { target, .. }
+        | Self::ZeroBranch { target, .. }
+        | Self::Branch { target, .. } = self
+        {
+            return vec![next, *target];
+        }
+        vec![next]
+    }
+}

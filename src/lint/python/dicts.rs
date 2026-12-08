@@ -11,11 +11,11 @@ use super::branches::equivalent;
 use super::fix_edits::delete_between;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::KEY_FIELD;
 use literal::{Key, key};
 
 const DICTIONARY: &str = "dictionary";
 const PAIR: &str = "pair";
-const KEY_FIELD: &str = "key";
 
 pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
     nodes

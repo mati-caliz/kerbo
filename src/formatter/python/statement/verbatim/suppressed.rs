@@ -45,8 +45,33 @@ fn write_leading_ranges<'a>(
     (format_off, leading): (&'a SourceComment, &'a [SourceComment]),
 ) -> Formatted<Next<'a>> {
     let statement = statement_at(suite, position.index);
+    let next = write_ranges(
+        f,
+        (leading, statement, position),
+        format_off,
+        |f, on, formatted| {
+            mark_handled(f, on);
+            leading_comments(f, std::slice::from_ref(on));
+            leading_comments(f, formatted);
+        },
+    )?;
+    match next {
+        Next::Finished => finish_leading(f, suite, position),
+        Next::Suppressed(_) => Ok(next),
+    }
+}
+
+// Repasa los comentarios de una sentencia dentro de un tramo apagado: lo que va hasta cada
+// `fmt: on` sale tal cual y `write_on` escribe el `on` con lo formateado que lo sigue. Termina
+// apagado si un `fmt: off` vuelve a apagar, o `Finished` si el último `on` lo dejó prendido.
+fn write_ranges<'a>(
+    f: &mut Formatter<'a>,
+    (comments, statement, position): (&'a [SourceComment], NodeId, Position),
+    format_off: &'a SourceComment,
+    write_on: impl Fn(&mut Formatter<'a>, &'a SourceComment, &'a [SourceComment]),
+) -> Formatted<Next<'a>> {
     let mut format_off = format_off;
-    for range in RangeIter::in_suppression(leading, f.source) {
+    for range in RangeIter::in_suppression(comments, f.source) {
         match range {
             Range::Suppressed(suppressed) => suppressed.iter().for_each(SourceComment::mark_formatted),
             Range::Ends {
@@ -61,12 +86,10 @@ fn write_leading_ranges<'a>(
                     Span::new(format_off.span.end, on.span.start),
                     position.indentation,
                 );
-                mark_handled(f, on);
-                leading_comments(f, std::slice::from_ref(on));
-                leading_comments(f, formatted);
+                write_on(f, on, formatted);
                 match restart_after_on(f, off) {
                     Some(new_off) => format_off = new_off,
-                    None => return finish_leading(f, suite, position),
+                    None => return Ok(Next::Finished),
                 }
             }
             Range::Starts { .. } | Range::Formatted => {
@@ -97,38 +120,19 @@ fn write_trailing_ranges<'a>(
     format_off: &'a SourceComment,
 ) -> Formatted<Next<'a>> {
     let statement = statement_at(suite, position.index);
-    let mut format_off = format_off;
-    for range in RangeIter::in_suppression(f.comments.trailing(statement), f.source) {
-        match range {
-            Range::Suppressed(suppressed) => suppressed.iter().for_each(SourceComment::mark_formatted),
-            Range::Ends {
-                suppressed,
-                on,
-                formatted,
-                off,
-            } => {
-                suppressed.iter().for_each(SourceComment::mark_formatted);
-                write_verbatim_range(
-                    f,
-                    Span::new(format_off.span.end, on.span.start),
-                    position.indentation,
-                );
-                format_comment(f, on);
-                f.line(LineMode::Hard);
-                trailing_comments(f, formatted);
-                on.mark_formatted();
-                mark_handled(f, on);
-                match restart_after_on(f, off) {
-                    Some(new_off) => format_off = new_off,
-                    None => return Ok(Next::Finished),
-                }
-            }
-            Range::Starts { .. } | Range::Formatted => {
-                return Err(Unsupported::at(f.ast.start(statement), SUPPRESSION));
-            }
-        }
-    }
-    Ok(Next::Suppressed(format_off))
+    let trailing = f.comments.trailing(statement);
+    write_ranges(
+        f,
+        (trailing, statement, position),
+        format_off,
+        |f, on, formatted| {
+            format_comment(f, on);
+            f.line(LineMode::Hard);
+            trailing_comments(f, formatted);
+            on.mark_formatted();
+            mark_handled(f, on);
+        },
+    )
 }
 
 pub fn write_suppressed<'a>(

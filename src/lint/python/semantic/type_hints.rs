@@ -17,6 +17,7 @@ use crate::lint::python::ast::{
 use crate::lint::python::branches::equivalent;
 use crate::lint::python::fix_edits::commented_unsafe;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{OPERATOR_FIELD, SUPERCLASSES_FIELD, TYPE_FIELD};
 
 const TYPE_NODE: &str = "type";
 const TYPE_PARAMETER: &str = "type_parameter";
@@ -25,9 +26,6 @@ const UNION_TYPE: &str = "union_type";
 const BINARY_OPERATOR: &str = "binary_operator";
 const ARGUMENT_LIST: &str = "argument_list";
 const CLASS: &str = "class_definition";
-const SUPERCLASSES_FIELD: &str = "superclasses";
-const OPERATOR_FIELD: &str = "operator";
-const TYPE_FIELD: &str = "type";
 const BIT_OR: &str = "|";
 const NONE_LITERAL: &str = "none";
 const NONE_WORD: &str = "None";

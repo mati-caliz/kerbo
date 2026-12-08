@@ -6,32 +6,28 @@ use super::java_inferred_roots::inferred_root;
 use super::java_null_inference::cast_type;
 use super::java_receiver_arguments::{ArgumentNullness, receiver_arguments};
 use super::java_receivers::{Variables, declared_simple_type, enclosing_types, simple_type_name};
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, ARRAY_FIELD, CONDITION_FIELD, FIELD_FIELD, NAME_FIELD, OBJECT_FIELD, TYPE_FIELD,
+    VALUE_FIELD,
+};
 use crate::syntax::{named_children, one_based};
 
 const INVOCATION: &str = "method_invocation";
 const FIELD_ACCESS: &str = "field_access";
-const FIELD_FIELD: &str = "field";
 const CLASS_TYPE: &str = "java.lang.Class";
 const QUALIFIER_SEPARATOR: char = '.';
 const CAST: &str = "cast_expression";
 const ENHANCED_FOR: &str = "enhanced_for_statement";
 const PARENTHESIZED: &str = "parenthesized_expression";
-const VALUE_FIELD: &str = "value";
 const THROW: &str = "throw_statement";
-const OBJECT_FIELD: &str = "object";
-const NAME_FIELD: &str = "name";
-const CONDITION_FIELD: &str = "condition";
 const IDENTIFIER: &str = "identifier";
 const CREATION: &str = "object_creation_expression";
 const CLASS_BODY: &str = "class_body";
-const TYPE_FIELD: &str = "type";
 const ARRAY_ACCESS: &str = "array_access";
-const ARRAY_FIELD: &str = "array";
 const GUARDING_STATEMENTS: &[&str] = &["while_statement", "if_statement"];
 const EMPTY_SENSITIVE: &[&str] = &["poll", "peek"];
 const NOT_EMPTY_SUFFIX: &str = ".isEmpty()";
 const NEGATION: &str = "!";
-const ARGUMENTS_FIELD: &str = "arguments";
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 pub(super) const CLASS_LITERAL: &str = "class_literal";
 const STRING_LITERAL: &str = "string_literal";

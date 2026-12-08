@@ -22,9 +22,8 @@ use crate::lint::python::ast::{
 };
 use crate::lint::python::methods::{MethodKind, method_kind};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{RETURN_TYPE_FIELD, TYPE_PARAMETERS_FIELD};
 
-const RETURN_TYPE_FIELD: &str = "return_type";
-const TYPE_PARAMETERS_FIELD: &str = "type_parameters";
 const ASYNC: &str = "async";
 const ASYNC_ENTER: &str = "__aenter__";
 const RETURNS_SELF: [&str; 2] = ["__enter__", "__new__"];

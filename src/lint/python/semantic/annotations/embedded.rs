@@ -19,14 +19,13 @@ use crate::lint::python::ast::{
     SUBSCRIPT_FIELD, VALUE_FIELD, fields, is_bytes, is_interpolated_string, named, string_prefix, text,
 };
 use crate::lint::python::escapes::decoded;
+use crate::syntax::fields::{BODY_FIELD, PARAMETERS_FIELD};
 use crate::syntax::{SnippetLanguage, parse_snippet};
 
 pub const OPENING: &str = "(";
 // El salto de línea evita que un comentario al final de la anotación se coma el paréntesis.
 const CLOSING: &str = "\n)";
 const QUOTES: [&str; 2] = ["\"", "'"];
-const PARAMETERS_FIELD: &str = "parameters";
-const BODY_FIELD: &str = "body";
 const NONE_LITERAL: &str = "none";
 
 #[derive(Debug, Clone, Copy)]

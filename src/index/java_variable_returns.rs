@@ -1,6 +1,7 @@
 use super::java::{Declaration, JavaSummary};
 use super::java_library_arguments::declared_member_type;
-use super::java_null_arguments::{accepts, declares_method_variable};
+use super::java_method_lookup::lineage_methods;
+use super::java_null_arguments::declares_method_variable;
 use super::java_nullness::{ProjectTypes, Resolved, project_lineage, resolve};
 use super::java_throw_project::generics_in;
 use crate::jvm::library::Library;
@@ -108,17 +109,7 @@ fn inherited_declaration<'summary>(
     caller: &str,
     step: &ChainStep,
 ) -> Option<(&'summary JavaSummary, &'summary Declaration)> {
-    let found: Vec<_> = project_lineage(types, library, caller).iter().find_map(|class| {
-        let found: Vec<_> = types
-            .declarations_of(class)
-            .filter(|(_, declaration)| {
-                !declaration.is_constructor
-                    && declaration.name == step.name
-                    && accepts(declaration, step.arity)
-            })
-            .collect();
-        (!found.is_empty()).then_some(found)
-    })?;
+    let found: Vec<_> = lineage_methods(types, library, caller, step)?;
     match found.as_slice() {
         [only] => Some(*only),
         _ => None,

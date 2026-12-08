@@ -2,22 +2,19 @@ use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, text};
 use super::java_chains::argument_count;
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const BINARY: &str = "binary_expression";
 const NULL: &str = "null_literal";
 const NOT_EQUAL: &str = "!=";
-const OPERATOR_FIELD: &str = "operator";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
 const ASSERT_THAT: &str = "assertThat";
 const IS_NOT_NULL: &str = "isNotNull";
 const NON_NULL_CHECKS: &[&str] = &["assertNotNull", "requireNonNull", "notNull"];
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
-const ARGUMENTS_FIELD: &str = "arguments";
 const INVOCATION: &str = "method_invocation";
-const OBJECT_FIELD: &str = "object";
-const VALUE_FIELD: &str = "value";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const FIELD_ACCESS: &str = "field_access";
 const IDENTIFIER: &str = "identifier";

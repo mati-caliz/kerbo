@@ -1,8 +1,8 @@
 use tree_sitter::Node;
 
 use super::{children_of_kind, modifiers};
+use crate::syntax::fields::PARAMETERS_FIELD;
 
-const PARAMETERS_FIELD: &str = "parameters";
 const TRAIT_FIELD: &str = "trait";
 const COUNTED: &[&str] = &["parameter", "self_parameter", "variadic_parameter"];
 const IMPLEMENTATION: &str = "impl_item";

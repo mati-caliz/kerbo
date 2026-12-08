@@ -15,6 +15,7 @@ use crate::lint::python::ast::{
 use crate::lint::python::escapes::text_value;
 use crate::lint::python::known_types::{Known, is_known};
 use crate::rules::PythonRule;
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const SUPPRESS: &str = "contextlib.suppress";
 const CONTEXT_VAR: &str = "contextvars.ContextVar";
@@ -34,7 +35,6 @@ const UTC_SUFFIX: &str = "Z";
 const ZERO_OFFSETS: [&str; 6] = ["+00:00", "+0000", "+00", "-00:00", "-0000", "-00"];
 const LAST_DROPPED: &str = ":-1";
 const PLUS: &str = "+";
-const OPERATOR_FIELD: &str = "operator";
 const RESOLVE: &str = "resolve";
 const CURRENT_DIRECTORIES: [&str; 2] = ["", "."];
 const PATH: &str = "pathlib.Path";

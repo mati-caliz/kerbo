@@ -4,9 +4,9 @@ use super::java_chains::argument_count;
 use super::java_null_inference::{CallTarget, call_target};
 use super::java_receiver_arguments::{ReceiverArguments, receiver_arguments};
 use super::java_receivers::{Receiver, StaticImports, Variables};
+use crate::syntax::fields::OBJECT_FIELD;
 
 const INVOCATION: &str = "method_invocation";
-const OBJECT_FIELD: &str = "object";
 
 // El receptor que es otra llamada sobre un tipo conocido (`Splitter.on(x)` en
 // `Splitter.on(x).split(y)`): el índice lo resuelve por lo que devuelve.

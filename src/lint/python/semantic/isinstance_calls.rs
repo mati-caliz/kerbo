@@ -13,9 +13,9 @@ use crate::lint::python::ast::{
 use crate::lint::python::branches::equivalent;
 use crate::lint::python::codegen;
 use crate::rules::PythonRule;
+use crate::syntax::fields::OPERATOR_FIELD;
 
 pub const BOOLEAN_OPERATOR: &str = "boolean_operator";
-const OPERATOR_FIELD: &str = "operator";
 const OR: &str = "or";
 const OR_SEPARATOR: &str = " or ";
 const ISINSTANCE: &str = "isinstance";

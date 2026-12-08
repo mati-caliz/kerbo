@@ -7,6 +7,7 @@ use super::java_tokens::{Lines, Token, is_whitespace};
 use super::{LintFinding, LintKind, finding, finding_at};
 use crate::fix::Fix;
 use crate::rules::JavaRule;
+use crate::syntax::fields::{BODY_FIELD, TYPE_FIELD, UPDATE_FIELD};
 use crate::syntax::named_children;
 
 const AT: &str = "@";
@@ -33,7 +34,6 @@ const INVOCATIONS: &[&str] = &[
     "method_reference",
 ];
 const GENERIC_TYPE: &str = "generic_type";
-const TYPE_FIELD: &str = "type";
 const VALID_AFTER_GENERIC: &[u8] = b"),[.:;";
 const AMPERSAND: u8 = b'&';
 const SPACE_BYTE: u8 = b' ';
@@ -53,8 +53,6 @@ const ARGUMENT_OWNERS: &[&str] = &[
     "enum_constant",
 ];
 const FOR: &str = "for_statement";
-const UPDATE_FIELD: &str = "update";
-const BODY_FIELD: &str = "body";
 const SEMICOLON: &str = ";";
 const CLOSE_PAREN: u8 = b')';
 

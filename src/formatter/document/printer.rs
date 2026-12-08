@@ -338,20 +338,12 @@ impl<'document> Printer<'document> {
         }
         let mut depth = 1_usize;
         while let Some(element) = frames.queue.pop() {
-            match element {
-                Element::Start(Start::BestFittingEntry) => depth = depth.saturating_add(1),
-                Element::End(TagKind::BestFittingEntry) => depth = depth.saturating_sub(1),
-                Element::Space
-                | Element::Line(_)
-                | Element::ExpandParent
-                | Element::LineSuffixBoundary
-                | Element::Token(_)
-                | Element::Text { .. }
-                | Element::Interned(_)
-                | Element::BestFitting { .. }
-                | Element::Start(_)
-                | Element::End(_) => {}
-            }
+            depth = element
+                .nesting(
+                    |start| *start == Start::BestFittingEntry,
+                    |end| *end == TagKind::BestFittingEntry,
+                )
+                .applied_to(depth);
             if depth == 0 {
                 return frames.stack.pop(kind).map(drop);
             }

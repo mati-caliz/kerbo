@@ -7,6 +7,7 @@ use super::java_null_origin::NullReturn;
 use super::java_owner::null_marking_of;
 use super::java_receivers::simple_type_name;
 use super::java_type_arguments::{TypeArgument, type_arguments_of};
+use crate::syntax::fields::{BODY_FIELD, TYPE_FIELD, VALUE_FIELD};
 use crate::syntax::{named_children, one_based};
 
 const LAMBDA: &str = "lambda_expression";
@@ -17,9 +18,6 @@ const NULL: &str = "null_literal";
 const ARGUMENT_LIST: &str = "argument_list";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const ASSIGNMENT: &str = "assignment_expression";
-const BODY_FIELD: &str = "body";
-const TYPE_FIELD: &str = "type";
-const VALUE_FIELD: &str = "value";
 const NULL_TEXT: &str = "null";
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 

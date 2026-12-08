@@ -1,4 +1,4 @@
-use super::element::{Element, GroupMode, LineMode, PrintMode, Start, TagKind};
+use super::element::{Element, GroupMode, LineMode, Nesting, PrintMode, Start, TagKind};
 
 fn element_will_break(element: &Element) -> bool {
     match element {
@@ -23,28 +23,14 @@ fn element_will_break(element: &Element) -> bool {
 pub fn will_break(elements: &[Element]) -> bool {
     let mut ignore_depth = 0_usize;
     for element in elements {
-        match element {
-            Element::Start(Start::LineSuffix { .. } | Start::FitsExpanded { .. }) => {
-                ignore_depth = ignore_depth.saturating_add(1);
-            }
-            Element::End(TagKind::LineSuffix | TagKind::FitsExpanded) => {
-                ignore_depth = ignore_depth.saturating_sub(1);
-            }
-            Element::Space
-            | Element::Line(_)
-            | Element::ExpandParent
-            | Element::LineSuffixBoundary
-            | Element::Token(_)
-            | Element::Text { .. }
-            | Element::Interned(_)
-            | Element::BestFitting { .. }
-            | Element::Start(_)
-            | Element::End(_) => {
-                if ignore_depth == 0 && element_will_break(element) {
-                    return true;
-                }
-            }
+        let nesting = element.nesting(
+            |start| matches!(start, Start::LineSuffix { .. } | Start::FitsExpanded { .. }),
+            |kind| matches!(kind, TagKind::LineSuffix | TagKind::FitsExpanded),
+        );
+        if nesting == Nesting::Neither && ignore_depth == 0 && element_will_break(element) {
+            return true;
         }
+        ignore_depth = nesting.applied_to(ignore_depth);
     }
     false
 }
@@ -59,47 +45,26 @@ struct Remover {
 impl Remover {
     fn drops(&mut self, element: &Element) -> bool {
         if self.dropped_conditional_depth > 0 {
-            match element {
-                Element::Start(Start::ConditionalContent(_)) => {
-                    self.dropped_conditional_depth = self.dropped_conditional_depth.saturating_add(1);
-                }
-                Element::End(TagKind::ConditionalContent) => {
-                    self.dropped_conditional_depth = self.dropped_conditional_depth.saturating_sub(1);
-                }
-                Element::Space
-                | Element::Line(_)
-                | Element::ExpandParent
-                | Element::LineSuffixBoundary
-                | Element::Token(_)
-                | Element::Text { .. }
-                | Element::Interned(_)
-                | Element::BestFitting { .. }
-                | Element::Start(_)
-                | Element::End(_) => {}
+            self.dropped_conditional_depth = element
+                .nesting(
+                    |start| matches!(start, Start::ConditionalContent(_)),
+                    |kind| *kind == TagKind::ConditionalContent,
+                )
+                .applied_to(self.dropped_conditional_depth);
+            return true;
+        }
+        if let Element::Start(Start::ConditionalContent(condition)) = element {
+            if condition.mode == PrintMode::Expanded {
+                self.dropped_conditional_depth = 1;
             }
             return true;
         }
-        match element {
-            Element::Start(Start::ConditionalContent(condition)) => {
-                if condition.mode == PrintMode::Expanded {
-                    self.dropped_conditional_depth = 1;
-                }
-                true
-            }
+        matches!(
+            element,
             Element::Line(LineMode::Soft)
-            | Element::Start(Start::BestFittingEntry)
-            | Element::End(TagKind::BestFittingEntry | TagKind::ConditionalContent) => true,
-            Element::Space
-            | Element::Line(_)
-            | Element::ExpandParent
-            | Element::LineSuffixBoundary
-            | Element::Token(_)
-            | Element::Text { .. }
-            | Element::Interned(_)
-            | Element::BestFitting { .. }
-            | Element::Start(_)
-            | Element::End(_) => false,
-        }
+                | Element::Start(Start::BestFittingEntry)
+                | Element::End(TagKind::BestFittingEntry | TagKind::ConditionalContent)
+        )
     }
 
     fn push(&mut self, element: &Element) {

@@ -14,6 +14,7 @@ use crate::lint::python::ast::{
     IDENTIFIER, KEYWORD_ARGUMENT, LEFT_FIELD, RIGHT_FIELD, TYPE_FIELD, named, text, unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::SUPERCLASSES_FIELD;
 
 const SPECIAL_ATTRIBUTES: [&str; 4] = ["__slots__", "__dict__", "__weakref__", "__annotations__"];
 const TYPING_MODULES: [&str; 3] = ["typing", "typing_extensions", "_typeshed"];
@@ -55,7 +56,6 @@ const CTYPES_BASES: [&str; 6] = [
     "ctypes.LittleEndianUnion",
 ];
 const CTYPES_FIELDS: &str = "_fields_";
-const SUPERCLASSES_FIELD: &str = "superclasses";
 pub const DEFINITION_FIELD: &str = "definition";
 const DECORATOR: &str = "decorator";
 const GENERIC_TYPE: &str = "generic_type";

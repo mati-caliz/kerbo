@@ -3,12 +3,11 @@ use tree_sitter::Node;
 use super::java::{METHOD, NAME_FIELD};
 use super::java_calls::annotated_with;
 use super::java_null_origin::NullOrigin;
+use crate::syntax::fields::{DIMENSIONS_FIELD, PARAMETERS_FIELD};
 use crate::syntax::{named_children, one_based};
 
 const OVERRIDE: &str = "Override";
-const PARAMETERS_FIELD: &str = "parameters";
 const FORMAL_PARAMETER: &str = "formal_parameter";
-const DIMENSIONS_FIELD: &str = "dimensions";
 
 pub(super) struct InheritedParameter {
     pub(super) name: String,

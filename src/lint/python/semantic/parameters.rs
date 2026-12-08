@@ -3,10 +3,9 @@ use tree_sitter::Node;
 use super::type_hints::{Hints, unwrapped};
 use crate::lint::python::ast::{COMMENT, is_string, named};
 use crate::lint::python::escapes::text_value;
+use crate::syntax::fields::{PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::{SnippetLanguage, parse_snippet};
 
-const PARAMETERS_FIELD: &str = "parameters";
-const TYPE_FIELD: &str = "type";
 const POSITIONAL_SEPARATOR: &str = "positional_separator";
 const KEYWORD_SEPARATOR: &str = "keyword_separator";
 const LIST_SPLAT_PATTERN: &str = "list_splat_pattern";

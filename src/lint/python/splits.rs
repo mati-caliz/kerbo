@@ -8,6 +8,7 @@ use super::ast::{
 use super::escapes::text_value;
 use super::split_fix::{StaticSplit, split_list_fix};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, OPERATOR_FIELD};
 
 const RSPLIT: &str = "rsplit";
 const SPLIT_METHODS: [&str; 2] = ["split", RSPLIT];
@@ -18,8 +19,6 @@ const MAXSPLIT_POSITION: usize = 1;
 const INTEGER: &str = "integer";
 const UNARY: &str = "unary_operator";
 const MINUS: &str = "-";
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
 const LIST_SPLAT: &str = "list_splat";
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
 const TEMPLATE_PREFIXES: [char; 2] = ['t', 'T'];

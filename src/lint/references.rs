@@ -7,6 +7,7 @@ use super::java::{
     TYPE_IDENTIFIER, text,
 };
 use crate::syntax::children_with_fields;
+use crate::syntax::fields::{FIELD_FIELD, OBJECT_FIELD};
 
 const IMPORT: &str = "import_declaration";
 const FRAMES: [&str; 7] = [
@@ -20,9 +21,7 @@ const FRAMES: [&str; 7] = [
 ];
 const GENERIC_TYPE: &str = "generic_type";
 const FIELD_ACCESS: &str = "field_access";
-const FIELD_FIELD: &str = "field";
 const METHOD_INVOCATION: &str = "method_invocation";
-const OBJECT_FIELD: &str = "object";
 const METHOD_REFERENCE: &str = "method_reference";
 
 #[derive(Debug, Default)]

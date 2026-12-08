@@ -8,9 +8,8 @@ use super::token_index::TokenIndex;
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, OPTIONAL_CHAIN_FIELD};
 
-const ARGUMENTS_FIELD: &str = "arguments";
-const OPTIONAL_CHAIN_FIELD: &str = "optional_chain";
 const TEMPLATE_STRING: &str = "template_string";
 const CLOSING_PARENTHESIS: &str = ")";
 const DIVISION: &str = "/";

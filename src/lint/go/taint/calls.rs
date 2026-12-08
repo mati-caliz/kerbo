@@ -6,6 +6,9 @@ use super::tables;
 use super::types::LOCAL_PREFIX;
 use crate::lint::java_receivers::Receiver;
 use crate::lint::taint::{Atom, Flow, Literal, SinkKind, SinkReceiver, State, TaintCall, TaintSink, Value};
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, FIELD_FIELD, FUNCTION_FIELD, LEFT_FIELD, OPERAND_FIELD, TYPE_FIELD,
+};
 use crate::syntax::{named_children, one_based};
 
 const IDENTIFIER: &str = "identifier";
@@ -13,12 +16,6 @@ const SELECTOR: &str = "selector_expression";
 const QUALIFIED_TYPE: &str = "qualified_type";
 const BINARY: &str = "binary_expression";
 const COMMENT: &str = "comment";
-const FUNCTION_FIELD: &str = "function";
-const TYPE_FIELD: &str = "type";
-const ARGUMENTS_FIELD: &str = "arguments";
-const OPERAND_FIELD: &str = "operand";
-const FIELD_FIELD: &str = "field";
-const LEFT_FIELD: &str = "left";
 const QUALIFIER_SEPARATOR: char = '.';
 // Entre el paquete y lo que se llama de él: la ruta de un paquete puede tener puntos.
 const MEMBER_SEPARATOR: char = '#';

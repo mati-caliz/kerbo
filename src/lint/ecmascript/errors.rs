@@ -9,19 +9,16 @@ use super::nodes::{
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::{CONSTRUCTOR_FIELD, OPTIONAL_CHAIN_FIELD, PARAMETER_FIELD, PARAMETERS_FIELD};
 
 const THROW: &str = "throw_statement";
 const CATCH: &str = "catch_clause";
-const PARAMETER_FIELD: &str = "parameter";
 const NEW: &str = "new_expression";
-const CONSTRUCTOR_FIELD: &str = "constructor";
-const OPTIONAL_CHAIN_FIELD: &str = "optional_chain";
 const OBJECT: &str = "object";
 const SPREAD: &str = "spread_element";
 const PAIR: &str = "pair";
 const SHORTHAND: &str = "shorthand_property_identifier";
 const METHOD: &str = "method_definition";
-const PARAMETERS_FIELD: &str = "parameters";
 const CAUSE: &str = "cause";
 const AGGREGATE_ERROR: &str = "AggregateError";
 const AGGREGATE_OPTIONS_INDEX: usize = 2;

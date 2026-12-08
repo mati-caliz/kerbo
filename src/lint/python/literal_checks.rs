@@ -12,6 +12,10 @@ use super::loop_variable_reads::is_read_in_scope;
 use super::spread_fix::unnecessary_spread_fix;
 use crate::fix::{Fix, TextEdit, TextPoint};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENT_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD,
+    OPERATORS_FIELD, TYPE_FIELD, VALUE_FIELD,
+};
 
 const BOOL: &str = "bool";
 const BOOLEAN_OPERATOR: &str = "boolean_operator";
@@ -28,15 +32,6 @@ const FOR: &str = "for_statement";
 const IF: &str = "if_statement";
 const AS_PATTERN: &str = "as_pattern";
 const LIST_SPLAT: &str = "list_splat";
-const VALUE_FIELD: &str = "value";
-const ARGUMENT_FIELD: &str = "argument";
-const ARGUMENTS_FIELD: &str = "arguments";
-const ATTRIBUTE_FIELD: &str = "attribute";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const TYPE_FIELD: &str = "type";
-const OPERATORS_FIELD: &str = "operators";
 const EXCEPTION_KINDS: [&str; 5] = [IDENTIFIER, ATTRIBUTE, "subscript", CALL, "binary_operator"];
 const LITERAL_KINDS: [&str; 7] = [
     "integer",

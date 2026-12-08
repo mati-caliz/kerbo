@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, text};
 use super::java_chains::argument_count;
+use crate::syntax::fields::{BODY_FIELD, OBJECT_FIELD};
 use crate::syntax::named_children;
 
 const INVOCATION: &str = "method_invocation";
@@ -11,11 +12,9 @@ const CREATION: &str = "object_creation_expression";
 const LAMBDA: &str = "lambda_expression";
 const CLASS_BODY: &str = "class_body";
 const ARGUMENTS: &str = "argument_list";
-const BODY_FIELD: &str = "body";
 const CLOSING_WORDS: &[&str] = &["close", "cleanup"];
 const ASSERT_THROWS: &[&str] = &["assertThrows", "assertThrowsExactly"];
 const PARENTHESIZED: &str = "parenthesized_expression";
-const OBJECT_FIELD: &str = "object";
 const RESOURCE: &str = "resource";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 

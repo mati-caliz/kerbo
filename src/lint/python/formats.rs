@@ -19,6 +19,7 @@ use super::ast::{
 };
 use super::escapes::text_value;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{KEY_FIELD, OPERATOR_FIELD};
 use argument_types::mismatched_types;
 use braces::BraceSummary;
 use explicit_positions::explicit_positions_fix;
@@ -27,7 +28,6 @@ use percent::{PercentError, PercentSummary};
 use unused_arguments::{unused_arguments_fix, unused_keys_fix};
 
 const BINARY: &str = "binary_operator";
-const OPERATOR_FIELD: &str = "operator";
 const MODULO: &str = "%";
 const FORMAT: &str = "format";
 const DICTIONARY: &str = "dictionary";
@@ -35,7 +35,6 @@ const CALL_ARGUMENTS: &str = "argument_list";
 const CONCATENATED_STRING_KIND: &str = "concatenated_string";
 const DICTIONARY_COMPREHENSION: &str = "dictionary_comprehension";
 const PAIR: &str = "pair";
-const KEY_FIELD: &str = "key";
 const LIST_SPLAT: &str = "list_splat";
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
 const GENERATOR: &str = "generator_expression";

@@ -9,6 +9,7 @@ use super::ast::{
 use super::statement_removal::delete_statement;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::ALIAS_FIELD;
 
 const METACLASS: &str = "__metaclass__";
 const TYPE: &str = "type";
@@ -17,7 +18,6 @@ const ELEMENT_TREE_PACKAGE: &str = "xml.etree";
 const C_ELEMENT_TREE_MEMBER: &str = "cElementTree";
 const ELEMENT_TREE_MEMBER: &str = "ElementTree";
 const UNITTEST_MOCK: &str = "unittest.mock";
-const ALIAS_FIELD: &str = "alias";
 const MOCK: &str = "mock";
 const MOCK_MOCK: &str = "mock.mock";
 

@@ -5,6 +5,7 @@ use super::tables;
 use crate::lint::java::NAME_FIELD;
 use crate::lint::java_receivers::simple_type_name;
 use crate::lint::taint::{Flow, SinkReceiver, TaintSink};
+use crate::syntax::fields::{FIELD_FIELD, OBJECT_FIELD, TYPE_FIELD};
 use crate::syntax::one_based;
 
 const IDENTIFIER: &str = "identifier";
@@ -12,9 +13,6 @@ const INVOCATION: &str = "method_invocation";
 const CREATION: &str = "object_creation_expression";
 const FIELD_ACCESS: &str = "field_access";
 const THIS: &str = "this";
-const OBJECT_FIELD: &str = "object";
-const FIELD_FIELD: &str = "field";
-const TYPE_FIELD: &str = "type";
 const QUALIFIER_SEPARATOR: char = '.';
 
 fn starts_uppercase(name: &str) -> bool {

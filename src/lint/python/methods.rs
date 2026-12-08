@@ -6,8 +6,8 @@ use super::ast::{
     NAME_FIELD, RIGHT_FIELD, named, text, unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::PARAMETERS_FIELD;
 
-const PARAMETERS_FIELD: &str = "parameters";
 const DECORATOR: &str = "decorator";
 const SELF: &str = "self";
 const CLS: &str = "cls";

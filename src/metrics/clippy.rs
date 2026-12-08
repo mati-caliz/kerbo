@@ -10,6 +10,7 @@ use tree_sitter::Node;
 
 use super::FunctionMetrics;
 use crate::macro_rules::{Code, Expansion, MacroScope};
+use crate::syntax::fields::BODY_FIELD;
 use crate::syntax::{children_with_fields, function_name, one_based};
 
 const FUNCTION: &str = "function_item";
@@ -17,7 +18,6 @@ const SIGNATURE: &str = "function_signature_item";
 const CLOSURE: &str = "closure_expression";
 const MACRO: &str = "macro_invocation";
 const MODIFIERS: &str = "function_modifiers";
-const BODY_FIELD: &str = "body";
 
 type MetricKey = (usize, usize, usize, Option<usize>, Option<usize>, Option<usize>);
 

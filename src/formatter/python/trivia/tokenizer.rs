@@ -44,6 +44,10 @@ pub struct Tokenizer<'source> {
     bogus: bool,
 }
 
+fn without_trivia(tokens: impl Iterator<Item = Token>) -> impl Iterator<Item = Token> {
+    tokens.filter(|token| !token.kind.is_trivia())
+}
+
 impl<'source> Tokenizer<'source> {
     pub const fn new(source: &'source str, span: Span) -> Self {
         Self {
@@ -59,7 +63,7 @@ impl<'source> Tokenizer<'source> {
     }
 
     pub fn skip_trivia(self) -> impl Iterator<Item = Token> + 'source {
-        self.filter(|token| !token.kind.is_trivia())
+        without_trivia(self)
     }
 
     fn rest(&self) -> &'source str {
@@ -154,7 +158,7 @@ impl<'source> BackwardsTokenizer<'source> {
     }
 
     pub fn skip_trivia(self) -> impl Iterator<Item = Token> + 'source {
-        self.filter(|token| !token.kind.is_trivia())
+        without_trivia(self)
     }
 
     fn rest(&self) -> &'source str {

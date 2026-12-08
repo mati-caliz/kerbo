@@ -9,6 +9,7 @@ use super::java_null_flow::{
 };
 use super::java_null_getters::{begin_condition, end_condition, note_checked};
 use super::java_null_keys::{forget, join, tracked_key};
+use crate::syntax::fields::{ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, VALUE_FIELD};
 use crate::syntax::named_children;
 
 // Llamadas que, si dan verdadero, prueban que su primer argumento no es null, y las que lo prueban
@@ -19,7 +20,6 @@ const ASSERTS_PRESENT: &[&str] = &["requireNonNull", "assertNotNull", "notNull",
 const ASSERT_THAT: &str = "assertThat";
 const IS_NOT_NULL: &str = "isNotNull";
 const NOT_NULL_MATCHERS: &[&str] = &["notNullValue()", "not(nullValue())"];
-const VALUE_FIELD: &str = "value";
 const TRUE_MEANS_PRESENT: &[&str] = &[
     "nonNull",
     "hasText",
@@ -46,9 +46,6 @@ const CREATION: &str = "object_creation_expression";
 const LITERAL_SUFFIX: &str = "_literal";
 
 // Los estados si la condición da verdadero y si da falso.
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 
 // Un `if`: un getter comparado con null en la condición vale lo mismo recién adentro de la rama
 // que lo cumple, no en el `else` ni después.

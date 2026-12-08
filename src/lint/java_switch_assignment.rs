@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::java::{IDENTIFIER, NAME_FIELD, VARIABLE_DECLARATOR, text};
 use super::java_enhanced_switch::{branch_statements, has_default};
+use crate::syntax::fields::{BODY_FIELD, LEFT_FIELD, OPERATOR_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const GROUP: &str = "switch_block_statement_group";
@@ -15,10 +16,6 @@ const THROW: &str = "throw_statement";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
 const ASSIGNMENT: &str = "assignment_expression";
 const LOCAL_VARIABLE: &str = "local_variable_declaration";
-const BODY_FIELD: &str = "body";
-const LEFT_FIELD: &str = "left";
-const OPERATOR_FIELD: &str = "operator";
-const VALUE_FIELD: &str = "value";
 const COMMENT_SUFFIX: &str = "comment";
 const ASSIGN: &str = "=";
 const MAX_STATEMENTS_IN_BRANCH: usize = 2;

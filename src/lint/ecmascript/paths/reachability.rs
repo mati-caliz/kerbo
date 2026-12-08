@@ -5,11 +5,10 @@ use tree_sitter::Node;
 use super::roles::is_identifier;
 use super::segments::SegmentId;
 use super::supers::DerivedConstructor;
+use crate::syntax::fields::{BODY_FIELD, VALUE_FIELD};
 
 const TRY: &str = "try_statement";
-const BODY_FIELD: &str = "body";
 const DECLARATOR: &str = "variable_declarator";
-const VALUE_FIELD: &str = "value";
 const ASSIGNMENTS: &[&str] = &[
     "assignment_expression",
     "augmented_assignment_expression",

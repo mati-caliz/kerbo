@@ -12,6 +12,7 @@ use crate::lint::python::escapes::text_value;
 use crate::lint::python::fix_edits::commented_unsafe;
 use crate::lint::python::statement_removal::{delete_statement, isolation_group};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{PARAMETERS_FIELD, RETURN_TYPE_FIELD};
 
 const RETURN: &str = "return_statement";
 const RETURN_KEYWORD: &str = "return";
@@ -19,8 +20,6 @@ const TEMPLATE_PREFIXES: [char; 2] = ['t', 'T'];
 const YIELD: &str = "yield";
 const TYPE_NODE: &str = "type";
 const DECORATOR: &str = "decorator";
-const PARAMETERS_FIELD: &str = "parameters";
-const RETURN_TYPE_FIELD: &str = "return_type";
 const PROPERTIES: [&str; 5] = [
     "builtins.property",
     "enum.property",

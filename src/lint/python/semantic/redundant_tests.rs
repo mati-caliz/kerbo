@@ -13,6 +13,7 @@ use crate::lint::python::ast::{
     unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const IDENTITY_OPERATORS: [&[&str]; 5] = [&["=="], &["!="], &["is"], &["is", "not"], &["is not"]];
 const TYPE_BUILTIN: &str = "type";
@@ -23,7 +24,6 @@ const NOT_KEYWORD: &str = "not";
 const BOOLEAN_OPERATOR: &str = "boolean_operator";
 const AND: &str = "and";
 const OR: &str = "or";
-const OPERATOR_FIELD: &str = "operator";
 
 // FURB169: `type(x) == type(None)` (o `is`, `!=`, `is not`), que es `x is None`. Avisa en la
 // comparación.

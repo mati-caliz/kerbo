@@ -22,6 +22,7 @@ use crate::lint::python::semantic::imports::Imports;
 use crate::lint::python::semantic::patterns::Patterns;
 use crate::lint::python::semantic::targets::Targets;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD};
 
 const IF: &str = "if_statement";
 const FOR: &str = "for_statement";
@@ -39,9 +40,6 @@ const ELSE: &str = "else_clause";
 const FINALLY: &str = "finally_clause";
 const WITH_CLAUSE: &str = "with_clause";
 const AS_PATTERN: &str = "as_pattern";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const NAME_ERROR_TYPE: &str = "NameError";
 const CLASS_CELL: &str = "__class__";
 const PARENTHESIZED_ITEMS: [&str; 2] = [crate::lint::python::ast::PARENTHESIZED, TUPLE];

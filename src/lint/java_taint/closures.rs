@@ -3,13 +3,13 @@ use tree_sitter::Node;
 use super::statements::{BODY_FIELD, Interpreter};
 use crate::lint::java::NAME_FIELD;
 use crate::lint::taint::{State, Value};
+use crate::syntax::fields::PARAMETERS_FIELD;
 use crate::syntax::named_children;
 
 const BLOCK: &str = "block";
 const IDENTIFIER: &str = "identifier";
 const METHOD: &str = "method_declaration";
 const LAMBDA: &str = "lambda_expression";
-const PARAMETERS_FIELD: &str = "parameters";
 
 // Lo que una llamada le pasa a su lambda y si lo que la lambda devuelve sale como resultado
 // (`map` sí, `orElseThrow` no: su excepción no es el valor).

@@ -4,14 +4,12 @@ use super::java::{has_modifier, is_type_declaration, text};
 use super::java_chains::argument_count;
 use super::java_receivers::Variables;
 use super::java_throws::{ThrowOrigin, ThrowPoint, throw_points, written_type};
+use crate::syntax::fields::{
+    BODY_FIELD, CONSTRUCTOR_FIELD, NAME_FIELD, OBJECT_FIELD, TYPE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const EXPLICIT_CONSTRUCTOR: &str = "explicit_constructor_invocation";
-const CONSTRUCTOR_FIELD: &str = "constructor";
-const OBJECT_FIELD: &str = "object";
-const NAME_FIELD: &str = "name";
-const BODY_FIELD: &str = "body";
-const VALUE_FIELD: &str = "value";
 const SUPERCLASS_FIELD: &str = "superclass";
 const THIS: &str = "this";
 const FIELD_DECLARATION: &str = "field_declaration";
@@ -22,7 +20,6 @@ pub(super) const NO_ARGUMENTS: usize = 0;
 const OBJECT: &str = "Object";
 const CREATION: &str = "object_creation_expression";
 const CLASS_BODY: &str = "class_body";
-const TYPE_FIELD: &str = "type";
 
 // Lo que tira un constructor: su cuerpo, el `super()` implícito si no llama a otro, y los
 // inicializadores de los campos y los bloques de instancia, que corren adentro de él salvo que

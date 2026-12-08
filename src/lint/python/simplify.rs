@@ -12,6 +12,10 @@ use super::escapes::text_value;
 use super::known_types::{Known, is_known};
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{
+    ALIAS_FIELD, ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, MODULE_NAME_FIELD,
+    NAME_FIELD, VALUE_FIELD,
+};
 use collapse_fix::{collapse_fix, merge_with_fix};
 use needless_bool::needless_bool;
 
@@ -27,11 +31,6 @@ const MEMBERSHIP_OPERATORS: [&[&str]; 2] = [&["in"], &["not", "in"]];
 const WITH_CLAUSE: &str = "with_clause";
 const WITH_ITEM: &str = "with_item";
 const ASYNC: &str = "async";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const BODY_FIELD: &str = "body";
-const VALUE_FIELD: &str = "value";
 const MAIN_NAME: &str = "__name__";
 const MAIN_VALUE: &str = "__main__";
 const TYPE_CHECKING: &str = "TYPE_CHECKING";
@@ -40,9 +39,6 @@ const SYSTEM_MEMBERS: [&str; 2] = ["version_info", "platform"];
 const IMPORT: &str = "import_statement";
 const IMPORT_FROM: &str = "import_from_statement";
 const ALIASED_IMPORT: &str = "aliased_import";
-const NAME_FIELD: &str = "name";
-const ALIAS_FIELD: &str = "alias";
-const MODULE_NAME_FIELD: &str = "module_name";
 const TIMEOUT_SCOPES: [&str; 9] = [
     "asyncio.timeout",
     "asyncio.timeout_at",

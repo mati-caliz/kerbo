@@ -3,11 +3,11 @@ use tree_sitter::Node;
 use super::Report;
 use super::ast::{IDENTIFIER, LEFT_FIELD, NAME_FIELD, named, text};
 use crate::rules::PythonRule;
+use crate::syntax::fields::MODULE_NAME_FIELD;
 
 const IMPORT_FROM: &str = "import_from_statement";
 const TYPE_ALIAS_STATEMENT: &str = "type_alias_statement";
 const ALIASED_IMPORT: &str = "aliased_import";
-const MODULE_NAME_FIELD: &str = "module_name";
 const GENERIC_TYPE: &str = "generic_type";
 const COLLECTIONS_ABC: &str = "collections.abc";
 const BYTE_STRING: &str = "ByteString";

@@ -4,6 +4,7 @@ use super::super::qualified::is_typing;
 use super::super::{Mode, Visitor};
 use crate::lint::python::ast::{KEYWORD_ARGUMENT, LIST, NAME_FIELD, TUPLE, VALUE_FIELD, named};
 use crate::lint::python::semantic::expressions::Expressions;
+use crate::syntax::fields::KEY_FIELD;
 
 const TYPING_PREFIXES: [&str; 2] = ["typing.", "typing_extensions."];
 const GENERIC_PREFIXES: [&str; 1] = ["collections.abc."];
@@ -30,7 +31,6 @@ const GENERICS: [&str; 18] = [
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
 const DICTIONARY: &str = "dictionary";
 const PAIR: &str = "pair";
-const KEY_FIELD: &str = "key";
 const TYPE_KEYWORDS: [&str; 2] = ["bound", "default"];
 const FIELD_PAIR: usize = 2;
 

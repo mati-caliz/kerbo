@@ -118,7 +118,7 @@ fn project_class(
     }
 }
 
-fn imported_owner(
+pub(super) fn imported_owner(
     types: &ProjectTypes<'_>,
     library: &Library,
     summary: &JavaSummary,

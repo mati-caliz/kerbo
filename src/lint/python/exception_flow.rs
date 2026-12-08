@@ -8,6 +8,7 @@ use super::ast::{
 use super::codegen;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::CAUSE_FIELD;
 
 const BOOL: &str = "bool";
 
@@ -15,7 +16,6 @@ const TRY: &str = "try_statement";
 const RAISE: &str = "raise_statement";
 const EXCEPT_CLAUSES: [&str; 2] = ["except_clause", "except_group_clause"];
 const AS_PATTERN: &str = "as_pattern";
-const CAUSE_FIELD: &str = "cause";
 const CONDITIONAL: &str = "conditional_expression";
 const DECORATOR: &str = "decorator";
 const EXIT_METHOD: &str = "__exit__";

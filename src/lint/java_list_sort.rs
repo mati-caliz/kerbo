@@ -5,6 +5,7 @@ use super::java_receivers::declared_type;
 use super::{LintFinding, LintKind, finding};
 use crate::fix::Fix;
 use crate::rules::JavaRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, OBJECT_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const LIST_SORT_RELEASE: u32 = 8;
@@ -12,8 +13,6 @@ const INVOCATION: &str = "method_invocation";
 const IMPORT: &str = "import_declaration";
 const ASTERISK: &str = "asterisk";
 const FIELD_ACCESS: &str = "field_access";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
 const SORT: &str = "sort";
 const COLLECTIONS: &str = "Collections";
 const COLLECTIONS_CLASS: &str = "java.util.Collections";

@@ -7,11 +7,11 @@ use crate::lint::python::ast::{
     EXPRESSION_STATEMENT, FUNCTION, FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT, NAME_FIELD, OBJECT_FIELD,
     TUPLE, VALUE_FIELD, named, text, unparenthesized,
 };
+use crate::syntax::fields::CAUSE_FIELD;
 
 const AS_PATTERN: &str = "as_pattern";
 const TRY: &str = "try_statement";
 const RAISE: &str = "raise_statement";
-const CAUSE_FIELD: &str = "cause";
 const BLIND_EXCEPTIONS: [&str; 2] = ["BaseException", "Exception"];
 const BUILTIN_EXCEPTIONS: [&str; 2] = ["builtins.BaseException", "builtins.Exception"];
 pub const PASS: &str = "pass_statement";

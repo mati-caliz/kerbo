@@ -3,6 +3,7 @@ use tree_sitter::Node;
 use super::java::{IDENTIFIER, NAME_FIELD, TYPE_FIELD, text, unparenthesized};
 use super::java_sequenced_receivers::simple_name;
 use super::java_switch_assignment::local_declarator;
+use crate::syntax::fields::{ARGUMENTS_FIELD, OBJECT_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const INVOCATION: &str = "method_invocation";
@@ -12,9 +13,6 @@ const LOCAL_VARIABLE: &str = "local_variable_declaration";
 const CLASS_BODY: &str = "class_body";
 const BLOCK: &str = "block";
 const THIS: &str = "this";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
-const VALUE_FIELD: &str = "value";
 const COMMENT_SUFFIX: &str = "comment";
 const NUMERIC_LITERAL: &str = "decimal_integer_literal";
 const MAP_ADDER: (&str, usize) = ("put", 2);

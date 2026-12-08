@@ -7,10 +7,9 @@ use crate::lint::python::ast::{BLOCK, BODY_FIELD, DOTTED_NAME, IDENTIFIER, field
 use crate::lint::python::semantic::expressions::Expressions;
 use crate::lint::python::semantic::statements::Statements;
 use crate::lint::python::semantic::targets::Targets;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, CONSEQUENCE_FIELD};
 
 const SUBJECT_FIELD: &str = "subject";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const CONSEQUENCE_FIELD: &str = "consequence";
 const GUARD_FIELD: &str = "guard";
 const CASE_PATTERN: &str = "case_pattern";
 const AS_PATTERN: &str = "as_pattern";

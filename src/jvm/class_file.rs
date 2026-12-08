@@ -128,18 +128,12 @@ fn field(cursor: &mut Cursor<'_>, pool: &Pool) -> Result<ClassField, Malformed> 
     let name = pool.text(cursor.u16()?)?.to_owned();
     let descriptor = pool.text(cursor.u16()?)?.to_owned();
     let mut signature = None;
-    let attribute_count = cursor.u16()?;
-    for _ in 0..attribute_count {
-        let attribute = pool.text(cursor.u16()?)?;
-        let length = cursor.length()?;
-        let mut body = Cursor {
-            bytes: cursor.take(length)?,
-            offset: 0,
-        };
+    each_attribute(cursor, pool, |attribute, body| {
         if attribute == SIGNATURE {
             signature = Some(pool.text(body.u16()?)?.to_owned());
         }
-    }
+        Ok(())
+    })?;
     Ok(ClassField {
         name,
         descriptor,
@@ -156,25 +150,18 @@ fn method(cursor: &mut Cursor<'_>, pool: &Pool) -> Result<Option<Method>, Malfor
     let mut exceptions = Vec::new();
     let mut signature = None;
     let mut default_value = None;
-    let attribute_count = cursor.u16()?;
-    for _ in 0..attribute_count {
-        let attribute = pool.text(cursor.u16()?)?;
-        let length = cursor.length()?;
-        let mut body = Cursor {
-            bytes: cursor.take(length)?,
-            offset: 0,
-        };
+    each_attribute(cursor, pool, |attribute, body| {
         match attribute {
             VISIBLE_PARAMETER_ANNOTATIONS | INVISIBLE_PARAMETER_ANNOTATIONS => {
                 let parameters = usize::from(body.u8()?);
                 let shift = parameter_annotations.len().saturating_sub(parameters);
                 for parameter in 0..parameters {
-                    let found = annotation_list(&mut body, pool)?;
+                    let found = annotation_list(body, pool)?;
                     add_to(&mut parameter_annotations, parameter.saturating_add(shift), found);
                 }
             }
             VISIBLE_TYPE_ANNOTATIONS | INVISIBLE_TYPE_ANNOTATIONS => {
-                for (place, annotation) in type_annotations(&mut body, pool)? {
+                for (place, annotation) in type_annotations(body, pool)? {
                     place_annotation(
                         &mut parameter_annotations,
                         &mut return_annotations,
@@ -184,7 +171,7 @@ fn method(cursor: &mut Cursor<'_>, pool: &Pool) -> Result<Option<Method>, Malfor
                 }
             }
             VISIBLE_ANNOTATIONS | INVISIBLE_ANNOTATIONS => {
-                return_annotations.extend(annotation_list(&mut body, pool)?);
+                return_annotations.extend(annotation_list(body, pool)?);
             }
             EXCEPTIONS => {
                 let count = body.u16()?;
@@ -193,10 +180,11 @@ fn method(cursor: &mut Cursor<'_>, pool: &Pool) -> Result<Option<Method>, Malfor
                 }
             }
             SIGNATURE => signature = Some(pool.text(body.u16()?)?.to_owned()),
-            ANNOTATION_DEFAULT => default_value = annotation_default(&mut body, pool)?,
+            ANNOTATION_DEFAULT => default_value = annotation_default(body, pool)?,
             _ => {}
         }
-    }
+        Ok(())
+    })?;
     let generated = access & (ACCESS_SYNTHETIC | ACCESS_BRIDGE) != 0;
     Ok((!generated).then_some(Method {
         name,
@@ -236,6 +224,27 @@ struct ClassAttributes {
 fn class_attributes(cursor: &mut Cursor<'_>, pool: &Pool) -> Result<ClassAttributes, Malformed> {
     let mut annotations = Vec::new();
     let mut signature = None;
+    each_attribute(cursor, pool, |attribute, body| {
+        if attribute == VISIBLE_ANNOTATIONS || attribute == INVISIBLE_ANNOTATIONS {
+            annotations.extend(annotation_list(body, pool)?);
+        } else if attribute == SIGNATURE {
+            signature = Some(pool.text(body.u16()?)?.to_owned());
+        }
+        Ok(())
+    })?;
+    Ok(ClassAttributes {
+        annotations,
+        signature,
+    })
+}
+
+// Recorre los atributos de un campo, un método o la clase: `visit` recibe el nombre y un cursor
+// sobre el cuerpo de cada uno, y lo que no lee se saltea con el largo declarado.
+fn each_attribute<'bytes>(
+    cursor: &mut Cursor<'bytes>,
+    pool: &Pool,
+    mut visit: impl FnMut(&str, &mut Cursor<'bytes>) -> Result<(), Malformed>,
+) -> Result<(), Malformed> {
     let attribute_count = cursor.u16()?;
     for _ in 0..attribute_count {
         let attribute = pool.text(cursor.u16()?)?;
@@ -244,16 +253,9 @@ fn class_attributes(cursor: &mut Cursor<'_>, pool: &Pool) -> Result<ClassAttribu
             bytes: cursor.take(length)?,
             offset: 0,
         };
-        if attribute == VISIBLE_ANNOTATIONS || attribute == INVISIBLE_ANNOTATIONS {
-            annotations.extend(annotation_list(&mut body, pool)?);
-        } else if attribute == SIGNATURE {
-            signature = Some(pool.text(body.u16()?)?.to_owned());
-        }
+        visit(attribute, &mut body)?;
     }
-    Ok(ClassAttributes {
-        annotations,
-        signature,
-    })
+    Ok(())
 }
 
 // Cuántos parámetros declara un descriptor como `(ILjava/lang/String;[J)V`.

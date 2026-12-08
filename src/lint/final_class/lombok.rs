@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
 use crate::lint::java::{ANNOTATION, MARKER_ANNOTATION, NAME_FIELD, modifiers, qualified_name, text};
+use crate::syntax::fields::ARGUMENTS_FIELD;
 use crate::syntax::named_children;
 
 const VALUE: &str = "Value";
@@ -10,7 +11,6 @@ const CONSTRUCTOR_ANNOTATIONS: [&str; 3] = [
     "AllArgsConstructor",
 ];
 const PRIVATE_ACCESS: &str = "PRIVATE";
-const ARGUMENTS_FIELD: &str = "arguments";
 const NAME_SEPARATOR: char = '.';
 
 pub fn makes_constructors(class: Node<'_>, source: &[u8]) -> bool {

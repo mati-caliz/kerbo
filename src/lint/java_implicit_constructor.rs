@@ -4,8 +4,7 @@ use super::java::{CONSTRUCTOR, NAME_FIELD, text};
 use super::java_calls::{Arity, Body, Callable, ReturnType, Returns, Visibility};
 use super::java_owner::owner_of;
 use crate::syntax::descendants;
-
-const BODY_FIELD: &str = "body";
+use crate::syntax::fields::BODY_FIELD;
 
 // Un enum sin constructor escrito tiene uno implícito sin parámetros: no se marca nada, pero
 // cuenta para saber si una constante con argumentos va a otro.

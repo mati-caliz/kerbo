@@ -59,16 +59,29 @@ fn in_root_group(
     Ok(())
 }
 
+// Una llamada o un subíndice: lo que va antes es un eslabón más de la cadena y, si la cadena es
+// fluida y esto es su raíz, todo va en un grupo.
+fn fmt_call_like(
+    f: &mut Formatter<'_>,
+    (expression, value): (NodeId, NodeId),
+    own_layout: CallChainLayout,
+    after_value: impl FnOnce(&mut Formatter<'_>) -> Formatted,
+) -> Formatted {
+    let layout = own_layout.apply_in_node(f, expression);
+    let is_root = layout.is_fluent() && own_layout == CallChainLayout::Default;
+    in_root_group(f, is_root, |f| {
+        fmt_chain_value(f, value, (layout.decrement_call_like_count(), layout))?;
+        after_value(f)
+    })
+}
+
 fn fmt_call(
     f: &mut Formatter<'_>,
     expression: NodeId,
     (func, arguments): (NodeId, NodeId),
     own_layout: CallChainLayout,
 ) -> Formatted {
-    let layout = own_layout.apply_in_node(f, expression);
-    let is_root = layout.is_fluent() && own_layout == CallChainLayout::Default;
-    in_root_group(f, is_root, |f| {
-        fmt_chain_value(f, func, (layout.decrement_call_like_count(), layout))?;
+    fmt_call_like(f, (expression, func), own_layout, |f| {
         let comments = f.comments;
         dangling_comments(f, comments.dangling(expression));
         format_node_with(f, arguments, |f| fmt_arguments(f, arguments))
@@ -81,10 +94,7 @@ fn fmt_subscript(
     (value, slice): (NodeId, NodeId),
     own_layout: CallChainLayout,
 ) -> Formatted {
-    let layout = own_layout.apply_in_node(f, expression);
-    let is_root = layout.is_fluent() && own_layout == CallChainLayout::Default;
-    in_root_group(f, is_root, |f| {
-        fmt_chain_value(f, value, (layout.decrement_call_like_count(), layout))?;
+    fmt_call_like(f, (expression, value), own_layout, |f| {
         let dangling = f.comments.dangling(expression);
         parenthesized(f, ("[", "]"), dangling, |f| {
             if matches!(f.ast.expr(slice), Some(Expr::Tuple { .. })) {

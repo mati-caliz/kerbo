@@ -9,13 +9,13 @@ use crate::lint::python::ast::{
     OBJECT_FIELD, STRING, is_bytes, is_f_string, named, text, unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const GETTEXT_FUNCTIONS: [&str; 3] = ["_", "gettext", "ngettext"];
 const BUILTINS_PREFIX: &str = "builtins.";
 const QUALIFIED_GETTEXT: [&str; 2] = ["gettext.gettext", "gettext.ngettext"];
 const FORMAT: &str = "format";
 const BINARY_OPERATOR: &str = "binary_operator";
-const OPERATOR_FIELD: &str = "operator";
 const PERCENT: &str = "%";
 
 // El texto que se pasa a `gettext` ya formateado, así que el catálogo busca el texto completo: INT001

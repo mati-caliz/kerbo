@@ -12,6 +12,7 @@ use crate::lint::python::ast::{
     RIGHT_FIELD, SUBSCRIPT, TYPE_FIELD, is_f_string, is_string, named, text, unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, KEY_FIELD, OPERATOR_FIELD, VALUE_FIELD};
 
 const NONE: &str = "none";
 const ELLIPSIS: &str = "ellipsis";
@@ -21,12 +22,8 @@ const LITERALS: [&str; 6] = [INTEGER, FLOAT, "true", "false", NONE, ELLIPSIS];
 const SEQUENCES: [&str; 3] = ["list", "tuple", "set"];
 const DICTIONARY: &str = "dictionary";
 const PAIR: &str = "pair";
-const KEY_FIELD: &str = "key";
-const VALUE_FIELD: &str = "value";
 const UNARY: &str = "unary_operator";
 const BINARY: &str = "binary_operator";
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
 const MINUS: &str = "-";
 const PLUS: &str = "+";
 const BIT_OR: &str = "|";

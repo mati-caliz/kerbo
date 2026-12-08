@@ -3,15 +3,14 @@ use tree_sitter::Node;
 use super::java::Position;
 use crate::lint::java::text;
 use crate::lint::java_calls::TYPE_DECLARATIONS;
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, KEY_FIELD, NAME_FIELD, OPERAND_FIELD, OPERATOR_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children, one_based};
 
 const ANNOTATION_TYPE: &str = "annotation_type_declaration";
 const ANNOTATION_ELEMENT: &str = "annotation_type_element_declaration";
 const ANNOTATION: &str = "annotation";
-const ARGUMENTS_FIELD: &str = "arguments";
-const NAME_FIELD: &str = "name";
-const KEY_FIELD: &str = "key";
-const VALUE_FIELD: &str = "value";
 const PAIR: &str = "element_value_pair";
 const ARRAY: &str = "element_value_array_initializer";
 const CLASS_LITERAL: &str = "class_literal";
@@ -28,8 +27,6 @@ const CONSTANT_LITERALS: [&str; 10] = [
     "false",
 ];
 const UNARY: &str = "unary_expression";
-const OPERAND_FIELD: &str = "operand";
-const OPERATOR_FIELD: &str = "operator";
 const SINGLE_ELEMENT: &str = "value";
 const QUALIFIER_SEPARATOR: char = '.';
 const CLASS_SUFFIX: &str = ".class";

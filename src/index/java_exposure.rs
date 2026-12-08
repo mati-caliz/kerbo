@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::java::Position;
 use crate::lint::java_calls::{Visibility, visibility};
+use crate::syntax::fields::{BODY_FIELD, NAME_FIELD, PARAMETERS_FIELD, TYPE_FIELD, TYPE_PARAMETERS_FIELD};
 use crate::syntax::{descendants, named_children, one_based};
 
 const TYPE_DECLARATIONS: &[&str] = &[
@@ -25,11 +26,6 @@ const TYPE_SUFFIX: &str = "type";
 const SCOPED_TYPE: &str = "scoped_type_identifier";
 const TYPE_PARAMETERS: &str = "type_parameters";
 const TYPE_PARAMETER: &str = "type_parameter";
-const NAME_FIELD: &str = "name";
-const BODY_FIELD: &str = "body";
-const TYPE_FIELD: &str = "type";
-const PARAMETERS_FIELD: &str = "parameters";
-const TYPE_PARAMETERS_FIELD: &str = "type_parameters";
 
 // Un tipo del archivo con la visibilidad que tiene de verdad: la menor entre la suya y la de los
 // tipos que lo contienen.

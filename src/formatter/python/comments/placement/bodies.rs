@@ -70,7 +70,7 @@ pub fn handle_own_line_comment_between_statements(
     placer: &Placer<'_>,
     comment: &DecoratedComment,
 ) -> Placement {
-    let (Some(preceding), Some(following)) = (comment.preceding, comment.following) else {
+    let Some((preceding, following)) = comment.neighbours() else {
         return Placement::Default;
     };
     let both_are_statements =

@@ -4,7 +4,9 @@ use super::java_forwarded_returns::forwards_null;
 use super::java_inherited_returns::overrides_nullable;
 use super::java_lambda_parameters::lambda_parameter_class;
 use super::java_member_types::{follow_fields, member_type, unresolved};
-use super::java_null_arguments::{accepts, non_null_parameter, project_owners, reaches};
+use super::java_method_lookup::first_owner_declarations;
+use super::java_method_lookup::lineage_methods;
+use super::java_null_arguments::{non_null_parameter, reaches};
 use super::java_nullness::{ProjectTypes, Resolved, project_lineage, resolve};
 use super::java_reference_unboxing::unboxed_references;
 use crate::jvm::library::Library;
@@ -122,23 +124,14 @@ fn takes_primitive(
     summary: &JavaSummary,
     argument: &NullArgument,
 ) -> bool {
-    project_owners(types, library, summary, argument)
-        .iter()
-        .find_map(|owner| {
-            let found: Vec<bool> = types
-                .declarations_of(owner)
-                .filter(|(_, declaration)| {
-                    declaration.is_constructor == argument.is_constructor
-                        && declaration.name == argument.name
-                        && declaration.arity == Arity::Fixed
-                        && declaration.parameters.len() == argument.arity
-                })
-                .filter_map(|(_, declaration)| declaration.parameters.get(argument.index))
-                .map(|parameter| !parameter.accepts_null)
-                .collect();
-            (!found.is_empty()).then_some(found)
-        })
-        .is_some_and(|primitive| primitive.iter().all(|is_primitive| *is_primitive))
+    first_owner_declarations((types, library), summary, argument, |_, declaration| {
+        let fixed = declaration.arity == Arity::Fixed && declaration.parameters.len() == argument.arity;
+        fixed
+            .then(|| declaration.parameters.get(argument.index))
+            .flatten()
+            .map(|parameter| !parameter.accepts_null)
+    })
+    .is_some_and(|primitive| primitive.iter().all(|is_primitive| *is_primitive))
 }
 
 pub(super) fn report(line: usize, column: usize, name: &str) -> LintFinding {
@@ -240,39 +233,30 @@ pub(super) fn project_candidates<'summary>(
     owner: &str,
     step: &ChainStep,
 ) -> Option<Vec<(&'summary JavaSummary, &'summary Declaration)>> {
-    project_lineage(types, library, owner).iter().find_map(|class| {
-        let found: Vec<_> = types
-            .declarations_of(class)
-            .filter(|(_, declaration)| {
-                !declaration.is_constructor
-                    && declaration.name == step.name
-                    && accepts(declaration, step.arity)
-            })
-            .collect();
-        let fixed: Vec<_> = found
-            .iter()
-            .copied()
-            .filter(|(_, declaration)| declaration.arity == Arity::Fixed)
-            .collect();
-        let preferred = if fixed.is_empty() { found } else { fixed };
-        let taking_classes: Vec<_> = preferred
-            .iter()
-            .copied()
-            .filter(|(_, declaration)| declares_class_parameters(declaration, &step.class_arguments))
-            .collect();
-        let fitting = if taking_classes.is_empty() {
-            preferred
-        } else {
-            taking_classes
-        };
-        let exact: Vec<_> = fitting
-            .iter()
-            .copied()
-            .filter(|(_, declaration)| declares_argument_types(declaration, &step.argument_types))
-            .collect();
-        let chosen = if exact.is_empty() { fitting } else { exact };
-        (!chosen.is_empty()).then_some(chosen)
-    })
+    let found = lineage_methods(types, library, owner, step)?;
+    let fixed: Vec<_> = found
+        .iter()
+        .copied()
+        .filter(|(_, declaration)| declaration.arity == Arity::Fixed)
+        .collect();
+    let preferred = if fixed.is_empty() { found } else { fixed };
+    let taking_classes: Vec<_> = preferred
+        .iter()
+        .copied()
+        .filter(|(_, declaration)| declares_class_parameters(declaration, &step.class_arguments))
+        .collect();
+    let fitting = if taking_classes.is_empty() {
+        preferred
+    } else {
+        taking_classes
+    };
+    let exact: Vec<_> = fitting
+        .iter()
+        .copied()
+        .filter(|(_, declaration)| declares_argument_types(declaration, &step.argument_types))
+        .collect();
+    let chosen = if exact.is_empty() { fitting } else { exact };
+    Some(chosen)
 }
 
 // Un getter simple de un campo `@Nullable` de su clase (o de una de arriba): IntelliJ lee la llamada

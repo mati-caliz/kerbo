@@ -7,6 +7,7 @@ use super::ast::{
 };
 use super::known_types::{is_binding, is_name_reference, is_read_after};
 use crate::rules::PythonRule;
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const AWAIT: &str = "await";
 const ASYNC: &str = "async";
@@ -26,7 +27,6 @@ const ELSE: &str = "else_clause";
 const SCOPES: [&str; 4] = [FUNCTION, CLASS, LAMBDA, MODULE];
 const DEFINITIONS: [&str; 3] = [FUNCTION, CLASS, DECORATED];
 const INCREMENT: &str = "+=";
-const OPERATOR_FIELD: &str = "operator";
 const ONE: &str = "1";
 const ZERO: &str = "0";
 

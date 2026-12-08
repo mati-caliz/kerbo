@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use super::java::{JavaSummary, Position, lint_at};
 use super::java_dereference::resolve_root;
+use super::java_forwarded_returns::imported_owner;
 use super::java_jdk::{CLOSEABLE, NOT_RESOURCES, STREAM_HOLDERS, returned_by};
 use super::java_nullness::{ProjectTypes, Resolved, library_ancestors, resolve};
 use super::java_resource_owners::{creates_a_resource, keeps_its_type};
@@ -236,22 +237,6 @@ fn is_ignored_call(
                 class == owner || owner.rsplit(QUALIFIER_SEPARATOR).next() == Some(class.as_str())
             })
     })
-}
-
-fn imported_owner(
-    types: &ProjectTypes<'_>,
-    library: &Library,
-    summary: &JavaSummary,
-    method: &str,
-) -> Option<String> {
-    let owner = summary.static_imports.iter().find_map(|path| {
-        let (owner, member) = path.rsplit_once(QUALIFIER_SEPARATOR)?;
-        (member == method).then_some(owner)
-    })?;
-    match resolve(types, library, summary, owner) {
-        Resolved::Project(name) => Some(name),
-        Resolved::Library(_) => None,
-    }
 }
 
 // El tipo que declara como retorno el método del proyecto, resuelto con los imports de su archivo.

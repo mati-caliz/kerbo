@@ -2,8 +2,8 @@ use tree_sitter::Node;
 
 use super::ast::{ALIASED_IMPORT, NAME_FIELD, fields, text};
 use crate::fix::Fix;
+use crate::syntax::fields::ALIAS_FIELD;
 
-const ALIAS_FIELD: &str = "alias";
 const SEMICOLON: u8 = b';';
 const LINE_FEED: u8 = b'\n';
 const CARRIAGE_RETURN: u8 = b'\r';

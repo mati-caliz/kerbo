@@ -1,8 +1,8 @@
 use tree_sitter::Node;
 
 use crate::profile::{ParameterShape, Profile};
+use crate::syntax::fields::NAME_FIELD;
 
-const NAME_FIELD: &str = "name";
 const IDENTIFIER_KIND: &str = "identifier";
 const MODIFIERS_KIND: &str = "modifiers";
 const DECORATED_KIND: &str = "decorated_definition";

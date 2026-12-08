@@ -4,6 +4,7 @@ use crate::lint::python::ast::{
     ASSIGNMENT, AUGMENTED_ASSIGNMENT, BLOCK, COMMENT, DECORATED, EXPRESSION_STATEMENT, IDENTIFIER,
     PARENTHESIZED, STRING, named,
 };
+use crate::syntax::fields::DEFINITION_FIELD;
 
 const TYPE_NODE: &str = "type";
 const CASE_PATTERN: &str = "case_pattern";
@@ -17,7 +18,6 @@ const ELSE_CLAUSE: &str = "else_clause";
 const FINALLY_CLAUSE: &str = "finally_clause";
 const EXCEPT_CLAUSES: [&str; 2] = ["except_clause", "except_group_clause"];
 const STATEMENT_SUFFIX: &str = "_statement";
-const DEFINITION_FIELD: &str = "definition";
 const DECORATOR: &str = "decorator";
 const SKIPPED_FIELDS: [&str; 3] = ["name", "attribute", "alias"];
 const WITHOUT_ITEMS: [&str; 4] = [STRING, "global_statement", "nonlocal_statement", IDENTIFIER];

@@ -15,24 +15,20 @@ use super::java_null_keys::{forget, reread, spellings, tracked_key};
 use super::java_null_origin::ArgumentShape;
 use super::java_receiver_arguments::ReceiverArguments;
 use super::java_receivers::declared_type;
+use crate::syntax::fields::{
+    ARRAY_FIELD, DIMENSIONS_FIELD, FIELD_FIELD, INDEX_FIELD, LEFT_FIELD, TYPE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{named_children, one_based};
 
 const FIELD_ACCESS: &str = "field_access";
 const ASSIGNMENT: &str = "assignment_expression";
 const ENHANCED_FOR: &str = "enhanced_for_statement";
-const LEFT_FIELD: &str = "left";
 const ARRAY_ACCESS: &str = "array_access";
-const FIELD_FIELD: &str = "field";
-const ARRAY_FIELD: &str = "array";
 const CAST: &str = "cast_expression";
-const TYPE_FIELD: &str = "type";
-const VALUE_FIELD: &str = "value";
-const INDEX_FIELD: &str = "index";
 const THROW: &str = "throw_statement";
 const METHOD_REFERENCE: &str = "method_reference";
 const INTEGER_LITERAL: &str = "decimal_integer_literal";
 const ARRAY_TYPE: &str = "array_type";
-const DIMENSIONS_FIELD: &str = "dimensions";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const PRIMITIVE_TYPES: &[&str] = &["integral_type", "floating_point_type", "boolean_type"];
 

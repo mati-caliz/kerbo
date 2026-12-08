@@ -17,6 +17,10 @@ use super::shapes::{
 use super::state::{ChoiceKind, State};
 use super::supers::DerivedConstructor;
 use crate::lint::ecmascript::nodes::{CALL, COMMENT, MEMBER, PROGRAM, SUBSCRIPT, text};
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, INDEX_FIELD, NAME_FIELD,
+    PROPERTY_FIELD, RIGHT_FIELD,
+};
 use super_events::is_for_update;
 
 const IF: &str = "if_statement";
@@ -33,14 +37,6 @@ const ARGUMENTS: &str = "arguments";
 const DECORATOR: &str = "decorator";
 const EMPTY_STATEMENT: &str = "empty_statement";
 const LABEL_FIELD: &str = "label";
-const BODY_FIELD: &str = "body";
-const NAME_FIELD: &str = "name";
-const RIGHT_FIELD: &str = "right";
-const PROPERTY_FIELD: &str = "property";
-const INDEX_FIELD: &str = "index";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const HANDLER_FIELD: &str = "handler";
 const FINALIZER_FIELD: &str = "finalizer";
 

@@ -5,6 +5,10 @@ use super::statements::Interpreter;
 use super::tables;
 use crate::lint::taint::folding::{fold_binary, fold_unary, truth};
 use crate::lint::taint::{Atom, Flow, Literal, SinkKind, State, Value, element};
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENT_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, INDEX_FIELD, KEY_FIELD,
+    LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, PROPERTY_FIELD, RIGHT_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const IDENTIFIER: &str = "identifier";
@@ -44,18 +48,6 @@ const WRAPPERS: &[&str] = &[
 ];
 pub(super) const CLOSURES: &[&str] = &["arrow_function", "function_expression", "function"];
 const OPAQUE: &[&str] = &["class", "regex", "null", "undefined"];
-const OBJECT_FIELD: &str = "object";
-const PROPERTY_FIELD: &str = "property";
-const INDEX_FIELD: &str = "index";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const KEY_FIELD: &str = "key";
-const VALUE_FIELD: &str = "value";
 const PLUS: &str = "+";
 const KEEPS_OPERANDS: &[&str] = &["+", "||", "??", "&&"];
 const DANGEROUS_HTML: &str = "dangerouslySetInnerHTML";

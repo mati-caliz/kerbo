@@ -9,15 +9,13 @@ use tree_sitter::Node;
 use crate::lint::go::imports::Imports;
 use crate::lint::taint::{Atom, Flow, State, TaintMethod, Value};
 use crate::syntax::descendants;
+use crate::syntax::fields::{BODY_FIELD, NAME_FIELD, PARAMETERS_FIELD};
 use statements::Interpreter;
 use types::Types;
 
 const FUNCTION: &str = "function_declaration";
 const METHOD: &str = "method_declaration";
 const FUNCTION_LITERAL: &str = "func_literal";
-const NAME_FIELD: &str = "name";
-const BODY_FIELD: &str = "body";
-const PARAMETERS_FIELD: &str = "parameters";
 const RECEIVER_FIELD: &str = "receiver";
 const QUALIFIER_SEPARATOR: &str = ".";
 const ANONYMOUS_PREFIX: &str = "<anónima>:";

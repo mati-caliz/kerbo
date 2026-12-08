@@ -7,17 +7,13 @@ use crate::lint::python::ast::{
     BLOCK, CALL, CLASS, COMMENT, DECORATED, FUNCTION, FUNCTION_FIELD, NOT_OPERATOR, named, unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, BODY_FIELD, CAUSE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD};
 
 const IF: &str = "if_statement";
 const ELIF: &str = "elif_clause";
 const ELSE: &str = "else_clause";
 const RAISE: &str = "raise_statement";
 const BOOLEAN: &str = "boolean_operator";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const BODY_FIELD: &str = "body";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const CAUSE_FIELD: &str = "cause";
 const TYPE_CHECKS: [&str; 3] = ["isinstance", "issubclass", "callable"];
 const JUMPS: [&str; 3] = ["return_statement", "break_statement", "continue_statement"];
 const OPAQUE: [&str; 3] = [FUNCTION, CLASS, DECORATED];

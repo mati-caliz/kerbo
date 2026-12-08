@@ -3,6 +3,7 @@ use tree_sitter::Node;
 use super::ast::{
     ATTRIBUTE, CLASS, FUNCTION, IDENTIFIER, LAMBDA, LEFT_FIELD, MODULE, NAME_FIELD, named, text,
 };
+use crate::syntax::fields::ATTRIBUTE_FIELD;
 
 const CONTAINERS: [&str; 8] = [
     "pattern_list",
@@ -36,7 +37,6 @@ const NAMED_BINDERS: [&str; 6] = [
     "typed_default_parameter",
     "named_expression",
 ];
-const ATTRIBUTE_FIELD: &str = "attribute";
 const FOR_IN_CLAUSE: &str = "for_in_clause";
 const COMPREHENSIONS: [&str; 4] = [
     "list_comprehension",

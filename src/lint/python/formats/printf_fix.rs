@@ -7,13 +7,12 @@ use crate::lint::python::ast::{
 };
 use crate::lint::python::escapes::text_value;
 use crate::lint::python::fix_edits::indentation_unit;
+use crate::syntax::fields::{KEY_FIELD, VALUE_FIELD};
 
 const STRING_END: &str = "string_end";
 const DICTIONARY: &str = "dictionary";
 const PAIR: &str = "pair";
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
-const KEY_FIELD: &str = "key";
-const VALUE_FIELD: &str = "value";
 const ATTRIBUTE: &str = "attribute";
 const SUBSCRIPT: &str = "subscript";
 const CALL: &str = "call";

@@ -12,12 +12,10 @@ use super::java::{NAME_FIELD, text};
 use super::java_owner::{annotation_names, owner_of};
 use super::java_receivers::{StaticImports, Variables};
 use crate::lint::taint::{Atom, Flow, State, TaintMethod, Value};
+use crate::syntax::fields::{BODY_FIELD, PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::named_children;
 use statements::Interpreter;
 
-const PARAMETERS_FIELD: &str = "parameters";
-const BODY_FIELD: &str = "body";
-const TYPE_FIELD: &str = "type";
 const FORMAL_PARAMETER: &str = "formal_parameter";
 const SPREAD_PARAMETER: &str = "spread_parameter";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";

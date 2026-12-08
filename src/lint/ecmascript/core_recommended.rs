@@ -13,9 +13,9 @@ use super::scope::DefinitionKind;
 use super::{Context, report};
 use crate::lint::{LintFinding, LintKind, finding_at};
 use crate::rules::EslintRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, BODY_FIELD, CONSTRUCTOR_FIELD, PARAMETERS_FIELD};
 
 const UNARY: &str = "unary_expression";
-const ARGUMENT_FIELD: &str = "argument";
 const DELETE: &str = "delete";
 const NEGATION: &str = "!";
 const IN_OPERATOR: &str = "in";
@@ -24,9 +24,7 @@ const BINARY: &str = "binary_expression";
 const WITH: &str = "with_statement";
 const NUMBER: &str = "number";
 const STATIC_BLOCK: &str = "class_static_block";
-const BODY_FIELD: &str = "body";
 const NEW: &str = "new_expression";
-const CONSTRUCTOR_FIELD: &str = "constructor";
 const NON_CONSTRUCTORS: &[&str] = &["Symbol", "BigInt"];
 const NON_CALLABLE_GLOBALS: &[&str] = &[
     "Atomics",
@@ -38,7 +36,6 @@ const NON_CALLABLE_GLOBALS: &[&str] = &[
     "globalThis",
 ];
 const GLOBAL_THIS: &str = "globalThis";
-const PARAMETERS_FIELD: &str = "parameters";
 const NAMED_FUNCTIONS: &[&str] = &[
     "function_declaration",
     "function_expression",

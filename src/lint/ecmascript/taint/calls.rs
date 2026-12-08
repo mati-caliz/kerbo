@@ -9,15 +9,13 @@ use crate::lint::taint::responses::template_sinks;
 use crate::lint::taint::{
     Atom, Flow, Literal, SinkKind, SinkReceiver, State, TaintCall, TaintSink, Value, element,
 };
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, CONSTRUCTOR_FIELD, FUNCTION_FIELD, OBJECT_FIELD, PROPERTY_FIELD,
+};
 use crate::syntax::{named_children, one_based};
 
 const MEMBER: &str = "member_expression";
 const IDENTIFIER: &str = "identifier";
-const FUNCTION_FIELD: &str = "function";
-const CONSTRUCTOR_FIELD: &str = "constructor";
-const ARGUMENTS_FIELD: &str = "arguments";
-const OBJECT_FIELD: &str = "object";
-const PROPERTY_FIELD: &str = "property";
 const COMMENT: &str = "comment";
 const SHELL_OPTION: &str = "shell";
 const QUALIFIER_SEPARATOR: char = '.';

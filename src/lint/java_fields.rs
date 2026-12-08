@@ -6,6 +6,9 @@ use super::java::{NAME_FIELD, STATIC, text};
 use super::java_calls::{Visibility, has_modifier, visibility};
 use super::java_owner::{Owner, annotation_names, owner_of};
 use super::java_receivers::simple_type_name;
+use crate::syntax::fields::{
+    FIELD_FIELD, LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, PARAMETERS_FIELD, TYPE_FIELD,
+};
 use crate::syntax::named_children;
 
 const FIELD: &str = "field_declaration";
@@ -14,14 +17,9 @@ const INTERFACE_FIELD: &str = "constant_declaration";
 const FIELD_DECLARATIONS: &[&str] = &[FIELD, INTERFACE_FIELD];
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const IDENTIFIER: &str = "identifier";
-const TYPE_FIELD: &str = "type";
 const FIELD_ACCESS: &str = "field_access";
 const THIS: &str = "this";
 const ASSIGNMENT: &str = "assignment_expression";
-const FIELD_FIELD: &str = "field";
-const OBJECT_FIELD: &str = "object";
-const LEFT_FIELD: &str = "left";
-const OPERATOR_FIELD: &str = "operator";
 const SIMPLE_ASSIGNMENT: &str = "=";
 const SCOPES: &[&str] = &[
     "method_declaration",
@@ -30,7 +28,6 @@ const SCOPES: &[&str] = &[
 ];
 const CLASS_BODY: &str = "class_body";
 const INFERRED_PARAMETERS: &str = "inferred_parameters";
-const PARAMETERS_FIELD: &str = "parameters";
 const LOCAL_VARIABLES: &str = "local_variable_declaration";
 const SPREAD_PARAMETER: &str = "spread_parameter";
 const LOCAL_DECLARERS: &[&str] = &[

@@ -6,6 +6,10 @@ use super::java::{ARRAY_CREATION, IDENTIFIER, VARIABLE_DECLARATOR, text};
 use super::java_inference::is_member_name;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{
+    ARRAY_FIELD, DIMENSIONS_FIELD, INDEX_FIELD, LEFT_FIELD, NAME_FIELD, OBJECT_FIELD, OPERATOR_FIELD,
+    RIGHT_FIELD, TYPE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const BLOCKS: &[&str] = &["block", "constructor_body"];
@@ -20,16 +24,6 @@ const DIMENSIONS_EXPRESSION: &str = "dimensions_expr";
 const INTEGER: &str = "decimal_integer_literal";
 const LITERALS: &[&str] = &["true", "false", "null_literal", INTEGER];
 const DEFERRED_CODE: &[&str] = &["lambda_expression", "class_body"];
-const TYPE_FIELD: &str = "type";
-const NAME_FIELD: &str = "name";
-const VALUE_FIELD: &str = "value";
-const DIMENSIONS_FIELD: &str = "dimensions";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const ARRAY_FIELD: &str = "array";
-const INDEX_FIELD: &str = "index";
-const OBJECT_FIELD: &str = "object";
 const PLAIN_ASSIGNMENT: &str = "=";
 const ARRAY_BRACKET: char = '[';
 const BOOLEAN_DEFAULT: &str = "false";

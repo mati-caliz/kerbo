@@ -7,6 +7,10 @@ use super::java::{
 use super::java_receivers::declared_type;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENTS_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD, OBJECT_FIELD,
+    OPERAND_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const MAP_API_RELEASE: u32 = 8;
@@ -22,16 +26,6 @@ const UNARY: &str = "unary_expression";
 const NULL_LITERAL: &str = "null_literal";
 const LAMBDA: &str = "lambda_expression";
 const COMMENT_SUFFIX: &str = "comment";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const OPERAND_FIELD: &str = "operand";
-const VALUE_FIELD: &str = "value";
 const ASSIGN: &str = "=";
 const EQUALS: &str = "==";
 const NOT_EQUALS: &str = "!=";

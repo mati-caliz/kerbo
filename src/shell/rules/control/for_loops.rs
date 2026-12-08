@@ -8,8 +8,8 @@ use crate::shell::syntax::{
 };
 use crate::shell::word_expansion::{may_become_multiple, will_split};
 use crate::shell::word_pieces::{Piece, PieceKind, pieces, unquoted_literal};
+use crate::syntax::fields::INITIALIZER_FIELD;
 
-const INITIALIZER_FIELD: &str = "initializer";
 const SELECT: &str = "select";
 const DISCARDED_VARIABLE: &str = "_";
 const ELEMENT_COMMA: char = ',';

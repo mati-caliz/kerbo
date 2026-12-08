@@ -1,15 +1,14 @@
 use tree_sitter::Node;
 
 use crate::profile::{GuardShape, Profile};
+use crate::syntax::fields::{BODY_FIELD, NAME_FIELD};
 use crate::syntax::one_based;
 
-const NAME_FIELD: &str = "name";
 const ANNOTATION_PREFIX: char = '@';
 const ARGUMENTS_START: char = '(';
 const PATH_SEPARATOR: char = '.';
 const SHOWN_TEXT_LIMIT: usize = 60;
 const CAST_TYPE_POSITION: u32 = 1;
-const BODY_FIELD: &str = "body";
 const CALLBACK_KINDS: &[&str] = &["arrow_function", "function_expression", "function"];
 const BLOCK_KINDS: &[&str] = &["block", "statement_block", "statement_list"];
 const PLACEHOLDER_STATEMENTS: &[&str] = &["pass_statement"];

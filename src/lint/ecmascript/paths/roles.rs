@@ -6,6 +6,9 @@ use crate::lint::ecmascript::nodes::{
     without_parentheses,
 };
 use crate::lint::ecmascript::strings::{numeric_text, static_string};
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, FUNCTION_FIELD, KEY_FIELD, NAME_FIELD, OBJECT_FIELD, PROPERTY_FIELD, VALUE_FIELD,
+};
 
 pub const OPTIONAL_CHAIN_FIELD: &str = "optional_chain";
 pub const LOGICAL_ASSIGNMENT: &str = "augmented_assignment_expression";
@@ -27,13 +30,6 @@ pub const METHOD: &str = "method_definition";
 pub const FIELD_DEFINITIONS: &[&str] = &["field_definition", "public_field_definition"];
 pub const NEW: &str = "new_expression";
 const TEST_FIELD: &str = "condition";
-const VALUE_FIELD: &str = "value";
-const NAME_FIELD: &str = "name";
-const KEY_FIELD: &str = "key";
-const PROPERTY_FIELD: &str = "property";
-const ARGUMENTS_FIELD: &str = "arguments";
-const OBJECT_FIELD: &str = "object";
-const FUNCTION_FIELD: &str = "function";
 const TEMPLATE_STRING: &str = "template_string";
 const TESTED: &[&str] = &[
     "ternary_expression",

@@ -24,7 +24,7 @@ import sys
 import urllib.request
 import zipfile
 
-from checkstyle import ignored_patterns
+from checkstyle import ignored_patterns, report_comparison
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 PARITY = pathlib.Path(os.environ.get("KERBO_PARITY", ROOT / ".parity"))
@@ -114,18 +114,7 @@ def main():
     output = folder / f"{repo}.json" if "--skip-pmd" in sys.argv else run_pmd(repo, folder, launcher)
     reference = pmd_findings(output, repo)
     kerbo = kerbo_findings(repo)
-    totals = collections.Counter()
-    for rule in sorted(RULES.values()):
-        missing = reference[rule] - kerbo[rule]
-        extra = kerbo[rule] - reference[rule]
-        total = sum(reference[rule].values())
-        totals.update(matched=total - sum(missing.values()), missing_count=sum(missing.values()), extra_count=sum(extra.values()))
-        status = "igual" if not missing and not extra else f"faltan {sum(missing.values())}, sobran {sum(extra.values())}"
-        print(f"{rule}: PMD {total}, {status}")
-        for title, diff in (("faltan", missing), ("sobran", extra)):
-            for (path, line), count in sorted(diff.items())[:SHOWN]:
-                print(f"    {title} {path}:{line} x{count}")
-    print(f"== {repo}: {totals['matched']} coinciden, {totals['missing_count']} faltan, {totals['extra_count']} de más")
+    report_comparison(repo, "PMD", sorted(RULES.values()), reference, kerbo, SHOWN)
 
 
 if __name__ == "__main__":

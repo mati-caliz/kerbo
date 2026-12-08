@@ -4,9 +4,9 @@ use super::ast::{CONCATENATED_STRING, NONE, named, string_prefix, text};
 use super::escapes::text_value;
 use super::fix_edits::commented_unsafe;
 use crate::fix::Fix;
+use crate::syntax::fields::ARGUMENT_FIELD;
 
 const UNARY: &str = "unary_operator";
-const ARGUMENT_FIELD: &str = "argument";
 const DIGIT_SEPARATOR: char = '_';
 const RADIX_PREFIXES: [(&str, u32); 3] = [("0x", 16), ("0o", 8), ("0b", 2)];
 const DECIMAL_RADIX: u32 = 10;

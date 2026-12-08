@@ -17,12 +17,12 @@ use crate::lint::python::escapes::{part_value, text_value};
 use crate::lint::python::formats::percent::summary;
 use crate::lint::python::known_types::{Known, is_known};
 use crate::rules::PythonRule;
+use crate::syntax::fields::KEY_FIELD;
 
 const DICTIONARY: &str = "dictionary";
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
 const LIST_SPLAT: &str = "list_splat";
 const PAIR: &str = "pair";
-const KEY_FIELD: &str = "key";
 const LOGGING_PREFIX: &str = "logging.";
 const LOGGING_LEVELS: [&str; 7] = [
     "debug",

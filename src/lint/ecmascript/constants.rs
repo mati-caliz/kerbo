@@ -11,6 +11,7 @@ use super::nodes::{
 use super::scope::ScopeTree;
 use super::strings::{cooked, numeric_text, static_string};
 use super::tokens::{AND, OR};
+use crate::syntax::fields::{ARGUMENT_FIELD, OPTIONAL_CHAIN_FIELD};
 use crate::syntax::named_children;
 
 pub const NULLISH: &str = "??";
@@ -36,8 +37,6 @@ pub const VOID: &str = "void";
 pub const TYPEOF: &str = "typeof";
 pub const NOT: &str = "!";
 pub const BOOLEAN: &str = "Boolean";
-const OPTIONAL_CHAIN_FIELD: &str = "optional_chain";
-const ARGUMENT_FIELD: &str = "argument";
 const STRING_FRAGMENT: &str = "string_fragment";
 const ESCAPE_SEQUENCE: &str = "escape_sequence";
 const LOGICAL_ASSIGNMENTS: &[(&str, &str)] = &[("||=", OR), ("&&=", AND)];

@@ -194,28 +194,15 @@ impl Library {
         name: &str,
         arity: usize,
     ) -> Option<(Rc<ClassFile>, Vec<Method>)> {
-        let mut pending = vec![class.to_owned()];
-        let mut seen = HashSet::new();
-        while let Some(current) = pending.pop() {
-            if !seen.insert(current.clone()) {
-                continue;
-            }
-            let Some(found) = self.class_or_jdk(&current) else {
-                continue;
-            };
+        self.first_up(class, Self::class_or_jdk, |found| {
             let matching: Vec<Method> = found
                 .methods
                 .iter()
                 .filter(|method| method.name == name && method.accepts(arity) && !method.is_private())
                 .cloned()
                 .collect();
-            if !matching.is_empty() {
-                return Some((found, matching));
-            }
-            pending.extend(found.interfaces.iter().cloned());
-            pending.extend(found.superclass.clone());
-        }
-        None
+            (!matching.is_empty()).then(|| (Rc::clone(found), matching))
+        })
     }
 
     // Los valores por defecto de los elementos de una anotación de las dependencias o del JDK, por
@@ -252,22 +239,39 @@ impl Library {
     // El método que redefine uno de esta clase: el primero con ese nombre y cantidad de
     // parámetros, subiendo por la clase padre y las interfaces.
     pub fn inherited_method(&self, class: &str, name: &str, arity: usize) -> Option<(Rc<ClassFile>, Method)> {
+        self.first_up(class, Self::class, |found| {
+            found
+                .methods
+                .iter()
+                .find(|method| {
+                    method.name == name
+                        && method.parameter_count() == arity
+                        && !method.is_private()
+                        && !method.is_static()
+                })
+                .map(|method| (Rc::clone(found), method.clone()))
+        })
+    }
+
+    // Sube desde la clase por los padres y las interfaces que `lookup` puede leer, y devuelve lo
+    // primero que `pick` encuentra en alguna.
+    fn first_up<T>(
+        &self,
+        class: &str,
+        lookup: impl Fn(&Self, &str) -> Option<Rc<ClassFile>>,
+        mut pick: impl FnMut(&Rc<ClassFile>) -> Option<T>,
+    ) -> Option<T> {
         let mut pending = vec![class.to_owned()];
         let mut seen = HashSet::new();
         while let Some(current) = pending.pop() {
             if !seen.insert(current.clone()) {
                 continue;
             }
-            let Some(found) = self.class(&current) else {
+            let Some(found) = lookup(self, &current) else {
                 continue;
             };
-            if let Some(method) = found.methods.iter().find(|method| {
-                method.name == name
-                    && method.parameter_count() == arity
-                    && !method.is_private()
-                    && !method.is_static()
-            }) {
-                return Some((Rc::clone(&found), method.clone()));
+            if let Some(picked) = pick(&found) {
+                return Some(picked);
             }
             pending.extend(found.interfaces.iter().cloned());
             pending.extend(found.superclass.clone());

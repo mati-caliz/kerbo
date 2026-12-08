@@ -3,6 +3,7 @@ use tree_sitter::Node;
 use super::java::{NAME_FIELD, modifiers, text};
 use super::java_nullness_annotations::is_recognized;
 use super::java_receivers::simple_type_name;
+use crate::syntax::fields::TYPE_FIELD;
 use crate::syntax::named_children;
 
 const ANNOTATIONS: &[&str] = &["marker_annotation", "annotation"];
@@ -13,7 +14,6 @@ const ENUM: &str = "enum_declaration";
 const RECORD: &str = "record_declaration";
 const CREATION: &str = "object_creation_expression";
 const ENUM_CONSTANT: &str = "enum_constant";
-const TYPE_FIELD: &str = "type";
 const ANNOTATION_TYPE: &str = "annotation_type_declaration";
 const MEMBER_CONTAINERS: &[&str] = &[
     "program",

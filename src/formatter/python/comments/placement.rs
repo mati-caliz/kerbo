@@ -64,7 +64,7 @@ fn has_parenthesis_between(
 // el nodo anterior y el comentario se abre un paréntesis, es del nodo que sigue; si entre el
 // comentario y el nodo que sigue se cierra uno, es del anterior.
 fn handle_parenthesized_comment(placer: &Placer<'_>, comment: &DecoratedComment) -> Placement {
-    let (Some(preceding), Some(following)) = (comment.preceding, comment.following) else {
+    let Some((preceding, following)) = comment.neighbours() else {
         return Placement::Default;
     };
     let before = (placer.end(preceding), comment.span.start);

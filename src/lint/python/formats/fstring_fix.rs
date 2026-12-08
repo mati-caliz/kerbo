@@ -8,6 +8,7 @@ use crate::lint::python::ast::{
     ARGUMENTS_FIELD, FUNCTION_FIELD, OBJECT_FIELD, STRING, named, text, unparenthesized,
 };
 use crate::lint::python::fix_edits::has_comment_within;
+use crate::syntax::fields::VALUE_FIELD;
 
 const DOT: &str = ".";
 const UNICODE_PREFIXES: [char; 2] = ['u', 'U'];
@@ -50,7 +51,6 @@ const INTEGER: &str = "integer";
 const SUBSCRIPT: &str = "subscript";
 const ATTRIBUTE: &str = "attribute";
 const CALL: &str = "call";
-const VALUE_FIELD: &str = "value";
 const LAMBDA: &str = "lambda";
 const CONVERSIONS: [char; 3] = ['s', 'r', 'a'];
 

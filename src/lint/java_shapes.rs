@@ -6,6 +6,7 @@ use super::java::{
 };
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{BODY_FIELD, DIMENSIONS_FIELD};
 use crate::syntax::named_children;
 
 const IMPORT: &str = "import_declaration";
@@ -38,7 +39,6 @@ const TYPE_ANNOTATION_OWNERS: &[&str] = &[
     "constant_declaration",
 ];
 const VOID: &str = "void_type";
-const DIMENSIONS_FIELD: &str = "dimensions";
 const DECLARATIONS: &[&str] = &[
     "field_declaration",
     "local_variable_declaration",
@@ -56,7 +56,6 @@ const EQUALS: &str = "equals";
 const HASH_CODE: &str = "hashCode";
 const OBJECT_TYPES: &[&str] = &["Object", "java.lang.Object"];
 const SUPERCLASS_FIELD: &str = "superclass";
-const BODY_FIELD: &str = "body";
 const FIELD: &str = "field_declaration";
 
 pub fn reported(nodes: &[Node<'_>], source: &[u8]) -> Vec<LintFinding> {

@@ -5,6 +5,10 @@ use super::java_numeric_types::numeric_type;
 use super::{LintFinding, LintKind, finding_at};
 use crate::fix::Fix;
 use crate::rules::JavaRule;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD, OPERATOR_FIELD, RIGHT_FIELD,
+    TYPE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const TERNARY: &str = "ternary_expression";
@@ -18,15 +22,7 @@ const RETURN: &str = "return_statement";
 const LOCAL_VARIABLE: &str = "local_variable_declaration";
 const DECIMAL_INTEGER: &str = "decimal_integer_literal";
 const DECIMAL_FLOAT: &str = "decimal_floating_point_literal";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const TYPE_FIELD: &str = "type";
 const PACKAGE: &str = "package_declaration";
-const VALUE_FIELD: &str = "value";
 const NAME_FIELD_OF_CLASS: &str = "name";
 const ASSIGN: &str = "=";
 const LESS_OPERATORS: [&str; 2] = ["<", "<="];

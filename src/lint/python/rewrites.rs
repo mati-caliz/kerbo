@@ -12,12 +12,12 @@ use super::fix_edits::{Parentheses, commented_unsafe, pad, remove_argument};
 use super::semantic::preferred_quote;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::KEY_FIELD;
 
 const JOIN: &str = "join";
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
 const DICTIONARY: &str = "dictionary";
 const PAIR: &str = "pair";
-const KEY_FIELD: &str = "key";
 const STARRED: [&str; 2] = ["list_splat", "parenthesized_list_splat"];
 const NUMBERS: [&str; 2] = ["integer", "float"];
 const RAW_PREFIX: char = 'r';

@@ -23,6 +23,7 @@ mod java_lambda_null_returns;
 mod java_lambda_parameters;
 mod java_library_arguments;
 mod java_member_types;
+mod java_method_lookup;
 mod java_null_arguments;
 mod java_null_origins;
 mod java_nullable_returns;

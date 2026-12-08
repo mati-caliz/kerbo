@@ -6,6 +6,7 @@ use crate::lint::python::ast::{
     ARGUMENTS_FIELD, ASSIGNMENT, ATTRIBUTE, CALL, COMMENT, FUNCTION_FIELD, IDENTIFIER, KEYWORD_ARGUMENT,
     NAME_FIELD, NONE, RIGHT_FIELD, SUBSCRIPT, TUPLE, TYPE_FIELD, VALUE_FIELD, named, text, unparenthesized,
 };
+use crate::syntax::fields::{OPERATOR_FIELD, SUBSCRIPT_FIELD};
 
 // `is_immutable_non_generic_type` de ruff.
 const IMMUTABLE_NON_GENERIC: [&str; 11] = [
@@ -111,9 +112,7 @@ const TYPE_NODE: &str = "type";
 const GENERIC_TYPE: &str = "generic_type";
 const UNION_TYPE: &str = "union_type";
 const BINARY: &str = "binary_operator";
-const OPERATOR_FIELD: &str = "operator";
 const BIT_OR: &str = "|";
-const SUBSCRIPT_FIELD: &str = "subscript";
 
 // Resuelve nombres desde `scope`: el actual mientras se recorre, o el del módulo al final del archivo.
 pub struct Resolver<'model, 'tree> {

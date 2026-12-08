@@ -6,6 +6,7 @@ use super::java::{
 use super::java_receivers::declared_type;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, FIELD_FIELD, OBJECT_FIELD, OPERAND_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const MATH_CLAMP_RELEASE: u32 = 21;
@@ -14,10 +15,6 @@ const INVOCATION: &str = "method_invocation";
 const FIELD_ACCESS: &str = "field_access";
 const STRING_LITERAL: &str = "string_literal";
 const UNARY: &str = "unary_expression";
-const OBJECT_FIELD: &str = "object";
-const FIELD_FIELD: &str = "field";
-const ARGUMENTS_FIELD: &str = "arguments";
-const OPERAND_FIELD: &str = "operand";
 const COMMENT_SUFFIX: &str = "comment";
 const MATH_RECEIVERS: [&str; 2] = ["Math", "java.lang.Math"];
 const MATH_CLASS: &str = "Math";

@@ -9,6 +9,10 @@ use crate::lint::python::ast::{
     unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, DEFINITION_FIELD, PARAMETERS_FIELD,
+    RETURN_TYPE_FIELD, SUPERCLASSES_FIELD,
+};
 
 const GROUPBY: &str = "itertools.groupby";
 const GROUPBY_TARGETS: [&str; 2] = ["pattern_list", "tuple_pattern"];
@@ -40,15 +44,8 @@ const GENERATOR: &str = "generator_expression";
 const FOR_IN_CLAUSE: &str = "for_in_clause";
 const DEFAULT_PARAMETER: &str = "default_parameter";
 const TYPED_PARAMETERS: [&str; 2] = ["typed_parameter", "typed_default_parameter"];
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const SUBJECT_FIELD: &str = "subject";
 const GUARD_FIELD: &str = "guard";
-const PARAMETERS_FIELD: &str = "parameters";
-const RETURN_TYPE_FIELD: &str = "return_type";
-const SUPERCLASSES_FIELD: &str = "superclasses";
-const DEFINITION_FIELD: &str = "definition";
 const DECORATOR: &str = "decorator";
 const PAIR: &str = "pair";
 

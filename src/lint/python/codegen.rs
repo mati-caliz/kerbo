@@ -1,6 +1,11 @@
 use tree_sitter::Node;
 
 use super::ast::{COMMENT, named, text};
+use crate::syntax::fields::{
+    ARGUMENT_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, BODY_FIELD, FUNCTION_FIELD, KEY_FIELD, LEFT_FIELD,
+    NAME_FIELD, OBJECT_FIELD, OPERATOR_FIELD, OPERATORS_FIELD, PARAMETERS_FIELD, RIGHT_FIELD,
+    SUBSCRIPT_FIELD, VALUE_FIELD,
+};
 use containers::{comprehension, dictionary, generic_type, items, member_type, slice, tuple, union_type};
 
 mod containers;
@@ -43,21 +48,6 @@ const BINARY_PRECEDENCES: [(&str, u8); 13] = [
 ];
 const POWER: &str = "**";
 const AND_KEYWORD: &str = "and";
-const OPERATOR_FIELD: &str = "operator";
-const OPERATORS_FIELD: &str = "operators";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const ARGUMENT_FIELD: &str = "argument";
-const BODY_FIELD: &str = "body";
-const NAME_FIELD: &str = "name";
-const VALUE_FIELD: &str = "value";
-const KEY_FIELD: &str = "key";
-const OBJECT_FIELD: &str = "object";
-const ATTRIBUTE_FIELD: &str = "attribute";
-const FUNCTION_FIELD: &str = "function";
-const ARGUMENTS_FIELD: &str = "arguments";
-const SUBSCRIPT_FIELD: &str = "subscript";
-const PARAMETERS_FIELD: &str = "parameters";
 const INTEGER: &str = "integer";
 const GENERATOR: &str = "generator_expression";
 const ASYNC: &str = "async";

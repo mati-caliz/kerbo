@@ -5,11 +5,9 @@ use super::ast::{
 };
 use super::codegen;
 use crate::fix::Fix;
+use crate::syntax::fields::{NAME_FIELD, PARAMETERS_FIELD, VALUE_FIELD};
 
-const PARAMETERS_FIELD: &str = "parameters";
 const DEFAULT_PARAMETER: &str = "default_parameter";
-const VALUE_FIELD: &str = "value";
-const NAME_FIELD: &str = "name";
 const INDENT: &str = "    ";
 const LINE_FEED: char = '\n';
 const HASH: u8 = b'#';

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use super::string_sharing::restore_shared_strings;
 use super::zip::read_range;
+use super::zip::{read_u32, read_u64};
 
 const MAGIC: u32 = 0xCAFE_DADA;
 const HEADER_SLOTS: usize = 7;
@@ -172,14 +173,4 @@ fn text_at(strings: &[u8], offset: u64) -> Option<&str> {
     let rest = strings.get(usize::try_from(offset).ok()?..)?;
     let end = rest.iter().position(|byte| *byte == STRING_END)?;
     std::str::from_utf8(rest.get(..end)?).ok()
-}
-
-fn read_u32(bytes: &[u8], offset: usize) -> Option<u32> {
-    let slice = bytes.get(offset..offset.checked_add(size_of::<u32>())?)?;
-    Some(u32::from_le_bytes(slice.try_into().ok()?))
-}
-
-fn read_u64(bytes: &[u8], offset: usize) -> Option<u64> {
-    let slice = bytes.get(offset..offset.checked_add(size_of::<u64>())?)?;
-    Some(u64::from_le_bytes(slice.try_into().ok()?))
 }

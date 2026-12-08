@@ -2,10 +2,9 @@ use tree_sitter::Node;
 
 use super::java::text;
 use super::java_constants::literal_value;
+use crate::syntax::fields::{BODY_FIELD, FIELD_FIELD, OBJECT_FIELD, TYPE_FIELD};
 use crate::syntax::{descendants, named_children};
 
-const BODY_FIELD: &str = "body";
-const TYPE_FIELD: &str = "type";
 const VOID: &str = "void_type";
 const PURE_INVOCATION: &str = "method_invocation";
 const IMPURE_KINDS: &[&str] = &[
@@ -22,8 +21,6 @@ const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 const IDENTIFIER: &str = "identifier";
 const FIELD_ACCESS: &str = "field_access";
 const THIS: &str = "this";
-const OBJECT_FIELD: &str = "object";
-const FIELD_FIELD: &str = "field";
 
 // La forma del tipo que devuelve un método: sólo una referencia puede ser null.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

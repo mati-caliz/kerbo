@@ -6,9 +6,9 @@ use crate::lint::python::Report;
 use crate::lint::python::ast::{CALL, CLASS, COMMENT, FUNCTION_FIELD, named, unparenthesized};
 use crate::lint::python::methods::{MethodKind, method_kind};
 use crate::rules::PythonRule;
+use crate::syntax::fields::SUPERCLASSES_FIELD;
 
 const CACHES: [&str; 2] = ["functools.lru_cache", "functools.cache"];
-const SUPERCLASSES_FIELD: &str = "superclasses";
 const ENUM_MODULE: &str = "enum.";
 
 // B019: `@functools.cache` o `@lru_cache` en un método de instancia, que guarda `self` en la caché

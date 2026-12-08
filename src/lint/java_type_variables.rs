@@ -3,6 +3,7 @@ use tree_sitter::Node;
 use super::java::text;
 use super::java_null_inference::parameter_type_name;
 use super::java_nullable_fields::declares_nullable_type;
+use crate::syntax::fields::TYPE_FIELD;
 use crate::syntax::named_children;
 
 const TYPE_PARAMETERS: &str = "type_parameters";
@@ -10,7 +11,6 @@ const TYPE_PARAMETER: &str = "type_parameter";
 const TYPE_IDENTIFIER: &str = "type_identifier";
 const TYPE_BOUND: &str = "type_bound";
 const NULLABLE: &str = "Nullable";
-const TYPE_FIELD: &str = "type";
 const GENERIC_TYPE: &str = "generic_type";
 const SCOPED_TYPE_IDENTIFIER: &str = "scoped_type_identifier";
 const ARRAY_TYPE: &str = "array_type";

@@ -2,8 +2,8 @@ use tree_sitter::Node;
 
 use super::has_modifier;
 use crate::macro_rules::Code;
+use crate::syntax::fields::BODY_FIELD;
 
-const BODY_FIELD: &str = "body";
 const ASYNC: &str = "async";
 const BLOCK_START: char = '{';
 const BLOCK_END: char = '}';

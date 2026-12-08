@@ -10,9 +10,9 @@ use super::strings::{has_substitutions, numeric_text, static_string};
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::ARGUMENT_FIELD;
 
 const TYPEOF: &str = "typeof";
-const ARGUMENT_FIELD: &str = "argument";
 const VALID_TYPES: &[&str] = &[
     "symbol",
     "undefined",

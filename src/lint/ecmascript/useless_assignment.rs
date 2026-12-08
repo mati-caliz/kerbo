@@ -10,10 +10,10 @@ use super::scope::{DefinitionKind, ScopeId, ScopeKind, ScopeTree, Variable, Vari
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::ARGUMENT_FIELD;
 
 const DECLARATOR: &str = "variable_declarator";
 const UPDATE: &str = "update_expression";
-const ARGUMENT_FIELD: &str = "argument";
 const UNDEFINED: &str = "undefined";
 const SHORTHAND_PATTERN: &str = "shorthand_property_identifier_pattern";
 const PAIR_PATTERN: &str = "pair_pattern";

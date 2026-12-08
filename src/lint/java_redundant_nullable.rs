@@ -8,6 +8,7 @@ use super::java::{
 use super::java_nullness_annotations::is_recognized;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD, VALUE_FIELD};
 use crate::syntax::named_children;
 
 const NULLABLE_ANNOTATIONS: &[&str] = &["Nullable", "CheckForNull"];
@@ -24,10 +25,6 @@ const INVOCATION: &str = "method_invocation";
 const CAST: &str = "cast_expression";
 const TERNARY: &str = "ternary_expression";
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
-const LEFT_FIELD: &str = "left";
-const VALUE_FIELD: &str = "value";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const NEVER_NULL_KINDS: &[&str] = &[
     OBJECT_CREATION,
     ARRAY_CREATION,

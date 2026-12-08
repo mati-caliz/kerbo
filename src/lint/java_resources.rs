@@ -7,25 +7,22 @@ use super::java_receivers::Variables;
 use super::java_resource_escapes::{
     Escaped, closed_in_block, consumed_by, discarded_by_assert_throws, innermost_lambda, keeps_the_value,
 };
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, FIELD_FIELD, OBJECT_FIELD, RIGHT_FIELD, TYPE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children, one_based};
 
 const INVOCATION: &str = "method_invocation";
 const CREATION: &str = "object_creation_expression";
 const GENERIC_TYPE: &str = "generic_type";
-const TYPE_FIELD: &str = "type";
-const ARGUMENTS_FIELD: &str = "arguments";
 const IDENTIFIER: &str = "identifier";
 const FIELD_ACCESS: &str = "field_access";
 const THIS: &str = "this";
-const FIELD_FIELD: &str = "field";
 const LOCAL: &str = "local_variable_declaration";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const RESOURCE: &str = "resource";
 const RETURN: &str = "return_statement";
 const ASSIGNMENT: &str = "assignment_expression";
-const OBJECT_FIELD: &str = "object";
-const VALUE_FIELD: &str = "value";
-const RIGHT_FIELD: &str = "right";
 const CLOSE: &str = "close";
 const GETTER_PREFIX: &str = "get";
 const LAMBDA: &str = "lambda_expression";

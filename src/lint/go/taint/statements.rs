@@ -10,6 +10,10 @@ use crate::lint::taint::responses::lambda_html_body;
 use crate::lint::taint::{
     Atom, Flow, SinkKind, SinkReceiver, State, TaintCall, TaintSink, Value, join_states,
 };
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, INITIALIZER_FIELD, LEFT_FIELD,
+    OPERATOR_FIELD, PARAMETERS_FIELD, RIGHT_FIELD, UPDATE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const BLOCK: &str = "block";
@@ -35,17 +39,6 @@ const RETURN: &str = "return_statement";
 const BREAK: &str = "break_statement";
 const CONTINUE: &str = "continue_statement";
 const COMMENT: &str = "comment";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const INITIALIZER_FIELD: &str = "initializer";
-const UPDATE_FIELD: &str = "update";
-const BODY_FIELD: &str = "body";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const PARAMETERS_FIELD: &str = "parameters";
 const COMPOUND_PLUS: &str = "+=";
 const RETURN_SUBJECT: &str = "return";
 // Dos vueltas alcanzan para que lo que entra en una vuelta llegue a la siguiente.

@@ -10,6 +10,7 @@ use super::lambda_fix::lambda_to_def_fix;
 use super::split_imports::split_imports_fix;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::CONDITION_FIELD;
 
 const TRY: &str = "try_statement";
 const EXCEPT: &str = "except_clause";
@@ -19,7 +20,6 @@ const IF: &str = "if_statement";
 const ELIF: &str = "elif_clause";
 const PRINT: &str = "print_statement";
 const CHEVRON: &str = "chevron";
-const CONDITION_FIELD: &str = "condition";
 const NOT_IMPLEMENTED: &str = "NotImplemented";
 const NOT_IMPLEMENTED_ERROR: &str = "NotImplementedError";
 const TARGET_SEQUENCES: [&str; 3] = ["pattern_list", "tuple_pattern", "list_pattern"];

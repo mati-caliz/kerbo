@@ -4,6 +4,7 @@ use super::java::{IDENTIFIER, NAME_FIELD, TYPE_FIELD, VARIABLE_DECLARATOR, text,
 use super::java_receivers::declared_type;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, OBJECT_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const READ_STRING_RELEASE: u32 = 11;
@@ -13,9 +14,6 @@ const OBJECT_CREATION: &str = "object_creation_expression";
 const FIELD_ACCESS: &str = "field_access";
 const CLASS_BODY: &str = "class_body";
 const LOCAL_VARIABLE: &str = "local_variable_declaration";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
-const VALUE_FIELD: &str = "value";
 const COMMENT_SUFFIX: &str = "comment";
 const FILES: [&str; 2] = ["Files", "java.nio.file.Files"];
 const STRINGS: [&str; 2] = ["String", "java.lang.String"];

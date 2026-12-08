@@ -8,9 +8,9 @@ use super::nodes::{
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::CONSTRUCTOR_FIELD;
 
 const NEW: &str = "new_expression";
-const CONSTRUCTOR_FIELD: &str = "constructor";
 const TESTED_STATEMENTS: &[&str] = &[
     IF,
     "do_statement",

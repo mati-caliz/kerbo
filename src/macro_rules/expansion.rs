@@ -10,6 +10,7 @@ use super::registry::{Context, RecordedInvocation};
 use super::scope::{ExpansionKey, MacroScope};
 use super::tokens::{Origin, lex};
 use super::transcriber::{Rendered, Span, render, transcribe};
+use crate::syntax::fields::BODY_FIELD;
 use crate::syntax::{SnippetLanguage, parse_snippet};
 
 const RECURSION_LIMIT: usize = 64;
@@ -18,7 +19,6 @@ const IMPL_PREFIX: &str = "impl KerboExpansion {\n";
 const TRAIT_IMPL_PREFIX: &str = "impl KerboTrait for KerboExpansion {\n";
 const TRAIT_PREFIX: &str = "trait KerboExpansion {\n";
 const BLOCK_SUFFIX: &str = "\n}";
-const BODY_FIELD: &str = "body";
 
 static NEXT_EXPANSION: AtomicUsize = AtomicUsize::new(0);
 

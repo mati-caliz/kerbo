@@ -3,20 +3,17 @@ use std::collections::HashSet;
 use tree_sitter::Node;
 
 use super::java::text;
+use crate::syntax::fields::{
+    ARRAY_FIELD, BODY_FIELD, CONDITION_FIELD, FIELD_FIELD, INIT_FIELD, LEFT_FIELD, NAME_FIELD, OBJECT_FIELD,
+    OPERATOR_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const IDENTIFIER: &str = "identifier";
-const OBJECT_FIELD: &str = "object";
 const INVOCATION: &str = "method_invocation";
 const FIELD_ACCESS: &str = "field_access";
 const DEREFERENCES: &[&str] = &[INVOCATION, FIELD_ACCESS];
-const FIELD_FIELD: &str = "field";
-const NAME_FIELD: &str = "name";
 const ARRAY_ACCESS: &str = "array_access";
-const ARRAY_FIELD: &str = "array";
-const CONDITION_FIELD: &str = "condition";
-const INIT_FIELD: &str = "init";
-const VALUE_FIELD: &str = "value";
 const RESOURCES_FIELD: &str = "resources";
 const LOCK_FIELD: &str = "lock";
 const BLOCK: &str = "block";
@@ -24,7 +21,6 @@ const IF: &str = "if_statement";
 const LOOPS_WITH_CONDITION: &[&str] = &["while_statement", "for_statement"];
 const ENHANCED_FOR: &str = "enhanced_for_statement";
 const DO: &str = "do_statement";
-const BODY_FIELD: &str = "body";
 const TRY_STATEMENTS: &[&str] = &["try_statement", "try_with_resources_statement"];
 const SYNCHRONIZED: &str = "synchronized_statement";
 const SWITCH: &str = "switch_expression";
@@ -39,8 +35,6 @@ const TERNARY: &str = "ternary_expression";
 const CONDITIONAL_PARTS: &[&str] = &["lambda_expression", "class_body", TERNARY, "switch_block"];
 const SHORT_CIRCUIT: &[&str] = &["&&", "||"];
 const BINARY: &str = "binary_expression";
-const OPERATOR_FIELD: &str = "operator";
-const LEFT_FIELD: &str = "left";
 const EARLY_EXITS: &[&str] = &[
     "return_statement",
     "throw_statement",

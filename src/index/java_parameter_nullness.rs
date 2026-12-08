@@ -4,13 +4,12 @@ use crate::lint::java::VARIABLE_DECLARATOR;
 use crate::lint::java_null_inference::{is_overridable, returns_null};
 use crate::lint::java_owner::annotation_names;
 use crate::lint::java_type_variables::{has_nullable_qualified_type, has_nullable_type_variable};
+use crate::syntax::fields::{DIMENSIONS_FIELD, TYPE_FIELD};
 
 const NULLABLE_ANNOTATIONS: &[&str] = &["Nullable", "CheckForNull"];
 const NON_NULL_ANNOTATIONS: &[&str] = &["NonNull", "NotNull", "Nonnull"];
 const PARAMETRIC_NULLNESS: &[&str] = &["ParametricNullness"];
 const FORMAL_PARAMETER: &str = "formal_parameter";
-const DIMENSIONS_FIELD: &str = "dimensions";
-const TYPE_FIELD: &str = "type";
 const ARRAY_TYPE: &str = "array_type";
 
 // Lo que el parámetro dice de su nulabilidad: una anotación (`@Nullable`, `@NonNull`...), nada, o

@@ -6,11 +6,11 @@ use crate::lint::python::ast::{
 };
 use crate::lint::python::codegen::unparse;
 use crate::lint::python::fix_edits::point_of;
+use crate::syntax::fields::BODY_FIELD;
 
 const GENERATOR: &str = "generator_expression";
 const FOR_IN_CLAUSE: &str = "for_in_clause";
 const IF_CLAUSE: &str = "if_clause";
-const BODY_FIELD: &str = "body";
 const ASYNC: &str = "async";
 const COMMA: u8 = b',';
 const OPEN_BRACE: u8 = b'{';

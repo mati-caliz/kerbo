@@ -6,12 +6,12 @@ use super::nodes::{LEFT_FIELD, NAME_FIELD, VALUE_FIELD};
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::PROPERTY_FIELD;
 
 const CLASS_BODY: &str = "class_body";
 const PRIVATE_NAME: &str = "private_property_identifier";
 const METHOD: &str = "method_definition";
 const FIELDS: &[&str] = &["field_definition", "public_field_definition"];
-const PROPERTY_FIELD: &str = "property";
 const ACCESSOR_KEYWORDS: &[&str] = &["get", "set"];
 const ASSIGNMENT: &str = "assignment_expression";
 const AUGMENTED_ASSIGNMENT: &str = "augmented_assignment_expression";

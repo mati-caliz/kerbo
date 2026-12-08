@@ -8,6 +8,10 @@ use super::parameter_patterns;
 use crate::lint::taint::folding::{same_label, truth};
 use crate::lint::taint::responses::lambda_html_body;
 use crate::lint::taint::{Flow, SinkKind, SinkReceiver, State, TaintCall, TaintSink, Value, join_states};
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, INCREMENT_FIELD, INITIALIZER_FIELD,
+    LEFT_FIELD, NAME_FIELD, PARAMETER_FIELD, RIGHT_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const BLOCK: &str = "statement_block";
@@ -36,19 +40,8 @@ const THROW: &str = "throw_statement";
 const BREAK: &str = "break_statement";
 const CONTINUE: &str = "continue_statement";
 const COMMENT: &str = "comment";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const BODY_FIELD: &str = "body";
-const NAME_FIELD: &str = "name";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
 const HANDLER_FIELD: &str = "handler";
 const FINALIZER_FIELD: &str = "finalizer";
-const PARAMETER_FIELD: &str = "parameter";
-const INITIALIZER_FIELD: &str = "initializer";
-const INCREMENT_FIELD: &str = "increment";
 // Dos vueltas alcanzan para que lo que entra en una vuelta llegue a la siguiente.
 const LOOP_PASSES: usize = 2;
 

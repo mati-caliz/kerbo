@@ -5,6 +5,7 @@ use super::java_called_receivers::receiver_facts;
 use super::java_chains::{ChainRoot, argument_count, call_arguments, origin_chain};
 use super::java_null_inference::{ArgumentShape, CallTarget, NullArgument, call_target};
 use super::java_receivers::{StaticImports, Variables, inferred_parameters, simple_type_name};
+use crate::syntax::fields::{TYPE_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, one_based};
 
 const LAMBDA: &str = "lambda_expression";
@@ -15,8 +16,6 @@ const INFERRED: &str = "var";
 const TYPED_VALUES: &[&str] = &["object_creation_expression", "cast_expression"];
 const INVOCATION: &str = "method_invocation";
 const ARGUMENT_LIST: &str = "argument_list";
-const TYPE_FIELD: &str = "type";
-const VALUE_FIELD: &str = "value";
 
 // De dónde sale el tipo de una variable que no lo tiene escrito: del parámetro de la interfaz
 // funcional, si es el parámetro de una lambda pasada a una llamada (`sesion.then(r -> ...)`), o de

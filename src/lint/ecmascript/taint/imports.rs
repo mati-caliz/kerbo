@@ -2,6 +2,10 @@ use std::collections::HashMap;
 
 use tree_sitter::Node;
 
+use crate::syntax::fields::{
+    ALIAS_FIELD, ARGUMENTS_FIELD, FUNCTION_FIELD, KEY_FIELD, NAME_FIELD, OBJECT_FIELD, PROPERTY_FIELD,
+    VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const IMPORT: &str = "import_statement";
@@ -18,14 +22,6 @@ const SHORTHAND: &str = "shorthand_property_identifier_pattern";
 const PAIR_PATTERN: &str = "pair_pattern";
 const STRING_FRAGMENT: &str = "string_fragment";
 const SOURCE_FIELD: &str = "source";
-const NAME_FIELD: &str = "name";
-const ALIAS_FIELD: &str = "alias";
-const VALUE_FIELD: &str = "value";
-const KEY_FIELD: &str = "key";
-const FUNCTION_FIELD: &str = "function";
-const ARGUMENTS_FIELD: &str = "arguments";
-const OBJECT_FIELD: &str = "object";
-const PROPERTY_FIELD: &str = "property";
 const REQUIRE: &str = "require";
 const NODE_PREFIX: &str = "node:";
 const QUALIFIER_SEPARATOR: char = '.';

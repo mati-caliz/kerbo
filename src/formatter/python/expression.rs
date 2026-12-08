@@ -196,7 +196,7 @@ pub fn format_expr_preserving(f: &mut Formatter<'_>, expression: NodeId) -> Form
     format_expr(f, expression, Parentheses::Preserve)
 }
 
-fn fmt_optional_or_expanding(f: &mut Formatter<'_>, expression: NodeId) -> Formatted {
+pub fn fmt_optional_or_expanding(f: &mut Formatter<'_>, expression: NodeId) -> Formatted {
     if can_omit_optional_parentheses(f, expression) {
         optional_parentheses(f, |f| format_expr(f, expression, Parentheses::Never))
     } else {

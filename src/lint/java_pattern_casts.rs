@@ -8,6 +8,9 @@ use super::java_receivers::declared_type;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
 use crate::syntax::descendants;
+use crate::syntax::fields::{
+    CONDITION_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD,
+};
 
 const PATTERNS_RELEASE: u32 = 16;
 const CAST: &str = "cast_expression";
@@ -17,12 +20,6 @@ const TERNARY: &str = "ternary_expression";
 const LAMBDA: &str = "lambda_expression";
 const LOCAL_VARIABLE: &str = "local_variable_declaration";
 const ASSIGNMENT: &str = "assignment_expression";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
 const STATEMENT_SUFFIX: &str = "_statement";
 const AND: &str = "&&";
 const OR: &str = "||";

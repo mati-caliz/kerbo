@@ -6,12 +6,10 @@ use super::escapes::text_value;
 use super::fix_edits::point_of;
 use crate::fix::{Fix, TextEdit};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD};
 
 const IF: &str = "if_statement";
 const ELIF: &str = "elif_clause";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const CONDITION_FIELD: &str = "condition";
 const ELSE: &str = "else_clause";
 const NEWLINE: u8 = b'\n';
 const COLON: &str = ":";

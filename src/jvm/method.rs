@@ -77,11 +77,7 @@ impl Method {
 
     // El nombre simple de la clase del parámetro, si es un objeto (`Ljava/lang/String;` da `String`).
     pub fn parameter_class(&self, position: usize) -> Option<String> {
-        let descriptor = self.parameter_descriptors().into_iter().nth(position)?;
-        let binary = descriptor
-            .strip_prefix(char::from(OBJECT_START))?
-            .strip_suffix(char::from(OBJECT_END))?;
-        binary_to_source(binary)
+        self.parameter_type(position)?
             .rsplit(PACKAGE_SEPARATOR)
             .next()
             .map(str::to_owned)

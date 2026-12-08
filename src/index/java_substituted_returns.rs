@@ -1,5 +1,6 @@
-use super::java_null_arguments::{accepts, declares_method_variable};
-use super::java_nullness::{ProjectTypes, Resolved, project_lineage};
+use super::java_method_lookup::lineage_methods;
+use super::java_null_arguments::declares_method_variable;
+use super::java_nullness::{ProjectTypes, Resolved};
 use crate::jvm::generics::{Generic, class_signature, method_signature};
 use crate::jvm::library::Library;
 use crate::lint::java_chains::ChainStep;
@@ -38,17 +39,7 @@ fn project_returns(
     }) else {
         return false;
     };
-    let candidates = project_lineage(types, library, owner).iter().find_map(|class| {
-        let found: Vec<_> = types
-            .declarations_of(class)
-            .filter(|(_, declaration)| {
-                !declaration.is_constructor
-                    && declaration.name == step.name
-                    && accepts(declaration, step.arity)
-            })
-            .collect();
-        (!found.is_empty()).then_some(found)
-    });
+    let candidates = lineage_methods(types, library, owner, step);
     candidates.is_some_and(|candidates| {
         candidates.iter().all(|(declaring, declaration)| {
             let same_variables = declaring

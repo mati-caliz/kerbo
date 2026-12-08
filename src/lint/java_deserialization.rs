@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, has_modifier, text};
 use super::java_receivers::supertypes;
+use crate::syntax::fields::{PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::named_children;
 
 const READ_RESOLVE: &str = "readResolve";
@@ -13,8 +14,6 @@ const METHOD_DECLARATION: &str = "method_declaration";
 const CLASS_DECLARATION: &str = "class_declaration";
 const CLASS_BODY: &str = "class_body";
 const FORMAL_PARAMETER: &str = "formal_parameter";
-const PARAMETERS_FIELD: &str = "parameters";
-const TYPE_FIELD: &str = "type";
 const QUALIFIER_SEPARATOR: char = '.';
 
 // IntelliJ (`PlainDescriptor.isPossiblyNonInitialized`) da por posiblemente null todo campo de

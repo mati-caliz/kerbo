@@ -16,6 +16,7 @@ use crate::lint::python::semantic::expressions::Expressions;
 use crate::lint::python::semantic::statements::Statements;
 use crate::lint::python::typing_names::alias_name_reports;
 use crate::rules::PythonRule;
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const DUNDER_ALL: &str = "__all__";
 const SEQUENCE_TARGETS: [&str; 5] = ["pattern_list", "tuple_pattern", "list_pattern", TUPLE, LIST];
@@ -36,7 +37,6 @@ const EXCEPT: &str = "except_clause";
 const CONDITIONAL_PARENTS: [&str; 3] = ["if_statement", "while_statement", "match_statement"];
 const BINARY: &str = "binary_operator";
 const PLUS: &str = "+";
-const OPERATOR_FIELD: &str = "operator";
 
 #[derive(Debug, Clone, Copy)]
 pub struct Store<'tree> {

@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use tree_sitter::Node;
 
 use crate::lint::go::imports::Imports;
+use crate::syntax::fields::{NAME_FIELD, TYPE_FIELD};
 use crate::syntax::{children_with_fields, descendants, named_children};
 
 const PARAMETER: &str = "parameter_declaration";
@@ -18,8 +19,6 @@ const QUALIFIED: &str = "qualified_type";
 const TYPE_IDENTIFIER: &str = "type_identifier";
 const GENERIC: &str = "generic_type";
 const PARENTHESIZED: &str = "parenthesized_type";
-const NAME_FIELD: &str = "name";
-const TYPE_FIELD: &str = "type";
 // Un tipo del propio paquete: empieza con `@` para que el índice lo complete con la carpeta.
 pub const LOCAL_PREFIX: &str = "@";
 

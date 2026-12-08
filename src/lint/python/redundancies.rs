@@ -13,12 +13,11 @@ use super::semantic::is_dummy;
 use super::statement_removal::delete_statement_only;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, OBJECT_FIELD, OPERATOR_FIELD, PARAMETERS_FIELD};
 
 const BUILTINS_MODULE: &str = "builtins";
 const IMPORT_BUILTINS: &str = "import builtins";
 const UNARY: &str = "unary_operator";
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
 const DOUBLED_OPERATORS: [&str; 2] = ["+", "-"];
 const TUPLES: [&str; 4] = [TUPLE, "pattern_list", "expression_list", "tuple_pattern"];
 const TARGET_CONTAINERS: [&str; 8] = [
@@ -34,10 +33,8 @@ const TARGET_CONTAINERS: [&str; 8] = [
 const DICTIONARY: &str = "dictionary";
 const LIST_BUILTIN: &str = "list";
 const DICT_BUILTIN: &str = "dict";
-const PARAMETERS_FIELD: &str = "parameters";
 const OS_MODULE: &str = "os";
 const ENVIRON: &str = "environ";
-const OBJECT_FIELD: &str = "object";
 
 pub fn reports(nodes: &[Node<'_>], source: &[u8]) -> Vec<Report> {
     nodes

@@ -5,6 +5,7 @@ use super::java_switch::yields_value;
 use super::java_switch_assignment::assigns_in_every_branch;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::BODY_FIELD;
 use crate::syntax::{descendants, named_children};
 
 const ENHANCED_SWITCH_RELEASE: u32 = 14;
@@ -18,7 +19,6 @@ const CONTINUE: &str = "continue_statement";
 const YIELD: &str = "yield_statement";
 const RETURN: &str = "return_statement";
 const THROW: &str = "throw_statement";
-const BODY_FIELD: &str = "body";
 const COMMENT_SUFFIX: &str = "comment";
 const DEFAULT: &str = "default";
 const MAX_STATEMENTS_IN_BRANCH: usize = 2;

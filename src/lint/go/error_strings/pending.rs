@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 use super::constants::constant_text;
 use super::spec_names;
+use crate::syntax::fields::{LEFT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const IDENTIFIER: &str = "identifier";
@@ -11,10 +12,6 @@ const BINARY: &str = "binary_expression";
 const PARENTHESIZED: &str = "parenthesized_expression";
 const CONST_DECLARATION: &str = "const_declaration";
 const CONST_SPEC: &str = "const_spec";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
 const PLUS: &str = "+";
 const LOCAL_DECLARATIONS: &[&str] = &[
     "var_spec",

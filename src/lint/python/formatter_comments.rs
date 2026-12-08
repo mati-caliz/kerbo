@@ -6,6 +6,7 @@ use super::Report;
 use super::ast::{COMMENT, DECORATED, NAME_FIELD, named, text};
 use super::fix_edits::delete_comment;
 use crate::rules::PythonRule;
+use crate::syntax::fields::DEFINITION_FIELD;
 use shape::{Item, is_first_in_alternate_body, is_statement, items, statements};
 
 const HASH: char = '#';
@@ -17,7 +18,6 @@ const INDENTATION: &[u8] = b" \t\x0c";
 const FORMAT_PREFIX: &str = "fmt:";
 const YAPF_PREFIX: &str = "yapf:";
 const DECORATOR: &str = "decorator";
-const DEFINITION_FIELD: &str = "definition";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {

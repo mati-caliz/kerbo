@@ -4,11 +4,10 @@ use super::java::{children, text};
 use super::{LintFinding, LintKind, finding_at};
 use crate::rules::JavaRule;
 use crate::syntax::descendants;
+use crate::syntax::fields::{LEFT_FIELD, OPERATOR_FIELD};
 
 const TEXT_BLOCK_RELEASE: u32 = 15;
 const BINARY: &str = "binary_expression";
-const OPERATOR_FIELD: &str = "operator";
-const LEFT_FIELD: &str = "left";
 const CONCATENATION: &str = "+";
 const STRING_LITERAL: &str = "string_literal";
 const TEXT_BLOCK_QUOTES: &str = "\"\"\"";

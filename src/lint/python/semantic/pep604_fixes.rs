@@ -5,6 +5,7 @@ use super::qualified::is_typing;
 use crate::lint::python::ast::{COMMENT, SUBSCRIPT_FIELD, TUPLE, named, text, unparenthesized};
 use crate::lint::python::codegen::{BIT_OR, unparse};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{LEFT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, VALUE_FIELD};
 
 const OPTIONAL: &str = "Optional";
 const NONE: &str = "none";
@@ -16,10 +17,6 @@ const BINARY_OPERATOR: &str = "binary_operator";
 const UNION_TYPE: &str = "union_type";
 const SLICE: &str = "slice";
 const BIT_OR_TEXT: &str = "|";
-const OPERATOR_FIELD: &str = "operator";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
 const SEPARATOR: &str = " | ";
 const EMPTY_TUPLE: &str = "()";
 const DISALLOWED: [&str; 7] = [

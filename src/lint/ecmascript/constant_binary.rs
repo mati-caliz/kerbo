@@ -13,13 +13,10 @@ use super::tokens::{AND, OR};
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, ARGUMENT_FIELD, CONSEQUENCE_FIELD, CONSTRUCTOR_FIELD};
 
 const UPDATE: &str = "update_expression";
-const ARGUMENT_FIELD: &str = "argument";
 const TERNARY: &str = "ternary_expression";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const CONSTRUCTOR_FIELD: &str = "constructor";
 const LOOSE_EQUALITY: &[&str] = &["==", "!="];
 const STRICT_EQUALITY: &[&str] = &["===", "!=="];
 const LOGICAL_ASSIGNMENTS: &[&str] = &["||=", "&&=", "??="];

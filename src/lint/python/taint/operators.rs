@@ -3,12 +3,9 @@ use tree_sitter::Node;
 use super::statements::Interpreter;
 use crate::lint::taint::folding::{fold_binary, truth};
 use crate::lint::taint::{Literal, State, Value};
+use crate::syntax::fields::{LEFT_FIELD, OPERATOR_FIELD, OPERATORS_FIELD, RIGHT_FIELD};
 use crate::syntax::named_children;
 
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const OPERATORS_FIELD: &str = "operators";
 const PLUS: &str = "+";
 const PERCENT: &str = "%";
 const SLASH: &str = "/";

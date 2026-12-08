@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use super::instructions::{Body, Mark, Operation, decode};
 use super::library::Library;
 use super::method::Method;
-use super::null_frames::{Frame, Slot, execute};
+use super::null_frames::{Frame, Slot, execute, known_null_target};
 use super::null_parameters::parameter_local;
 use super::null_partial::Partial;
 
@@ -64,33 +64,5 @@ fn only_returns_null(body: &Body, parameter_local: usize) -> bool {
 // A dónde sigue la ejecución: un salto sobre algo que se sabe null (o sobre el `instanceof` de un
 // null, que da cero) toma un solo camino.
 fn successors(operation: &Operation, top: Option<Slot>, next: usize) -> Vec<usize> {
-    match operation {
-        Operation::Return | Operation::Throw => Vec::new(),
-        Operation::Jump(target) => vec![*target],
-        Operation::Switch(targets) => targets.clone(),
-        Operation::NullBranch {
-            jumps_on_null,
-            target,
-        } if top == Some(Slot::Parameter) => {
-            vec![if *jumps_on_null { *target } else { next }]
-        }
-        Operation::ZeroBranch {
-            jumps_on_zero,
-            target,
-        } if top == Some(Slot::TypeCheck) => {
-            vec![if *jumps_on_zero { *target } else { next }]
-        }
-        Operation::NullBranch { target, .. }
-        | Operation::ZeroBranch { target, .. }
-        | Operation::Branch { target, .. } => vec![next, *target],
-        Operation::Effect { .. }
-        | Operation::LoadReference(_)
-        | Operation::StoreReference(_)
-        | Operation::StorePrimitive { .. }
-        | Operation::Duplicate { .. }
-        | Operation::Swap
-        | Operation::Dereference { .. }
-        | Operation::TypeCheck
-        | Operation::Invoke(_) => vec![next],
-    }
+    known_null_target(operation, top, next).map_or_else(|| operation.successors(next), |target| vec![target])
 }

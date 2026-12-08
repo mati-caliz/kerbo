@@ -5,10 +5,10 @@ use super::java_called_receivers::CalledReceiver;
 use super::java_owner::{NullMarking, null_marking_of};
 use super::java_receivers::{declared_type, enclosing_types};
 use super::java_type_variables::type_parameter_admits_null;
+use crate::syntax::fields::{ARGUMENTS_FIELD, NAME_FIELD, OBJECT_FIELD, PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::named_children;
 
 const INVOCATION: &str = "method_invocation";
-const OBJECT_FIELD: &str = "object";
 const IDENTIFIER: &str = "identifier";
 const TYPE_ARGUMENTS: &str = "type_arguments";
 const ANNOTATED_TYPE: &str = "annotated_type";
@@ -16,10 +16,6 @@ const WILDCARD: &str = "wildcard";
 const TYPE_IDENTIFIER: &str = "type_identifier";
 const NULLABLE: &str = "Nullable";
 const METHOD: &str = "method_declaration";
-const NAME_FIELD: &str = "name";
-const TYPE_FIELD: &str = "type";
-const ARGUMENTS_FIELD: &str = "arguments";
-const PARAMETERS_FIELD: &str = "parameters";
 const MEMBER_BODIES: &[&str] = &["class_body", "interface_body", "enum_body_declarations"];
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 

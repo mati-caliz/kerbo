@@ -5,6 +5,10 @@ use super::statements::Interpreter;
 use super::tables;
 use crate::lint::taint::folding::{fold_binary, fold_unary};
 use crate::lint::taint::{Atom, Flow, Literal, State, Value, element};
+use crate::syntax::fields::{
+    BODY_FIELD, FIELD_FIELD, INDEX_FIELD, KEY_FIELD, LEFT_FIELD, OPERAND_FIELD, OPERATOR_FIELD, RIGHT_FIELD,
+    VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const IDENTIFIER: &str = "identifier";
@@ -31,15 +35,6 @@ const WRAPPERS: &[&str] = &[
     "type_assertion_expression",
     "literal_element",
 ];
-const OPERAND_FIELD: &str = "operand";
-const FIELD_FIELD: &str = "field";
-const INDEX_FIELD: &str = "index";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const BODY_FIELD: &str = "body";
-const KEY_FIELD: &str = "key";
-const VALUE_FIELD: &str = "value";
 const QUOTES: &[char] = &['"', '`'];
 const KEEPS_OPERANDS: &[&str] = &["+"];
 const DIGIT_SEPARATOR: char = '_';

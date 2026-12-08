@@ -9,6 +9,9 @@ use std::collections::HashMap;
 use tree_sitter::Node;
 
 use crate::lint::taint::{Atom, Flow, State, TaintMethod, Value};
+use crate::syntax::fields::{
+    BODY_FIELD, LEFT_FIELD, NAME_FIELD, PARAMETER_FIELD, PARAMETERS_FIELD, PATTERN_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 use imports::Imports;
 use statements::Interpreter;
@@ -24,15 +27,9 @@ const FUNCTIONS: &[&str] = &[
 const DECLARATOR: &str = "variable_declarator";
 const CLASS_BODY: &str = "class_body";
 const CLASS_DECLARATION: &str = "class_declaration";
-const NAME_FIELD: &str = "name";
-const BODY_FIELD: &str = "body";
-const PARAMETERS_FIELD: &str = "parameters";
-const PARAMETER_FIELD: &str = "parameter";
-const PATTERN_FIELD: &str = "pattern";
 const ASSIGNMENT: &str = "assignment_expression";
 const DECORATOR: &str = "decorator";
 const OBJECT_PATTERN: &str = "object_pattern";
-const LEFT_FIELD: &str = "left";
 // Un nombre del archivo: empieza con `@` para que el índice lo complete con el módulo.
 const LOCAL_PREFIX: &str = "@";
 const QUALIFIER_SEPARATOR: &str = ".";

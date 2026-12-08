@@ -9,6 +9,7 @@ use crate::lint::python::ast::{
 };
 use crate::lint::python::escapes::text_value;
 use crate::rules::PythonRule;
+use crate::syntax::fields::KEY_FIELD;
 
 const STRING_END: &str = "string_end";
 const DICTIONARY: &str = "dictionary";
@@ -21,7 +22,6 @@ const REPRESENTATIONS: &[char] = &['a', 'r'];
 const STRING_CONVERSION: char = 's';
 const PAIR: &str = "pair";
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
-const KEY_FIELD: &str = "key";
 const LITERALS: &[&str] = &[
     STRING,
     CONCATENATED_STRING,

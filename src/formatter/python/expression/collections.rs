@@ -8,9 +8,9 @@ use crate::formatter::python::comments::format::{dangling_comments, leading_comm
 use crate::formatter::python::context::{Formatted, Formatter};
 use crate::formatter::python::parentheses::{empty_parenthesized, optional_parentheses, parenthesized};
 
-const PARENTHESES: (&str, &str) = ("(", ")");
-const BRACKETS: (&str, &str) = ("[", "]");
-const BRACES: (&str, &str) = ("{", "}");
+pub const PARENTHESES: (&str, &str) = ("(", ")");
+pub const BRACKETS: (&str, &str) = ("[", "]");
+pub const BRACES: (&str, &str) = ("{", "}");
 const COMMA: &str = ",";
 const PAIR_OF_ELEMENTS: usize = 2;
 

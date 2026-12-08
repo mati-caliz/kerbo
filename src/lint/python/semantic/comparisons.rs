@@ -11,14 +11,12 @@ use crate::lint::python::ast::{
 };
 use crate::lint::python::escapes::text_value;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, OPERATORS_FIELD, VALUE_FIELD};
 
-const ARGUMENTS_FIELD: &str = "arguments";
 const NUMBERS: [&str; 2] = ["integer", "float"];
 const ELLIPSIS: &str = "ellipsis";
 const FLOAT_BUILTIN: &str = "float";
 const VERSION_INFO: &str = "sys.version_info";
-const OPERATORS_FIELD: &str = "operators";
-const VALUE_FIELD: &str = "value";
 const SUBSCRIPT: &str = "subscript";
 const INTEGER: &str = "integer";
 const MAJOR: &str = "3";

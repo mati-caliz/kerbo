@@ -13,6 +13,7 @@ use crate::lint::python::ast::{
 use crate::lint::python::codegen;
 use crate::lint::python::escapes::text_value;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, CONDITION_FIELD, OPERATOR_FIELD};
 
 const BOOLEAN_OPERATOR: &str = "boolean_operator";
 const TRUE_LITERAL: &str = "True";
@@ -23,9 +24,6 @@ const CONDITIONAL: &str = "conditional_expression";
 const ASSERT: &str = "assert_statement";
 const IF_CLAUSE: &str = "if_clause";
 const TESTED: [&str; 3] = ["if_statement", "elif_clause", "while_statement"];
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
-const CONDITION_FIELD: &str = "condition";
 const OR: &str = "or";
 const AND: &str = "and";
 const NONE_LITERAL: &str = "none";

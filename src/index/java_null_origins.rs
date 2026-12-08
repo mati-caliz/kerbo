@@ -1,7 +1,8 @@
-use super::java::{Declaration, JavaSummary};
+use super::java::JavaSummary;
 use super::java_dereference::may_return_null;
 use super::java_inherited_parameters::overrides_nullable_parameter;
-use super::java_null_arguments::{accepts, project_owners};
+use super::java_method_lookup::first_owner_declarations;
+use super::java_null_arguments::accepts;
 use super::java_nullness::{ProjectTypes, Resolved, project_lineage, resolve};
 use crate::jvm::library::Library;
 use crate::lint::java_contracts::Constraint;
@@ -81,28 +82,17 @@ pub(super) fn fails_on_null(
     summary: &JavaSummary,
     argument: &NullArgument,
 ) -> bool {
-    project_owners(types, library, summary, argument)
-        .iter()
-        .find_map(|owner| {
-            let found: Vec<&Declaration> = types
-                .declarations_of(owner)
-                .map(|(_, declaration)| declaration)
-                .filter(|declaration| {
-                    declaration.is_constructor == argument.is_constructor
-                        && declaration.name == argument.name
-                        && accepts(declaration, argument.arity)
-                })
-                .collect();
-            (!found.is_empty()).then_some(found)
+    first_owner_declarations((types, library), summary, argument, |_, declaration| {
+        accepts(declaration, argument.arity).then_some(declaration)
+    })
+    .is_some_and(|candidates| {
+        candidates.iter().all(|declaration| {
+            declaration
+                .fail_clauses
+                .iter()
+                .any(|clause| fails_only_on_null(clause, argument.index))
         })
-        .is_some_and(|candidates| {
-            candidates.iter().all(|declaration| {
-                declaration
-                    .fail_clauses
-                    .iter()
-                    .any(|clause| fails_only_on_null(clause, argument.index))
-            })
-        })
+    })
 }
 
 // Una cláusula que falla con null en esa posición, sea lo que sea el resto.

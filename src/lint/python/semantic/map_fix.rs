@@ -3,9 +3,8 @@ use tree_sitter::Node;
 use super::builtin_calls::arguments;
 use crate::fix::Fix;
 use crate::lint::python::ast::{COMMENT, INTERPOLATION, LAMBDA, named, text, unparenthesized};
+use crate::syntax::fields::{BODY_FIELD, PARAMETERS_FIELD};
 
-const PARAMETERS_FIELD: &str = "parameters";
-const BODY_FIELD: &str = "body";
 const CONDITIONAL_EXPRESSION: &str = "conditional_expression";
 const TUPLE: &str = "tuple";
 const LIST: &str = "list";

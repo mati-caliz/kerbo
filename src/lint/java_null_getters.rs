@@ -7,10 +7,10 @@ use super::java_chains::Chain;
 use super::java_null_checks::is_getter_name;
 use super::java_null_conditions::without_cast;
 use super::java_null_flow::Analysis;
+use crate::syntax::fields::ARGUMENTS_FIELD;
 
 const QUALIFIER_SEPARATOR: char = '.';
 const INVOCATION: &str = "method_invocation";
-const ARGUMENTS_FIELD: &str = "arguments";
 
 // Las llamadas sin argumentos (`p.getLastBuild()`) cuyo resultado ya se desreferenció por una
 // variable: IntelliJ guarda el valor del getter, y la misma llamada más adelante ya es no nula

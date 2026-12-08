@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::imports::Imports;
 use super::parentheses::without_parentheses;
+use crate::syntax::fields::{ARGUMENTS_FIELD, FIELD_FIELD, FUNCTION_FIELD, OPERAND_FIELD, OPERATOR_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const CALL: &str = "call_expression";
@@ -12,11 +13,6 @@ const INT_LITERAL: &str = "int_literal";
 const COMMENT: &str = "comment";
 const MINUS: &str = "-";
 const ONE: &str = "1";
-const FUNCTION_FIELD: &str = "function";
-const ARGUMENTS_FIELD: &str = "arguments";
-const OPERAND_FIELD: &str = "operand";
-const OPERATOR_FIELD: &str = "operator";
-const FIELD_FIELD: &str = "field";
 // Las de staticcheck, con la que reemplaza a cada una cuando el último argumento es `-1`.
 const UNLIMITED_CALLS: &[(&str, &str, &str)] = &[
     ("strings", "Replace", "strings.ReplaceAll"),

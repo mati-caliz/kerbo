@@ -11,9 +11,8 @@ use crate::lint::python::ast::{
 use crate::lint::python::container_checks::integer_value;
 use crate::lint::python::escapes::text_value;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{CONDITION_FIELD, OPERATOR_FIELD};
 
-const CONDITION_FIELD: &str = "condition";
-const OPERATOR_FIELD: &str = "operator";
 const ELIF: &str = "elif_clause";
 const ELSE: &str = "else_clause";
 const BOOLEAN_OPERATOR: &str = "boolean_operator";

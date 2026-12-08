@@ -10,15 +10,11 @@ use super::known_types::{assigned_value, is_binding};
 use super::loop_variable_reads::is_load;
 use crate::fix::{Fix, TextEdit, TextPoint};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, BODY_FIELD, OBJECT_FIELD};
 
 const FOR: &str = "for_statement";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
 const YIELD: &str = "yield";
-const BODY_FIELD: &str = "body";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const ARGUMENTS_FIELD: &str = "arguments";
-const ATTRIBUTE_FIELD: &str = "attribute";
-const OBJECT_FIELD: &str = "object";
 const ASYNC: &str = "async";
 const ITEMS: &str = "items";
 const ENUMERATE: &str = "enumerate";

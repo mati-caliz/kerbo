@@ -13,6 +13,7 @@ use crate::lint::python::ast::{
 use crate::lint::python::escapes::text_value;
 use crate::lint::python::fix_edits::commented_unsafe;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, OPERATOR_FIELD};
 
 const DECIMAL: &str = "decimal.Decimal";
 const MINUS: &str = "-";
@@ -41,8 +42,6 @@ const NON_FINITE: [&str; 9] = [
 const TEMPLATE_PREFIXES: [char; 2] = ['t', 'T'];
 const FLOAT_LITERAL: &str = "float";
 const UNARY: &str = "unary_operator";
-const ARGUMENT_FIELD: &str = "argument";
-const OPERATOR_FIELD: &str = "operator";
 const SIGN_OPERATORS: [&str; 2] = ["+", "-"];
 const IMAGINARY_SUFFIXES: [char; 2] = ['j', 'J'];
 

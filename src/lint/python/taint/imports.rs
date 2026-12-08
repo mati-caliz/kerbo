@@ -2,15 +2,13 @@ use std::collections::HashMap;
 
 use tree_sitter::Node;
 
+use crate::syntax::fields::{ALIAS_FIELD, MODULE_NAME_FIELD, NAME_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const IMPORT: &str = "import_statement";
 const IMPORT_FROM: &str = "import_from_statement";
 const ALIASED_IMPORT: &str = "aliased_import";
 const DOTTED_NAME: &str = "dotted_name";
-const NAME_FIELD: &str = "name";
-const ALIAS_FIELD: &str = "alias";
-const MODULE_NAME_FIELD: &str = "module_name";
 const QUALIFIER_SEPARATOR: char = '.';
 
 // Lo que nombra cada alias del archivo: `import a.b` deja `a`, `import a.b as c` deja `c` por

@@ -11,6 +11,7 @@ use crate::lint::python::ast::{
     BLOCK, BODY_FIELD, CLASS, DECORATED, FUNCTION, LEFT_FIELD, NAME_FIELD, NONE, RIGHT_FIELD, named, text,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const EXIT: &str = "__exit__";
 const ASYNC_EXIT: &str = "__aexit__";
@@ -19,7 +20,6 @@ const EXCEPTION_ARGUMENTS: usize = 3;
 const OVERLOADS: usize = 2;
 const BINARY_OPERATOR: &str = "binary_operator";
 const UNION_TYPE: &str = "union_type";
-const OPERATOR_FIELD: &str = "operator";
 const BIT_OR: &str = "|";
 const OPTIONAL: &str = "Optional";
 const UNION: &str = "Union";

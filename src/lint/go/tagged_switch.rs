@@ -1,6 +1,10 @@
 use tree_sitter::Node;
 
 use super::parentheses::without_parentheses;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, INITIALIZER_FIELD, LEFT_FIELD, OPERATOR_FIELD,
+    RIGHT_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const IF_STATEMENT: &str = "if_statement";
@@ -14,13 +18,6 @@ const BRANCHES_THAT_LEAVE_A_SWITCH: &[&str] =
 const SIDE_EFFECT_OPERATORS: &[&str] = &["&", "<-"];
 const EQUALS: &str = "==";
 const OR: &str = "||";
-const INITIALIZER_FIELD: &str = "initializer";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
 const MINIMUM_CHAIN: usize = 2;
 
 // QF1003 de staticcheck: una cadena de `if`/`else if` que compara siempre lo mismo con `==`.

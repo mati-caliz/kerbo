@@ -11,6 +11,7 @@ use super::ast::{
 use super::escapes::text_value;
 use super::fix_edits::{commented_unsafe, remove_member};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{OPERATOR_FIELD, VALUE_FIELD};
 
 const ALL: &str = "__all__";
 const EXTEND: &str = "extend";
@@ -18,8 +19,6 @@ const ADDITION: &str = "+=";
 const BINARY: &str = "binary_operator";
 const NAMED_EXPRESSION: &str = "named_expression";
 const SEQUENCE_BUILDERS: [&str; 2] = ["list", "tuple"];
-const OPERATOR_FIELD: &str = "operator";
-const VALUE_FIELD: &str = "value";
 const SCOPES: [&str; 3] = [FUNCTION, CLASS, LAMBDA];
 
 // RUF068 (un nombre repetido en `__all__`) y PLE0604 (algo que no es un string en `__all__`), sólo

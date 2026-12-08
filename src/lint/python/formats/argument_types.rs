@@ -7,15 +7,12 @@ use crate::lint::python::ast::{
     CONCATENATED_STRING, NOT_OPERATOR, STRING, TUPLE, is_bytes, is_string, named, text, unparenthesized,
 };
 use crate::lint::python::escapes::text_value;
+use crate::syntax::fields::{ARGUMENT_FIELD, KEY_FIELD, OPERATOR_FIELD, VALUE_FIELD};
 
 const DICTIONARY: &str = "dictionary";
 const PAIR: &str = "pair";
-const KEY_FIELD: &str = "key";
-const VALUE_FIELD: &str = "value";
 const UNARY: &str = "unary_operator";
 const CONDITIONAL: &str = "conditional_expression";
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
 const SIGNS: [&str; 2] = ["-", "+"];
 const INVERT: &str = "~";
 const IMAGINARY_SUFFIXES: [char; 2] = ['j', 'J'];

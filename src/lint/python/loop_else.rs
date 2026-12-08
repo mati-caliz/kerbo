@@ -5,12 +5,12 @@ use super::ast::{BLOCK, BODY_FIELD, COMMENT, named};
 use super::fix_edits::{delete_between, point_of};
 use crate::fix::{Fix, TextEdit};
 use crate::rules::PythonRule;
+use crate::syntax::fields::ALTERNATIVE_FIELD;
 
 const FOR: &str = "for_statement";
 const LINE_FEED: char = '\n';
 const WHILE: &str = "while_statement";
 const BREAK: &str = "break_statement";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const CASE_CLAUSE: &str = "case_clause";
 const BRANCHING: [&str; 4] = [
     "if_statement",

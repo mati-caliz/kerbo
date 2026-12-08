@@ -9,6 +9,7 @@ use crate::lint::python::ast::{
     ARGUMENTS_FIELD, COMMENT, CONCATENATED_STRING, FALSE, FUNCTION_FIELD, INTERPOLATION, KEYWORD_ARGUMENT,
     NAME_FIELD, STRING, TRUE, VALUE_FIELD, named, string_prefix, text,
 };
+use crate::syntax::fields::{ARGUMENT_FIELD, OPERATOR_FIELD};
 
 const STR: &str = "str";
 const BYTES: &str = "bytes";
@@ -22,8 +23,6 @@ const INTEGER: &str = "integer";
 const FLOAT_LITERAL: &str = "float";
 const UNARY: &str = "unary_operator";
 const SIGNS: [&str; 2] = ["+", "-"];
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
 const BYTES_PREFIX: char = 'b';
 const TEMPLATE_PREFIXES: [char; 2] = ['f', 't'];
 const IMAGINARY_SUFFIXES: [char; 2] = ['j', 'J'];

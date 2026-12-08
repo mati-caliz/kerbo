@@ -16,13 +16,11 @@ use crate::lint::python::escapes::text_value;
 use crate::lint::python::methods::{MethodKind, method_kind};
 use crate::lint::python::statement_removal::delete_statement;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{PARAMETERS_FIELD, RETURN_TYPE_FIELD, TYPE_FIELD};
 use crate::syntax::{SnippetLanguage, parse_snippet};
 
 const OBJECT: &str = "object";
 const DECORATED_DEFINITION: &str = "decorated_definition";
-const PARAMETERS_FIELD: &str = "parameters";
-const RETURN_TYPE_FIELD: &str = "return_type";
-const TYPE_FIELD: &str = "type";
 const ASYNC: &str = "async";
 const NONE_LITERAL: &str = "none";
 const POSITIONAL_SEPARATOR: &str = "positional_separator";

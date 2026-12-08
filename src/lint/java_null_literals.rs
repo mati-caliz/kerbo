@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, text};
 use super::java_null_flow::{Analysis, NullFlow, NullOrigin, State};
+use crate::syntax::fields::{BODY_FIELD, LEFT_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const NULL: &str = "null_literal";
@@ -12,9 +13,6 @@ const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const BLOCK: &str = "block";
 const ASSIGNMENT: &str = "assignment_expression";
 const IDENTIFIER: &str = "identifier";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
-const BODY_FIELD: &str = "body";
 
 // Las locales que arrancan en `null`, siguen así al entrar al `try` y se asignan adentro: en un
 // `catch` pueden seguir en null, porque la excepción pudo saltar antes de la asignación. Fuera de ese

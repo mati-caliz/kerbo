@@ -8,9 +8,8 @@ use super::ast::{
 use super::fix_edits::commented_unsafe;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, MODULE_NAME_FIELD, SUPERCLASSES_FIELD};
 
-const ARGUMENTS_FIELD: &str = "arguments";
-const SUPERCLASSES_FIELD: &str = "superclasses";
 const ARGUMENT_LIST: &str = "argument_list";
 const LIST_SPLAT: &str = "list_splat";
 const DICTIONARY_SPLAT: &str = "dictionary_splat";
@@ -18,7 +17,6 @@ const MODULE_SEPARATOR: char = '.';
 const IMPORT_FROM: &str = "import_from_statement";
 const RELATIVE_IMPORT: &str = "relative_import";
 const DOTTED_NAME: &str = "dotted_name";
-const MODULE_NAME_FIELD: &str = "module_name";
 const DEBUGGER_MODULES: [&str; 8] = [
     "pdb",
     "pudb",

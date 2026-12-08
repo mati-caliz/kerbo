@@ -9,12 +9,12 @@ use super::java_nullable_fields::declares_nullable_type;
 use super::java_owner::{NullMarking, null_marking_of};
 use super::java_receivers::simple_type_name;
 use super::java_type_variables::type_parameter_admits_null;
+use crate::syntax::fields::TYPE_FIELD;
 use crate::syntax::{named_children, one_based};
 
 const RETURN: &str = "return_statement";
 const LAMBDA: &str = "lambda_expression";
 const METHOD: &str = "method_declaration";
-const TYPE_FIELD: &str = "type";
 const VOID_TYPE: &str = "void_type";
 const BOXED_VOID: &str = "Void";
 const PRIMITIVE_TYPES: &[&str] = &["integral_type", "floating_point_type", "boolean_type"];

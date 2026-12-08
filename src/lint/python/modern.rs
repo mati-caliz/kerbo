@@ -11,6 +11,7 @@ use super::ast::{
 };
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{CONDITION_FIELD, CONSEQUENCE_FIELD, SUPERCLASSES_FIELD};
 use fixes::{future_import_fix, line_deletion, placeholder_fix, unicode_prefix_fix};
 
 mod fixes;
@@ -38,9 +39,6 @@ const DEPRECATED_UNITTEST_ALIASES: [(&str, &str); 15] = [
 const PASS: &str = "pass_statement";
 const ELLIPSIS: &str = "ellipsis";
 const IF: &str = "if_statement";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const SUPERCLASSES_FIELD: &str = "superclasses";
 const DECORATOR: &str = "decorator";
 const TYPE_CHECKING: &str = "TYPE_CHECKING";
 const PROTOCOL: &str = "Protocol";

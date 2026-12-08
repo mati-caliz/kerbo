@@ -3,12 +3,9 @@ use tree_sitter::Node;
 use super::directives::Directives;
 use super::model::SourceText;
 use crate::lint::python::ast::{BLOCK, CLASS, COMMENT, DECORATED, FUNCTION, IMPORT, IMPORT_FROM, named};
+use crate::syntax::fields::{ALTERNATIVE_FIELD, BODY_FIELD, CONSEQUENCE_FIELD, DEFINITION_FIELD};
 
 const FUTURE_IMPORT: &str = "future_import_statement";
-const DEFINITION_FIELD: &str = "definition";
-const BODY_FIELD: &str = "body";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const FOR: &str = "for_statement";
 const WHILE: &str = "while_statement";
 const IF: &str = "if_statement";

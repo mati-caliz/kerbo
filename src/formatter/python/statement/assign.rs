@@ -3,10 +3,9 @@ mod last_expression;
 use crate::formatter::python::ast::{Expr, NodeId, Operator, Other};
 use crate::formatter::python::builders::parenthesize_if_expands;
 use crate::formatter::python::context::{Formatted, Formatter};
-use crate::formatter::python::expression::can_omit::can_omit_optional_parentheses;
 use crate::formatter::python::expression::own_parentheses::{has_own_parentheses, has_parentheses};
-use crate::formatter::python::expression::{format_expr, format_expr_preserving};
-use crate::formatter::python::parentheses::{Parentheses, optional_parentheses};
+use crate::formatter::python::expression::{fmt_optional_or_expanding, format_expr, format_expr_preserving};
+use crate::formatter::python::parentheses::Parentheses;
 
 pub use last_expression::{left_to_right, right_to_left};
 
@@ -85,11 +84,7 @@ pub fn fmt_before_operator(f: &mut Formatter<'_>, expression: NodeId) -> Formatt
     if !should_parenthesize_target(f, expression) {
         return format_expr(f, expression, Parentheses::Never);
     }
-    if can_omit_optional_parentheses(f, expression) {
-        optional_parentheses(f, |f| format_expr(f, expression, Parentheses::Never))
-    } else {
-        parenthesize_if_expands(f, true, |f| format_expr(f, expression, Parentheses::Never))
-    }
+    fmt_optional_or_expanding(f, expression)
 }
 
 // `a = b = valor`: el valor se acomoda primero y el último destino se parte sólo si hace falta.

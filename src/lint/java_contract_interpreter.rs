@@ -5,6 +5,10 @@ use super::java_contracts::{
     Clause, Constraint, Contract, FormalParameter, Outcome, all_returning, boolean_outcome, negated,
     returning, statements_of, with_constraint,
 };
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD, OPERAND_FIELD, OPERATOR_FIELD,
+    RIGHT_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const BLOCK: &str = "block";
@@ -38,14 +42,6 @@ const NOT_NULL_LITERALS: &[&str] = &[
     "string_literal",
     "text_block",
 ];
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const OPERATOR_FIELD: &str = "operator";
-const OPERAND_FIELD: &str = "operand";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const VALUE_FIELD: &str = "value";
 const CONCATENATION: &str = "+";
 const EQUALS: &str = "==";
 const NOT_EQUALS: &str = "!=";

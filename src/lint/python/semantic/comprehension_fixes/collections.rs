@@ -5,6 +5,7 @@ use crate::fix::Fix;
 use crate::lint::python::ast::{
     ARGUMENTS_FIELD, COMMENT, KEYWORD_ARGUMENT, NAME_FIELD, STRING, VALUE_FIELD, named, string_prefix, text,
 };
+use crate::syntax::fields::{ARGUMENT_FIELD, FUNCTION_FIELD};
 
 const DICT: &str = "dict";
 const DOUBLE_QUOTE: char = '"';
@@ -22,8 +23,6 @@ const FALSE: &str = "False";
 const REVERSE: &str = "reverse";
 const IDENTIFIER: &str = "identifier";
 const LINE_FEED: u8 = b'\n';
-const FUNCTION_FIELD: &str = "function";
-const ARGUMENT_FIELD: &str = "argument";
 const CLOSE_BRACE: u8 = b'}';
 
 // C408: `dict()`, `list()` y `tuple()` pasan a `{}`, `[]` y `()`; `dict(a=1)` pasa a `{"a": 1}` con la

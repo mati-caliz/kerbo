@@ -4,6 +4,7 @@ use super::java::text;
 use super::java_constructor_throws::super_type;
 use super::java_receivers::{Variables, declared_arguments, enclosing_types};
 use super::java_throws::{CallRoot, written_type};
+use crate::syntax::fields::{ARRAY_FIELD, FIELD_FIELD, OBJECT_FIELD, TYPE_FIELD};
 use crate::syntax::named_children;
 
 const IDENTIFIER: &str = "identifier";
@@ -18,10 +19,6 @@ const CLASS_TYPE: &str = "Class";
 const THIS: &str = "this";
 const SUPER: &str = "super";
 const STRING_TYPE: &str = "String";
-const TYPE_FIELD: &str = "type";
-const OBJECT_FIELD: &str = "object";
-const FIELD_FIELD: &str = "field";
-const ARRAY_FIELD: &str = "array";
 const QUALIFIER_SEPARATOR: char = '.';
 
 // Los argumentos de tipo de la variable dicen qué tira un método heredado de un genérico y por qué

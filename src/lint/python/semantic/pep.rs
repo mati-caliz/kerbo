@@ -6,6 +6,7 @@ use crate::lint::python::ast::{
     SUBSCRIPT_FIELD, TUPLE, fields, is_bytes, is_interpolated_string, named, text, unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::{CONDITION_FIELD, CONSEQUENCE_FIELD, TYPE_FIELD};
 
 // `as_pep_585_generic` de ruff: los genéricos de `typing` que ya tienen su versión en el builtin o en
 // `collections`.
@@ -28,8 +29,6 @@ const NAMED_TUPLE: &str = "NamedTuple";
 const STARRED: [&str; 2] = ["list_splat", "list_splat_pattern"];
 const TYPE_NODE: &str = "type";
 const IF: &str = "if_statement";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
 const TYPE_CHECKING: &str = "TYPE_CHECKING";
 const QUALIFIED_TYPE_CHECKING: &str = ".TYPE_CHECKING";
 const ANNOTATED_HOLDERS: [&str; 3] = ["typed_parameter", "typed_default_parameter", FUNCTION];
@@ -39,7 +38,6 @@ const UNPACKABLE: [&str; 5] = [IDENTIFIER, ATTRIBUTE, SUBSCRIPT, "generic_type",
 const TYPE_PARAMETER: &str = "type_parameter";
 const TYPED_PARAMETER: &str = "typed_parameter";
 const LIST_SPLAT_PATTERN: &str = "list_splat_pattern";
-const TYPE_FIELD: &str = "type";
 
 // UP006: `List`, `Dict` y compañía de `typing`.
 pub fn is_pep585_generic(qualified: &str) -> bool {

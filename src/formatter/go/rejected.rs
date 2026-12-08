@@ -2,16 +2,14 @@ use tree_sitter::Node;
 
 use super::convert::{children, named};
 use crate::syntax::descendants;
+use crate::syntax::fields::{LEFT_FIELD, NAME_FIELD, TYPE_FIELD};
 
 const IMPORT: &str = "import_declaration";
 const PACKAGE: &str = "package_clause";
 const PARAMETERS: &str = "parameter_list";
-const NAME_FIELD: &str = "name";
-const TYPE_FIELD: &str = "type";
 const PARAMETER: &str = "parameter_declaration";
 const TYPE_IDENTIFIER: &str = "type_identifier";
 const RANGE: &str = "range_clause";
-const LEFT_FIELD: &str = "left";
 const MOST_RANGE_VARIABLES: usize = 2;
 const LITERAL_VALUE: &str = "literal_value";
 const CLOSING_BRACE: &str = "}";

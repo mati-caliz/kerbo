@@ -6,6 +6,10 @@ use super::imports::Imports;
 use crate::lint::taint::folding::{same_label, truth};
 use crate::lint::taint::responses::lambda_html_body;
 use crate::lint::taint::{Flow, Literal, SinkKind, State, TaintCall, TaintSink, Value, join_states};
+use crate::syntax::fields::{
+    ALIAS_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD, OPERATORS_FIELD, RIGHT_FIELD,
+    VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const BLOCK: &str = "block";
@@ -45,15 +49,7 @@ const IN: &str = "in";
 const WILDCARD: &str = "_";
 const UNION_SEPARATOR: char = '|';
 const PARENT_DIRECTORY: &str = "..";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const BODY_FIELD: &str = "body";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const VALUE_FIELD: &str = "value";
-const ALIAS_FIELD: &str = "alias";
 const SUBJECT_FIELD: &str = "subject";
-const OPERATORS_FIELD: &str = "operators";
 // Dos vueltas alcanzan para que lo que entra en una vuelta llegue a la siguiente.
 const LOOP_PASSES: usize = 2;
 

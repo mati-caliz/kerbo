@@ -12,6 +12,10 @@ use super::fix_edits::{Parentheses, commented_unsafe, remove_argument};
 use super::known_types::{Known, is_binding, is_known};
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD,
+    OBJECT_FIELD, OPERATORS_FIELD, SUPERCLASSES_FIELD,
+};
 
 const IF: &str = "if_statement";
 const ASSERT: &str = "assert_statement";
@@ -25,15 +29,6 @@ const YIELD: &str = "yield";
 const KEYWORD_ARGUMENT: &str = "keyword_argument";
 const AS_PATTERN: &str = "as_pattern";
 const BOOLEAN_OPERATOR: &str = "boolean_operator";
-const BODY_FIELD: &str = "body";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const ARGUMENTS_FIELD: &str = "arguments";
-const ATTRIBUTE_FIELD: &str = "attribute";
-const OBJECT_FIELD: &str = "object";
-const OPERATORS_FIELD: &str = "operators";
-const SUPERCLASSES_FIELD: &str = "superclasses";
 const REMOVE: &str = "remove";
 const IN: &str = "in";
 const METACLASS: &str = "metaclass";

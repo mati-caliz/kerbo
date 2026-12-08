@@ -9,11 +9,10 @@ use super::branches::equivalent;
 use super::fix_edits::{delete_between, has_comment_within};
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, BODY_FIELD};
 
 const COMMA: &str = ",";
 
-const BODY_FIELD: &str = "body";
-const ARGUMENTS_FIELD: &str = "arguments";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
 const AS_PATTERN: &str = "as_pattern";
 const FOR: &str = "for_statement";

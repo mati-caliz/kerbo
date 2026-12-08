@@ -1,12 +1,9 @@
 use tree_sitter::Node;
 
 use crate::profile::Profile;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, CONDITION_FIELD, LEFT_FIELD, RIGHT_FIELD};
 use crate::syntax::{children_with_fields, logical_operator, parent_skipping_parentheses};
 
-const ALTERNATIVE_FIELD: &str = "alternative";
-const CONDITION_FIELD: &str = "condition";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
 const UNNESTED_FIELDS: &[&str] = &[
     CONDITION_FIELD,
     "initializer",

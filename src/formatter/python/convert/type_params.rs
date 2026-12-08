@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::{Converter, Outcome, field, named, only_named, span, types};
 use crate::formatter::python::ast::{Data, Expr, NodeId, Other, Span, Stmt};
+use crate::syntax::fields::TYPE_PARAMETERS_FIELD;
 
 const TYPE: &str = "type";
 const IDENTIFIER: &str = "identifier";
@@ -9,7 +10,6 @@ const GENERIC_TYPE: &str = "generic_type";
 const CONSTRAINED_TYPE: &str = "constrained_type";
 const SPLAT_TYPE: &str = "splat_type";
 const DEFAULT: &str = "type_parameter_default";
-const TYPE_PARAMETERS_FIELD: &str = "type_parameters";
 const PARAM_SPEC_PREFIX: &str = "**";
 
 pub fn optional<'tree>(converter: &mut Converter<'_>, node: Node<'tree>) -> Outcome<'tree, Option<NodeId>> {

@@ -15,6 +15,7 @@ use crate::lint::python::codegen;
 use crate::lint::python::escapes::text_value;
 use crate::lint::python::imports::stdlib::STANDARD_LIBRARY;
 use crate::rules::PythonRule;
+use crate::syntax::fields::OPERATOR_FIELD;
 use crate::syntax::{SnippetLanguage, parse_snippet};
 
 const TYPED_DEFAULT_PARAMETER: &str = "typed_default_parameter";
@@ -23,7 +24,6 @@ const TYPE_NODE: &str = "type";
 const GENERIC_TYPE: &str = "generic_type";
 const UNION_TYPE: &str = "union_type";
 const BINARY_OPERATOR: &str = "binary_operator";
-const OPERATOR_FIELD: &str = "operator";
 const BIT_OR: &str = "|";
 const BUILTINS_PREFIX: &str = "builtins.";
 const OBJECT: &str = "builtins.object";

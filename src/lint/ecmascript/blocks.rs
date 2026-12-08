@@ -5,9 +5,9 @@ use super::nodes::{BODY_FIELD, COMMENT, IDENTIFIER, first_named_child, text, wit
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, CONSTRUCTOR_FIELD, PARAMETER_FIELD};
 
 const CATCH: &str = "catch_clause";
-const PARAMETER_FIELD: &str = "parameter";
 const FINALIZER_FIELD: &str = "finalizer";
 const THROW: &str = "throw_statement";
 const LABELED: &str = "labeled_statement";
@@ -36,8 +36,6 @@ const NESTED_FUNCTIONS: &[&str] = &[
     "arrow_function",
 ];
 const NEW: &str = "new_expression";
-const CONSTRUCTOR_FIELD: &str = "constructor";
-const ARGUMENTS_FIELD: &str = "arguments";
 const PROMISE: &str = "Promise";
 const ASYNC: &str = "async";
 const EXECUTORS: &[&str] = &["arrow_function", "function_expression", "function"];

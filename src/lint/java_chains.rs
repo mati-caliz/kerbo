@@ -19,6 +19,7 @@ use super::java_null_returns::returned_by_method;
 use super::java_receivers::{StaticImports, Variables, enclosing_types};
 use super::java_throws::ArgumentKind;
 use super::java_unboxing::unboxed_at;
+use crate::syntax::fields::{ARGUMENTS_FIELD, LEFT_FIELD, OBJECT_FIELD};
 use crate::syntax::{named_children, one_based};
 
 const INVOCATION: &str = "method_invocation";
@@ -27,9 +28,6 @@ const FIELD_ACCESS: &str = "field_access";
 const QUALIFIER_SEPARATOR: char = '.';
 const ASSIGNMENT: &str = "assignment_expression";
 const NULL: &str = "null_literal";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
-const LEFT_FIELD: &str = "left";
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 const STRING_LITERAL: &str = "string_literal";
 const STANDARD_CHARSETS: &str = "StandardCharsets";

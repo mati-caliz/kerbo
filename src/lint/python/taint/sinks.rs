@@ -6,15 +6,12 @@ use super::statements::Interpreter;
 use super::tables;
 use crate::lint::taint::responses::template_sinks;
 use crate::lint::taint::{Flow, Literal, SinkKind, Value};
+use crate::syntax::fields::{ARGUMENTS_FIELD, ATTRIBUTE_FIELD, FUNCTION_FIELD, OBJECT_FIELD};
 use crate::syntax::named_children;
 
-const ARGUMENTS_FIELD: &str = "arguments";
-const ATTRIBUTE_FIELD: &str = "attribute";
 const ATTRIBUTE: &str = "attribute";
 const CALL: &str = "call";
-const FUNCTION_FIELD: &str = "function";
 const IDENTIFIER: &str = "identifier";
-const OBJECT_FIELD: &str = "object";
 const SHELL_ARGUMENT: &str = "shell";
 
 // Un objeto de `pathlib`: una variable creada con `Path(...)` (o con `/` sobre otra) o la llamada

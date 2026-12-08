@@ -17,6 +17,7 @@ use crate::lint::python::ast::{
 use crate::lint::python::branches::equivalent;
 use crate::lint::python::escapes::text_value;
 use crate::rules::PythonRule;
+use crate::syntax::fields::BODY_FIELD;
 
 const BUILTINS_PREFIX: &str = "builtins.";
 const LIST_COMPREHENSION: &str = "list_comprehension";
@@ -24,7 +25,6 @@ const DICTIONARY: &str = "dictionary";
 const DICTIONARY_COMPREHENSION: &str = "dictionary_comprehension";
 const SLICE: &str = "slice";
 const INTEGER: &str = "integer";
-const BODY_FIELD: &str = "body";
 const GETENV: [&str; 2] = ["os.getenv", "os.environ.get"];
 const DEFAULT: &str = "default";
 const NON_STRING_DEFAULTS: [&str; 10] = [

@@ -11,14 +11,13 @@ use crate::lint::python::ast::{
 use crate::lint::python::branches::equivalent;
 use crate::lint::python::fix_edits::commented_unsafe;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{OPERATOR_FIELD, OPERATORS_FIELD};
 
 const BOOLEAN_OPERATOR: &str = "boolean_operator";
 const PARENTHESIZED_EXPRESSION: &str = "parenthesized_expression";
 const OPEN_PARENTHESIS: &str = "(";
 const CLOSE_PARENTHESIS: &str = ")";
 const COMPARISON: &str = "comparison_operator";
-const OPERATOR_FIELD: &str = "operator";
-const OPERATORS_FIELD: &str = "operators";
 const AND: &str = "and";
 const IN: &str = "in";
 const ASCENDING: [&str; 2] = ["<", "<="];

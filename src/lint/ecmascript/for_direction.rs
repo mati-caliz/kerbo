@@ -4,14 +4,12 @@ use super::nodes::{IDENTIFIER, LEFT_FIELD, RIGHT_FIELD, operator, text, without_
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, CONDITION_FIELD, INCREMENT_FIELD};
 
 const BINARY: &str = "binary_expression";
 const UNARY: &str = "unary_expression";
 const NUMBER: &str = "number";
-const ARGUMENT_FIELD: &str = "argument";
 const FOR: &str = "for_statement";
-const CONDITION_FIELD: &str = "condition";
-const INCREMENT_FIELD: &str = "increment";
 const UPDATE: &str = "update_expression";
 const AUGMENTED: &str = "augmented_assignment_expression";
 const ASSIGNMENT: &str = "assignment_expression";

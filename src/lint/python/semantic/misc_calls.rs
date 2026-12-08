@@ -19,6 +19,7 @@ use crate::lint::python::escapes::text_value;
 use crate::lint::python::fix_edits::has_comment_within;
 use crate::lint::python::methods::method_kind;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, OPERATOR_FIELD};
 
 const INTEGER: &str = "integer";
 const NONE_LITERAL: &str = "none";
@@ -26,8 +27,6 @@ const UNARY_OPERATOR: &str = "unary_operator";
 const SLICE: &str = "slice";
 const PARENTHESIZED: &str = "parenthesized_expression";
 const LIST: &str = "list";
-const ARGUMENT_FIELD: &str = "argument";
-const OPERATOR_FIELD: &str = "operator";
 const SORTED: &str = "sorted";
 const ROUND: &str = "round";
 const INT: &str = "int";

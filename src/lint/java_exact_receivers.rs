@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 use super::java::text;
 use super::java_receivers::{declared_by, simple_type_name};
+use crate::syntax::fields::{LEFT_FIELD, TYPE_FIELD, VALUE_FIELD};
 use crate::syntax::named_children;
 
 const LOCAL_DECLARATION: &str = "local_variable_declaration";
@@ -12,9 +13,6 @@ const CLASS_BODY: &str = "class_body";
 const ASSIGNMENT: &str = "assignment_expression";
 const UPDATE: &str = "update_expression";
 const IDENTIFIER: &str = "identifier";
-const VALUE_FIELD: &str = "value";
-const TYPE_FIELD: &str = "type";
-const LEFT_FIELD: &str = "left";
 const INFERRED: &str = "var";
 const SCOPES: &[&str] = &[
     "method_declaration",

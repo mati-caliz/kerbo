@@ -9,6 +9,7 @@ use super::java_chains::argument_count;
 use super::java_constructor_throws::{NO_ARGUMENTS, constructor_points, explicit_origin};
 use super::java_functional_arguments::argument_kinds;
 use super::java_receivers::{Variables, enclosing_types, simple_type_name};
+use crate::syntax::fields::{OBJECT_FIELD, TYPE_FIELD};
 use crate::syntax::{descendants, named_children, one_based};
 
 const THROWS: &str = "throws";
@@ -29,8 +30,6 @@ const FINALLY: &str = "finally_clause";
 const IDENTIFIER: &str = "identifier";
 const INFERRED: &str = "var";
 pub(super) const BODY_FIELD: &str = "body";
-const TYPE_FIELD: &str = "type";
-const OBJECT_FIELD: &str = "object";
 const GENERIC_OPEN: char = '<';
 const ARRAY_OPEN: char = '[';
 

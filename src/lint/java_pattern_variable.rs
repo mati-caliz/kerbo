@@ -5,6 +5,10 @@ use super::java_fall_through::cannot_complete_normally;
 use super::java_receivers::declared_type;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, LEFT_FIELD, OPERAND_FIELD, OPERATOR_FIELD,
+    PATTERN_FIELD, RIGHT_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const PATTERNS_RELEASE: u32 = 16;
@@ -25,15 +29,6 @@ const FOR: &str = "for_statement";
 const DO: &str = "do_statement";
 const BREAK: &str = "break_statement";
 const RECORD_PATTERN: &str = "record_pattern";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const OPERAND_FIELD: &str = "operand";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const PATTERN_FIELD: &str = "pattern";
 const COMMENT_SUFFIX: &str = "comment";
 const AND: &str = "&&";
 const OR: &str = "||";

@@ -94,15 +94,28 @@ pub fn fmt_while(
     test: NodeId,
     (body, orelse): (&[NodeId], &[NodeId]),
 ) -> Formatted {
+    fmt_loop(f, (statement, test), (body, orelse), |f| {
+        fmt_condition(f, "while", test, statement)
+    })
+}
+
+// Un `while` o un `for`: el encabezado, que termina en `header_end`, el cuerpo y el `else`. Los
+// comentarios sueltos antes del cuerpo son del encabezado y los de después, del `else`.
+fn fmt_loop(
+    f: &mut Formatter<'_>,
+    (statement, header_end): (NodeId, NodeId),
+    (body, orelse): (&[NodeId], &[NodeId]),
+    header: impl FnOnce(&mut Formatter<'_>) -> Formatted,
+) -> Formatted {
     let body_start = body
         .first()
-        .map_or_else(|| f.ast.end(test), |first| f.ast.start(*first));
+        .map_or_else(|| f.ast.end(header_end), |first| f.ast.start(*first));
     let (trailing_condition_comments, or_else_comments) = split_loop_comments(f, statement, body_start);
     clause(
         f,
         ClauseComments::trailing(trailing_condition_comments),
         (body, SuiteKind::Other),
-        |f| fmt_condition(f, "while", test, statement),
+        header,
     )?;
     fmt_loop_else(f, (body, orelse), or_else_comments)
 }
@@ -127,29 +140,19 @@ pub fn fmt_for(f: &mut Formatter<'_>, statement: NodeId) -> Formatted {
     else {
         return Err(f.unsupported(statement, COMPOUND));
     };
-    let body_start = body
-        .first()
-        .map_or_else(|| f.ast.end(*iter), |first| f.ast.start(*first));
-    let (trailing_condition_comments, or_else_comments) = split_loop_comments(f, statement, body_start);
-    clause(
-        f,
-        ClauseComments::trailing(trailing_condition_comments),
-        (body, SuiteKind::Other),
-        |f| {
-            if *is_async {
-                f.token("async");
-                f.space();
-            }
-            f.token("for");
+    fmt_loop(f, (statement, *iter), (body, orelse), |f| {
+        if *is_async {
+            f.token("async");
             f.space();
-            fmt_for_target(f, *target)?;
-            f.space();
-            f.token("in");
-            f.space();
-            maybe_parenthesize_expression(f, *iter, statement, Parenthesize::IfBreaks)
-        },
-    )?;
-    fmt_loop_else(f, (body, orelse), or_else_comments)
+        }
+        f.token("for");
+        f.space();
+        fmt_for_target(f, *target)?;
+        f.space();
+        f.token("in");
+        f.space();
+        maybe_parenthesize_expression(f, *iter, statement, Parenthesize::IfBreaks)
+    })
 }
 
 fn fmt_except_handler(f: &mut Formatter<'_>, handler: NodeId, is_star: bool) -> Formatted {

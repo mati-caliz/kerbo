@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, text};
 use super::java_receivers::simple_type_name;
+use crate::syntax::fields::{ARGUMENTS_FIELD, LEFT_FIELD, OBJECT_FIELD, TYPE_FIELD, VALUE_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const INVOCATION: &str = "method_invocation";
@@ -13,11 +14,6 @@ const ASSIGNMENT: &str = "assignment_expression";
 const PARENTHESIZED: &str = "parenthesized_expression";
 const CLASS_BODY: &str = "class_body";
 const METHODS: &[&str] = &["method_declaration", "constructor_declaration"];
-const OBJECT_FIELD: &str = "object";
-const VALUE_FIELD: &str = "value";
-const TYPE_FIELD: &str = "type";
-const LEFT_FIELD: &str = "left";
-const ARGUMENTS_FIELD: &str = "arguments";
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 
 // Con qué se creó el valor de la variable donde empieza una cadena, si se sabe mejor que su tipo

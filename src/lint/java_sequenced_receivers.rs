@@ -4,14 +4,13 @@ use super::java::{
     BODY_FIELD, IDENTIFIER, METHOD, NAME_FIELD, TYPE_FIELD, VARIABLE_DECLARATOR, is_type_declaration, text,
 };
 use super::java_receivers::declared_type;
+use crate::syntax::fields::{FIELD_FIELD, OBJECT_FIELD};
 use crate::syntax::{descendants, named_children};
 
 const INVOCATION: &str = "method_invocation";
 const FIELD_ACCESS: &str = "field_access";
 const FIELD_DECLARATION: &str = "field_declaration";
 const THIS: &str = "this";
-const OBJECT_FIELD: &str = "object";
-const FIELD_FIELD: &str = "field";
 const TYPE_ARGUMENTS_START: char = '<';
 const NAME_SEPARATOR: char = '.';
 

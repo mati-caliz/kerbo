@@ -4,13 +4,13 @@ use super::Report;
 use super::ast::{ALIAS_FIELD, BLOCK, COMMENT, IDENTIFIER, VALUE_FIELD, named, text, unparenthesized};
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::CAUSE_FIELD;
 
 const EXCEPT_CLAUSES: [&str; 2] = ["except_clause", "except_group_clause"];
 const AS_PATTERN: &str = "as_pattern";
 const RAISE: &str = "raise_statement";
 const TRY: &str = "try_statement";
 const FINALLY: &str = "finally_clause";
-const CAUSE_FIELD: &str = "cause";
 const RAISE_KEYWORD: &str = "raise";
 
 // TRY201: `except E as error: raise error`, que se escribe `raise` a secas para no tocar el

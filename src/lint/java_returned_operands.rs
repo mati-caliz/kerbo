@@ -4,6 +4,10 @@ use super::java::{IDENTIFIER, text};
 use super::java_receivers::declared_simple_type;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, BODY_FIELD, LEFT_FIELD, NAME_FIELD, OBJECT_FIELD, OPERATOR_FIELD, PARAMETERS_FIELD,
+    RIGHT_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const METHOD: &str = "method_declaration";
@@ -18,14 +22,6 @@ const FORMAL_PARAMETER: &str = "formal_parameter";
 const SPREAD_PARAMETER: &str = "spread_parameter";
 const DEFERRED_CODE: &[&str] = &["lambda_expression", "class_body"];
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
-const NAME_FIELD: &str = "name";
-const BODY_FIELD: &str = "body";
-const PARAMETERS_FIELD: &str = "parameters";
-const ARGUMENTS_FIELD: &str = "arguments";
-const OBJECT_FIELD: &str = "object";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
 const PLAIN_ASSIGNMENT: &str = "=";
 const STATIC: &str = "static";
 const CLOSED_MODIFIERS: &[&str] = &["private", "final", STATIC];

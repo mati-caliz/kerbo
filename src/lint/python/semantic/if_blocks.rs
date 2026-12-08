@@ -14,14 +14,11 @@ use crate::lint::python::branches::equivalent;
 use crate::lint::python::fix_edits::has_comment_within;
 use crate::lint::python::known_types::{Known, is_known};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD};
 
 const ELIF: &str = "elif_clause";
 const ELSE: &str = "else_clause";
 const BOOLEAN_OPERATOR: &str = "boolean_operator";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const BODY_FIELD: &str = "body";
 const VERSION_INFO: &str = "sys.version_info";
 const VERSION_MAJOR: &str = "sys.version_info.major";
 const LESS: &str = "<";

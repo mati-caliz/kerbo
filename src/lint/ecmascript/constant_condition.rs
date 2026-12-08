@@ -5,13 +5,13 @@ use super::nodes::{CONDITION_FIELD, IF, field_children, without_parentheses};
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::INITIALIZER_FIELD;
 
 const TERNARY: &str = "ternary_expression";
 const WHILE: &str = "while_statement";
 const DO: &str = "do_statement";
 const FOR: &str = "for_statement";
 const EMPTY_STATEMENT: &str = "empty_statement";
-const INITIALIZER_FIELD: &str = "initializer";
 const YIELD: &str = "yield_expression";
 // Los que abren un conjunto nuevo de loops en ESLint: las funciones que no son flecha.
 const GENERATOR_BOUNDARIES: &[&str] = &[

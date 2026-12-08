@@ -163,7 +163,7 @@ fn handle_module_level_own_line_comment_before_class_or_function_comment(
     placer: &Placer<'_>,
     comment: &DecoratedComment,
 ) -> Placement {
-    let (Some(preceding), Some(following)) = (comment.preceding, comment.following) else {
+    let Some((preceding, following)) = comment.neighbours() else {
         return Placement::Default;
     };
     let is_definition = matches!(

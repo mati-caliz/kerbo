@@ -4,6 +4,10 @@ use super::java::{IDENTIFIER, NAME_FIELD, TYPE_FIELD, VARIABLE_DECLARATOR, text,
 use super::java_math_api::is_builder;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, BODY_FIELD, CONDITION_FIELD, INIT_FIELD, LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD,
+    RIGHT_FIELD, UPDATE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const STRING_REPEAT_RELEASE: u32 = 11;
@@ -17,16 +21,6 @@ const UPDATE: &str = "update_expression";
 const ASSIGNMENT: &str = "assignment_expression";
 const OBJECT_CREATION: &str = "object_creation_expression";
 const FOR_KEYWORD: &str = "for";
-const INIT_FIELD: &str = "init";
-const CONDITION_FIELD: &str = "condition";
-const UPDATE_FIELD: &str = "update";
-const BODY_FIELD: &str = "body";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
 const COMMENT_SUFFIX: &str = "comment";
 const INT: &str = "int";
 const APPEND: &str = "append";

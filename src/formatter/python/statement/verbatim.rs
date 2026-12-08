@@ -21,22 +21,21 @@ fn kind_of_comment(f: &Formatter<'_>, comment: &SourceComment) -> Option<Suppres
     kind_of(f.text_of(comment.span))
 }
 
-fn is_off_in(source: &str, comment: &SourceComment) -> bool {
+fn is_kind_in(source: &str, comment: &SourceComment, kind: SuppressionKind) -> bool {
     comment.is_own_line()
         && kind_of(
             source
                 .get(comment.span.start..comment.span.end)
                 .unwrap_or_default(),
-        ) == Some(SuppressionKind::Off)
+        ) == Some(kind)
+}
+
+fn is_off_in(source: &str, comment: &SourceComment) -> bool {
+    is_kind_in(source, comment, SuppressionKind::Off)
 }
 
 fn is_on_in(source: &str, comment: &SourceComment) -> bool {
-    comment.is_own_line()
-        && kind_of(
-            source
-                .get(comment.span.start..comment.span.end)
-                .unwrap_or_default(),
-        ) == Some(SuppressionKind::On)
+    is_kind_in(source, comment, SuppressionKind::On)
 }
 
 pub(super) fn is_off(f: &Formatter<'_>, comment: &SourceComment) -> bool {

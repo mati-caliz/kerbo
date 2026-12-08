@@ -44,11 +44,11 @@ use crate::lint::taint::TaintMethod;
 use crate::lint::{LintFinding, LintKind};
 use crate::rules::JavaRule;
 use crate::syntax::descendants;
+use crate::syntax::fields::BODY_FIELD;
 use crate::syntax::{named_children, one_based};
 
 pub use super::java_parameter_nullness::ParameterNullness;
 
-const BODY_FIELD: &str = "body";
 const IDENTIFIER: &str = "identifier";
 // Los componentes de un record son sus campos: siempre se usan.
 const RECORD: &str = "record_declaration";

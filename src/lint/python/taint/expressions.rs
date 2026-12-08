@@ -6,6 +6,10 @@ use super::operators::{binary, boolean, comparison, conditional};
 use super::statements::Interpreter;
 use crate::lint::taint::folding::{fold_binary, fold_unary};
 use crate::lint::taint::{Flow, Literal, SinkKind, SinkReceiver, State, TaintSink, Value};
+use crate::syntax::fields::{
+    ARGUMENT_FIELD, FUNCTION_FIELD, KEY_FIELD, LEFT_FIELD, NAME_FIELD, OPERATOR_FIELD, RIGHT_FIELD,
+    SUBSCRIPT_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{named_children, one_based};
 
 const IDENTIFIER: &str = "identifier";
@@ -34,15 +38,6 @@ const AUGMENTED: &str = "augmented_assignment";
 const NAMED: &str = "named_expression";
 const PATTERN_LISTS: &[&str] = &["pattern_list", "tuple_pattern", "list_pattern", TUPLE];
 const CLEAN_EXPRESSIONS: &[&str] = &["lambda", "none", "float", "ellipsis"];
-const FUNCTION_FIELD: &str = "function";
-const VALUE_FIELD: &str = "value";
-const SUBSCRIPT_FIELD: &str = "subscript";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
-const KEY_FIELD: &str = "key";
-const NAME_FIELD: &str = "name";
 const QUOTES: &[char] = &['\'', '"'];
 const PLUS: &str = "+";
 const SLASH: &str = "/";

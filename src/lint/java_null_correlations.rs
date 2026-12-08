@@ -7,15 +7,12 @@ use super::java_null_conditions::without_cast;
 use super::java_null_flow::{Analysis, BINARY, LEFT_FIELD, NOT_EQUAL, NULL, OPERATOR_FIELD, RIGHT_FIELD};
 use super::java_null_keys::tracked_key;
 use crate::syntax::descendants;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, CONDITION_FIELD, TYPE_FIELD, VALUE_FIELD};
 
 const TERNARY: &str = "ternary_expression";
 const BOOLEAN_TYPE: &str = "boolean_type";
 const ASSIGNMENT: &str = "assignment_expression";
 const IDENTIFIER: &str = "identifier";
-const CONDITION_FIELD: &str = "condition";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const TYPE_FIELD: &str = "type";
-const VALUE_FIELD: &str = "value";
 const METHODS: &[&str] = &[
     "method_declaration",
     "constructor_declaration",

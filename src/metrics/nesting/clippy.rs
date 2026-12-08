@@ -6,6 +6,7 @@ use super::NestingFinding;
 use crate::macro_rules::{Code, Expansion, MacroScope};
 use crate::metrics::clippy::cfg::is_compiled_out;
 use crate::metrics::clippy::macros::arguments_outside_blocks;
+use crate::syntax::fields::BODY_FIELD;
 use crate::syntax::one_based;
 
 const BLOCK: &str = "block";
@@ -13,7 +14,6 @@ const UNSAFE_BLOCK: &str = "unsafe_block";
 const NESTING_ITEMS: &[&str] = &["impl_item", "trait_item"];
 const MODULE: &str = "mod_item";
 const MACRO: &str = "macro_invocation";
-const BODY_FIELD: &str = "body";
 const ITEM_SUFFIX: &str = "_item";
 
 #[derive(Debug)]

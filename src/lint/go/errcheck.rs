@@ -1,6 +1,10 @@
 use tree_sitter::{Node, Point};
 
 use super::parentheses::without_parentheses;
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, FIELD_FIELD, FUNCTION_FIELD, LEFT_FIELD, OPERAND_FIELD, OPERATOR_FIELD, RIGHT_FIELD,
+    VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const EXPRESSION_STATEMENT: &str = "expression_statement";
@@ -22,14 +26,6 @@ const VAR_SPEC: &str = "var_spec";
 const COMMENT: &str = "comment";
 const RECEIVE: &str = "<-";
 const SELECTOR_SEPARATOR: &str = ".";
-const ARGUMENTS_FIELD: &str = "arguments";
-const FUNCTION_FIELD: &str = "function";
-const OPERATOR_FIELD: &str = "operator";
-const OPERAND_FIELD: &str = "operand";
-const FIELD_FIELD: &str = "field";
-const RIGHT_FIELD: &str = "right";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
 const BOUND_VALUES: usize = 2;
 
 // Dónde errcheck mira un error que nadie revisa, sin saber todavía los tipos: el paréntesis de una

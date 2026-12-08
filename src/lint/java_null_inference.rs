@@ -9,23 +9,18 @@ use super::java_nested_arguments::{NestedNull, ReferenceArgument, enclosing_argu
 pub use super::java_null_origin::ArgumentShape;
 use super::java_receiver_arguments::ReceiverArguments;
 use super::java_receivers::{Receiver, StaticImports, Variables, simple_type_name, variable_types};
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENTS_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, NAME_FIELD,
+    OBJECT_FIELD, PARAMETERS_FIELD, TYPE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{named_children, one_based};
 
 const METHOD_REFERENCE: &str = "method_reference";
-const BODY_FIELD: &str = "body";
-const VALUE_FIELD: &str = "value";
-const TYPE_FIELD: &str = "type";
-const NAME_FIELD: &str = "name";
-const ARGUMENTS_FIELD: &str = "arguments";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const RETURN: &str = "return_statement";
 const IF: &str = "if_statement";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const ARRAY_TYPE: &str = "array_type";
 pub const ARRAY_SUFFIX: &str = "[]";
-const CONDITION_FIELD: &str = "condition";
-const PARAMETERS_FIELD: &str = "parameters";
 const PARAMETER_FIRST_CHECKS: [&str; 3] = ["==null", "!=null", "instanceof"];
 const NULL_FIRST_CHECKS: [&str; 2] = ["null==", "null!="];
 const NULL: &str = "null_literal";
@@ -40,7 +35,6 @@ const INTERFACE: &str = "interface_declaration";
 const ENUM: &str = "enum_declaration";
 const RECORD: &str = "record_declaration";
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
-const OBJECT_FIELD: &str = "object";
 const IDENTIFIER: &str = "identifier";
 const PRIMITIVE_TYPES: &[&str] = &["integral_type", "floating_point_type", "boolean_type"];
 const DECLARATOR_SIBLINGS: &[&str] = &[

@@ -2,10 +2,10 @@ use tree_sitter::{Node, Point};
 
 use super::java::{ANNOTATION, NAME_FIELD, modifiers, qualified_name, text};
 use super::{LintFinding, LintKind};
+use crate::syntax::fields::ARGUMENTS_FIELD;
 use crate::syntax::{descendants, named_children, one_based};
 
 const SUPPRESS_WARNINGS: &str = "SuppressWarnings";
-const ARGUMENTS_FIELD: &str = "arguments";
 const STRING_LITERAL: &str = "string_literal";
 const STRING_FRAGMENT: &str = "string_fragment";
 const ALL: &str = "all";

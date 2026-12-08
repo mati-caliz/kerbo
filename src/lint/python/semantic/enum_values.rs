@@ -9,8 +9,8 @@ use crate::lint::python::ast::{
 };
 use crate::lint::python::branches::equivalent;
 use crate::rules::PythonRule;
+use crate::syntax::fields::SUPERCLASSES_FIELD;
 
-const SUPERCLASSES_FIELD: &str = "superclasses";
 const ENUM: &str = "enum.Enum";
 const AUTO: &str = "enum.auto";
 

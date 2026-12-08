@@ -6,12 +6,11 @@ use super::strings::static_string;
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::{CONSTRUCTOR_FIELD, PATTERN_FIELD};
 
 const REGEX: &str = "regex";
-const PATTERN_FIELD: &str = "pattern";
 const FLAGS_FIELD: &str = "flags";
 const NEW: &str = "new_expression";
-const CONSTRUCTOR_FIELD: &str = "constructor";
 const REG_EXP: &str = "RegExp";
 const UNICODE_FLAGS: &[char] = &['u', 'v'];
 const LAST_CONTROL: u32 = 0x1f;

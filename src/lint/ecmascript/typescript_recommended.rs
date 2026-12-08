@@ -9,6 +9,9 @@ use super::strings::{cooked, numeric_text};
 use super::{Context, report};
 use crate::lint::LintFinding;
 use crate::rules::EslintRule;
+use crate::syntax::fields::{
+    ARGUMENT_FIELD, OPERATOR_FIELD, OPTIONAL_CHAIN_FIELD, RETURN_TYPE_FIELD, TYPE_FIELD,
+};
 
 const ENUM_ASSIGNMENT: &str = "enum_assignment";
 const ENUM_BODY: &str = "enum_body";
@@ -16,14 +19,11 @@ const NUMBER: &str = "number";
 const TEMPLATE: &str = "template_string";
 const SUBSTITUTION: &str = "template_substitution";
 const UNARY: &str = "unary_expression";
-const ARGUMENT_FIELD: &str = "argument";
-const OPERATOR_FIELD: &str = "operator";
 const MINUS: &str = "-";
 const PLUS: &str = "+";
 const NON_NULL: &str = "non_null_expression";
 const MEMBER: &str = "member_expression";
 const CALL: &str = "call_expression";
-const OPTIONAL_CHAIN_FIELD: &str = "optional_chain";
 const OPTIONAL_CALL: &str = "?.";
 const INTERFACE: &str = "interface_declaration";
 const CLASS: &str = "class_declaration";
@@ -33,8 +33,6 @@ const CONSTRUCT_SIGNATURE: &str = "construct_signature";
 const METHOD_SIGNATURE: &str = "method_signature";
 const INTERFACE_BODY: &str = "interface_body";
 const CLASS_BODY: &str = "class_body";
-const TYPE_FIELD: &str = "type";
-const RETURN_TYPE_FIELD: &str = "return_type";
 const TYPE_IDENTIFIER: &str = "type_identifier";
 const CONSTRUCTOR_NAME: &str = "constructor";
 const NEW_NAME: &str = "new";

@@ -10,16 +10,16 @@ use super::java_receivers::{
     Receiver, StaticImports, Variables, qualified_type_receiver, receiver_of, simple_type_name,
     variable_types,
 };
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, KEY_FIELD, LEFT_FIELD, OBJECT_FIELD, OPERATOR_FIELD,
+    RIGHT_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children, one_based};
 
 const INVOCATION: &str = "method_invocation";
-const ARGUMENTS_FIELD: &str = "arguments";
-const VALUE_FIELD: &str = "value";
-const KEY_FIELD: &str = "key";
 const CAST: &str = "cast_expression";
 const PARENTHESIZED: &str = "parenthesized_expression";
 const BINARY: &str = "binary_expression";
-const OPERATOR_FIELD: &str = "operator";
 const CONCATENATION: &str = "+";
 const NULL: &str = "null_literal";
 const TRUE: &str = "true";
@@ -54,12 +54,7 @@ const EXPECTED_ELEMENTS: &[&str] = &["expected", "expectedExceptions"];
 const ASSERT_THROWS: &str = "assertThrows";
 const JUNIT4_ASSERT: &str = "org.junit.Assert";
 const JUNIT4_ASSERT_CLASS: &str = "Assert";
-const OBJECT_FIELD: &str = "object";
 const IF: &str = "if_statement";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
 const NOT_EQUAL: &str = "!=";
 const CONJUNCTION: &str = "&&";
 const ASSIGNMENT: &str = "assignment_expression";

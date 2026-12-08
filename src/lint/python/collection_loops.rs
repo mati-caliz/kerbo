@@ -10,15 +10,11 @@ use super::fix_edits::commented_unsafe;
 use super::known_types::{Known, is_known};
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENTS_FIELD, ATTRIBUTE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD,
+    OBJECT_FIELD, OPERATORS_FIELD,
+};
 
-const BODY_FIELD: &str = "body";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const ARGUMENTS_FIELD: &str = "arguments";
-const ATTRIBUTE_FIELD: &str = "attribute";
-const OBJECT_FIELD: &str = "object";
-const OPERATORS_FIELD: &str = "operators";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
 const PARENTHESIZED: &str = "parenthesized_expression";
 const FOR: &str = "for_statement";

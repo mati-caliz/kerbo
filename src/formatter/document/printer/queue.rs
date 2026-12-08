@@ -17,23 +17,13 @@ pub trait ElementQueue<'document> {
         let mut depth = 1_usize;
         loop {
             let element = self.pop().ok_or(InvalidDocument)?;
-            match element {
-                Element::Interned(interned) => {
-                    self.extend_back(interned);
-                    continue;
-                }
-                Element::Start(start) if start.kind() == kind => depth = depth.saturating_add(1),
-                Element::End(end) if *end == kind => depth = depth.saturating_sub(1),
-                Element::Space
-                | Element::Line(_)
-                | Element::ExpandParent
-                | Element::LineSuffixBoundary
-                | Element::Token(_)
-                | Element::Text { .. }
-                | Element::BestFitting { .. }
-                | Element::Start(_)
-                | Element::End(_) => {}
+            if let Element::Interned(interned) = element {
+                self.extend_back(interned);
+                continue;
             }
+            depth = element
+                .nesting(|start| start.kind() == kind, |end| *end == kind)
+                .applied_to(depth);
             if depth == 0 {
                 return Ok(content);
             }

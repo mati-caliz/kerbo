@@ -20,6 +20,11 @@ pub struct DecoratedComment {
 }
 
 impl DecoratedComment {
+    // Las dos sentencias entre las que está, si tiene las dos.
+    pub fn neighbours(&self) -> Option<(NodeId, NodeId)> {
+        self.preceding.zip(self.following)
+    }
+
     pub fn is_own_line(&self) -> bool {
         self.line_position == LinePosition::OwnLine
     }

@@ -10,12 +10,12 @@ use crate::shell::syntax::{
     SUBSHELL, TEST, ancestors, children, descendants, field_children, is_backgrounded, named_children, text,
 };
 use crate::shell::words::{braced_content, literal};
+use crate::syntax::fields::CONDITION_FIELD;
 
 const EXIT: &str = "exit";
 const EXIT_CODE: &str = "?";
 const TEST_COMMAND: &str = "test";
 const ECHO: &str = "echo";
-const CONDITION_FIELD: &str = "condition";
 const PATH_SEPARATOR: char = '/';
 const ESCAPE: char = '\\';
 

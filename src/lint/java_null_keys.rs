@@ -5,12 +5,11 @@ use super::java_inherited_parameters::inherited_parameters;
 use super::java_null_flow::{Analysis, IDENTIFIER, NullFlow, NullOrigin, OBJECT_FIELD, State};
 use super::java_nullable_fields::{nullable_element_parameters, nullable_field_keys, nullable_parameters};
 use crate::syntax::descendants;
+use crate::syntax::fields::{ARRAY_FIELD, FIELD_FIELD};
 
 const FIELD_ACCESS: &str = "field_access";
 const THIS: &str = "this";
-const FIELD_FIELD: &str = "field";
 const ARRAY_ACCESS: &str = "array_access";
-const ARRAY_FIELD: &str = "array";
 
 // Saca la variable del estado junto con las que tienen su mismo valor: una copia `y = x` o el
 // campo escrito como `x` y como `this.x`.

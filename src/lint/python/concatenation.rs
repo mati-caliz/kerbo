@@ -4,9 +4,9 @@ use super::Report;
 use super::ast::{CONCATENATED_STRING, LIST, SET, SUBSCRIPT, TUPLE};
 use crate::fix::{Fix, TextEdit, TextPoint};
 use crate::rules::PythonRule;
+use crate::syntax::fields::SUBSCRIPT_FIELD;
 
 const EXPRESSION_LIST: &str = "expression_list";
-const SUBSCRIPT_FIELD: &str = "subscript";
 const MINIMUM_SUBSCRIPT_TUPLE: usize = 2;
 
 // ISC004: `["a" "b", "c"]`, una concatenación implícita sin paréntesis dentro de una lista, tupla o

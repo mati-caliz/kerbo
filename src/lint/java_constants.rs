@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, STATIC, text};
 use super::java_calls::{TYPE_DECLARATIONS, Visibility, has_modifier, visibility};
+use crate::syntax::fields::{BODY_FIELD, FIELD_FIELD, OBJECT_FIELD};
 use crate::syntax::named_children;
 
 const INTERFACE: &str = "interface_declaration";
@@ -12,14 +13,11 @@ const INTERFACE_FIELD: &str = "constant_declaration";
 const ENUM_CONSTANT: &str = "enum_constant";
 const ENUM_BODY_DECLARATIONS: &str = "enum_body_declarations";
 const FINAL: &str = "final";
-const BODY_FIELD: &str = "body";
 const VARIABLE_DECLARATOR: &str = "variable_declarator";
 const IDENTIFIER: &str = "identifier";
 const FIELD_ACCESS: &str = "field_access";
 const UNARY: &str = "unary_expression";
 const MINUS: &str = "-";
-const OBJECT_FIELD: &str = "object";
-const FIELD_FIELD: &str = "field";
 const LITERALS: &[&str] = &[
     "string_literal",
     "character_literal",

@@ -6,6 +6,7 @@ use super::java::{
 };
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{BODY_FIELD, TYPE_FIELD};
 use crate::syntax::named_children;
 
 const FIELD: &str = "field_declaration";
@@ -18,7 +19,6 @@ const ANNOTATIONS: &[&str] = &["marker_annotation", "annotation"];
 const BLOCK_COMMENT: &str = "block_comment";
 const LINE_COMMENT: &str = "line_comment";
 const JAVADOC_OPENER: &str = "/**";
-const BODY_FIELD: &str = "body";
 const IGNORED_EXTENSION_ANNOTATIONS: &[&str] = &["Test", "Before", "After", "BeforeClass", "AfterClass"];
 const VISIBLE_FIELD_ANNOTATIONS: &[&str] = &[
     "org.junit.Rule",
@@ -28,7 +28,6 @@ const VISIBLE_FIELD_ANNOTATIONS: &[&str] = &[
 const IMPORT: &str = "import_declaration";
 const PACKAGE: &str = "package_declaration";
 const TYPE_PARAMETERS: &str = "type_parameters";
-const TYPE_FIELD: &str = "type";
 const GENERIC_TYPE: &str = "generic_type";
 const SCOPED_TYPE: &str = "scoped_type_identifier";
 const DOT: &str = ".";

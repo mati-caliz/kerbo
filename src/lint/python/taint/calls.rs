@@ -7,6 +7,9 @@ use super::tables;
 use crate::lint::java_receivers::Receiver;
 use crate::lint::taint::folding::fold_text_method;
 use crate::lint::taint::{Atom, Flow, Literal, State, TaintCall, Value};
+use crate::syntax::fields::{
+    ARGUMENTS_FIELD, ATTRIBUTE_FIELD, FUNCTION_FIELD, NAME_FIELD, OBJECT_FIELD, VALUE_FIELD,
+};
 use crate::syntax::named_children;
 
 const ABSORBING_METHODS: &[&str] = &[
@@ -18,18 +21,13 @@ const ABSORBING_METHODS: &[&str] = &[
     "appendleft",
     "write",
 ];
-const ARGUMENTS_FIELD: &str = "arguments";
-const ATTRIBUTE_FIELD: &str = "attribute";
 const ATTRIBUTE: &str = "attribute";
 const BUILTINS: &str = "builtins";
-const FUNCTION_FIELD: &str = "function";
 const IDENTIFIER: &str = "identifier";
 const REQUEST_PATH: &str = "path";
 const SPLIT: &str = "split";
-const NAME_FIELD: &str = "name";
 const KEYWORD_ARGUMENT: &str = "keyword_argument";
 const NAME_SEPARATOR: char = '_';
-const OBJECT_FIELD: &str = "object";
 const QUALIFIER_SEPARATOR: char = '.';
 const SELF: &str = "self";
 const TEXT_METHODS: &[(&str, &str)] = &[
@@ -39,7 +37,6 @@ const TEXT_METHODS: &[(&str, &str)] = &[
     ("startswith", "startsWith"),
     ("endswith", "endsWith"),
 ];
-const VALUE_FIELD: &str = "value";
 
 pub(super) fn attribute(interpreter: &mut Interpreter<'_, '_>, node: Node<'_>, state: &mut State) -> Value {
     let (Some(object), Some(attribute)) = (

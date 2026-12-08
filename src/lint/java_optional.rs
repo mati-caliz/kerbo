@@ -3,11 +3,10 @@ use tree_sitter::Node;
 use super::java::{NAME_FIELD, text};
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{ARGUMENTS_FIELD, OBJECT_FIELD};
 use crate::syntax::named_children;
 
 const INVOCATION: &str = "method_invocation";
-const OBJECT_FIELD: &str = "object";
-const ARGUMENTS_FIELD: &str = "arguments";
 const GET: &str = "get";
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 // Lo que devuelve un `Optional` recién hecho, con su cantidad de argumentos: las búsquedas de un

@@ -3,10 +3,10 @@ use std::collections::HashSet;
 use tree_sitter::Node;
 
 use super::java::text;
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const PARENTHESIZED: &str = "parenthesized_expression";
 const UNARY: &str = "unary_expression";
-const OPERATOR_FIELD: &str = "operator";
 const NOT: &str = "!";
 
 // Qué hace quien llama con el resultado: lo tira, lo usa, o lo usa negado (`!activo()`).

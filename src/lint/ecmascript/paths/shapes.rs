@@ -7,6 +7,7 @@ use super::roles::{
 use super::segments::Graph;
 use super::state::State;
 use crate::lint::ecmascript::nodes::PARENTHESIZED;
+use crate::syntax::fields::{BODY_FIELD, INCREMENT_FIELD, LEFT_FIELD, RIGHT_FIELD, VALUE_FIELD};
 
 const WHILE: &str = "while_statement";
 const DO: &str = "do_statement";
@@ -14,11 +15,6 @@ const FOR: &str = "for_statement";
 const FOR_IN: &str = "for_in_statement";
 const SWITCH_BODY: &str = "switch_body";
 const SWITCH_CASE: &str = "switch_case";
-const BODY_FIELD: &str = "body";
-const VALUE_FIELD: &str = "value";
-const RIGHT_FIELD: &str = "right";
-const LEFT_FIELD: &str = "left";
-const INCREMENT_FIELD: &str = "increment";
 
 // La condición de un loop, con su valor si es un literal, o cualquier otra parte.
 #[derive(Clone, Copy)]

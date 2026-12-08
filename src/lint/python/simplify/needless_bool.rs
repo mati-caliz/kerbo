@@ -8,15 +8,13 @@ use crate::lint::python::ast::{
 use crate::lint::python::codegen;
 use crate::lint::python::fix_edits::{has_comment_within, point_of};
 use crate::rules::PythonRule;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENT_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD,
+};
 
 const RETURN: &str = "return_statement";
 const ELSE: &str = "else_clause";
 const ELIF: &str = "elif_clause";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const BODY_FIELD: &str = "body";
-const ARGUMENT_FIELD: &str = "argument";
 const BOOL: &str = "bool";
 const NEGATIONS: [(&str, &str); 6] = [
     ("==", "!="),

@@ -11,11 +11,8 @@ use super::fix_edits::{commented_unsafe, pad};
 use super::known_types::is_binding;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ATTRIBUTE_FIELD, BODY_FIELD, KEY_FIELD, OBJECT_FIELD};
 
-const BODY_FIELD: &str = "body";
-const ATTRIBUTE_FIELD: &str = "attribute";
-const OBJECT_FIELD: &str = "object";
-const KEY_FIELD: &str = "key";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
 const GLOBAL: &str = "global_statement";
 const NONLOCAL: &str = "nonlocal_statement";

@@ -5,6 +5,10 @@ use super::java_null_conditions::branch_states;
 use super::java_null_flow::{Analysis, State};
 use super::java_null_keys::{forget, join};
 use super::java_null_uses::dereference;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, FIELD_FIELD, INIT_FIELD, LEFT_FIELD,
+    NAME_FIELD, OBJECT_FIELD, OPERATOR_FIELD, RIGHT_FIELD, UPDATE_FIELD, VALUE_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const LOCAL: &str = "local_variable_declaration";
@@ -16,25 +20,12 @@ const IF: &str = "if_statement";
 const BLOCK: &str = "block";
 const ENDING_EXITS: &[&str] = &["return_statement", "throw_statement"];
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
-const INIT_FIELD: &str = "init";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const NAME_FIELD: &str = "name";
-const VALUE_FIELD: &str = "value";
-const LEFT_FIELD: &str = "left";
-const RIGHT_FIELD: &str = "right";
-const OPERATOR_FIELD: &str = "operator";
-const OBJECT_FIELD: &str = "object";
-const FIELD_FIELD: &str = "field";
 const LENGTH: &str = "length";
 const ZERO: &str = "0";
 const LESS: &str = "<";
 const LESS_OR_EQUAL: &str = "<=";
 const IDENTIFIER: &str = "identifier";
 const FOR: &str = "for_statement";
-const BODY_FIELD: &str = "body";
-const UPDATE_FIELD: &str = "update";
 const DECIMAL: &str = "decimal_integer_literal";
 const UPDATE: &str = "update_expression";
 const METHODS: &[&str] = &[

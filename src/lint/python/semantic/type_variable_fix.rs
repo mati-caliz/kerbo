@@ -10,10 +10,10 @@ use crate::lint::python::Report;
 use crate::lint::python::ast::{COMMENT, DECORATED, NAME_FIELD, named, text};
 use crate::lint::python::fix_edits::point_of;
 use crate::rules::PythonRule;
+use crate::syntax::fields::TYPE_PARAMETERS_FIELD;
 
 const TYPING: &str = "typing";
 const SELF: &str = "Self";
-const TYPE_PARAMETERS_FIELD: &str = "type_parameters";
 const LINE_FEED: u8 = b'\n';
 
 // La variable de tipo de un PYI019: un `X = TypeVar(...)` o un parámetro de tipo del método.

@@ -7,10 +7,10 @@ use crate::lint::python::ast::{
     IDENTIFIER, KEYWORD_ARGUMENT, LAMBDA, NAME_FIELD, OBJECT_FIELD, TRUE, VALUE_FIELD, named, text,
 };
 use crate::lint::python::semantic::qualified::qualified_name;
+use crate::syntax::fields::PARAMETERS_FIELD;
 
 const SUPER: &str = "super";
 const CLASS_CELL: &str = "__class__";
-const PARAMETERS_FIELD: &str = "parameters";
 const DECORATOR: &str = "decorator";
 const POSITIONAL_SEPARATOR: &str = "positional_separator";
 const NAMED_PARAMETERS: [&str; 2] = ["typed_parameter", "identifier"];

@@ -143,7 +143,7 @@ impl Search<'_, '_> {
     }
 }
 
-fn qualified_candidates(summary: &JavaSummary, simple: &str) -> Vec<String> {
+pub(super) fn qualified_candidates(summary: &JavaSummary, simple: &str) -> Vec<String> {
     let mut found: Vec<String> = summary
         .imports
         .iter()

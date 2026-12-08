@@ -7,6 +7,7 @@ use crate::lint::python::ast::{RIGHT_FIELD, named, text};
 use crate::lint::python::branches::equivalent;
 use crate::lint::python::codegen;
 use crate::lint::python::fix_edits::{Parentheses, commented_unsafe, remove_argument};
+use crate::syntax::fields::OPERATOR_FIELD;
 
 const ELEMENT_SEPARATOR: &str = ", ";
 const ASYNC_PREFIX: &str = "Async";
@@ -19,7 +20,6 @@ const NONE_LITERAL: &str = "none";
 const NONE_WORD: &str = "None";
 const UNION_TYPE: &str = "union_type";
 const BINARY_OPERATOR: &str = "binary_operator";
-const OPERATOR_FIELD: &str = "operator";
 const BIT_OR: &str = "|";
 const WRAPPERS: [&str; 2] = ["type", "parenthesized_expression"];
 const STATEMENT_PARENTS: [&str; 2] = ["module", "block"];

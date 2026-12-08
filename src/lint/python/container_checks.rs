@@ -12,6 +12,9 @@ use super::fix_edits::commented_unsafe;
 use super::statement_removal::delete_statement;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, ARGUMENT_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, OPERATOR_FIELD,
+};
 
 const IF: &str = "if_statement";
 const CONDITIONAL: &str = "conditional_expression";
@@ -19,11 +22,6 @@ const SLICE: &str = "slice";
 const UNARY: &str = "unary_operator";
 const INTEGER: &str = "integer";
 const PASS: &str = "pass_statement";
-const CONDITION_FIELD: &str = "condition";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
 const COLON: &str = ":";
 const MINUS: &str = "-";
 const ENDSWITH: &str = "endswith";

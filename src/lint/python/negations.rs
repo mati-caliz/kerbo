@@ -7,15 +7,13 @@ use super::ast::{
 use super::codegen;
 use crate::fix::Fix;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, CONSEQUENCE_FIELD, OPERATORS_FIELD};
 
 const EQUAL: &str = "==";
 const NOT_EQUAL: &str = "!=";
-const ARGUMENT_FIELD: &str = "argument";
-const OPERATORS_FIELD: &str = "operators";
 const NEGATED_COMPARISONS: [(&str, PythonRule); 2] = [("==", PythonRule::SIM201), ("!=", PythonRule::SIM202)];
 const IF: &str = "if_statement";
 const RAISE: &str = "raise_statement";
-const CONSEQUENCE_FIELD: &str = "consequence";
 const STATEMENT_SUFFIX: &str = "_statement";
 const COMPARISON_DUNDERS: [&str; 6] = ["__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"];
 const SCOPE_OWNERS: [&str; 7] = [

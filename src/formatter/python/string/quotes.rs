@@ -26,6 +26,16 @@ fn next_is(characters: &mut Peekable<Chars<'_>>, expected: char) -> bool {
     characters.peek() == Some(&expected)
 }
 
+// Después de una comilla preferida: si sigue otra y con ella el contenido termina o llega una
+// tercera, las comillas chocan con las del cierre.
+fn closes_quote_run(characters: &mut Peekable<Chars<'_>>, preferred: char) -> bool {
+    if !next_is(characters, preferred) {
+        return false;
+    }
+    characters.next();
+    characters.peek().is_none() || next_is(characters, preferred)
+}
+
 // Si el contenido de una cadena de comillas triples tiene tres comillas preferidas seguidas, o
 // termina con una o dos.
 fn triple_quoted_contains(content: &str, preferred: char) -> bool {
@@ -40,14 +50,7 @@ fn triple_quoted_contains(content: &str, preferred: char) -> bool {
         if character != preferred {
             continue;
         }
-        if characters.peek().is_none() {
-            return true;
-        }
-        if !next_is(&mut characters, preferred) {
-            continue;
-        }
-        characters.next();
-        if characters.peek().is_none() || next_is(&mut characters, preferred) {
+        if characters.peek().is_none() || closes_quote_run(&mut characters, preferred) {
             return true;
         }
     }
@@ -66,14 +69,7 @@ fn raw_contains(text: &str, preferred: char, is_triple_quoted: bool) -> bool {
         if character != preferred {
             continue;
         }
-        if !is_triple_quoted || characters.peek().is_none() {
-            return true;
-        }
-        if !next_is(&mut characters, preferred) {
-            continue;
-        }
-        characters.next();
-        if characters.peek().is_none() || next_is(&mut characters, preferred) {
+        if !is_triple_quoted || characters.peek().is_none() || closes_quote_run(&mut characters, preferred) {
             return true;
         }
     }

@@ -9,6 +9,7 @@ use crate::lint::python::Report;
 use crate::lint::python::ast::{ATTRIBUTE, COMMENT, IDENTIFIER, TUPLE, named, text, unparenthesized};
 use crate::lint::python::fix_edits::pad;
 use crate::rules::PythonRule;
+use crate::syntax::fields::CAUSE_FIELD;
 
 // `os_error_alias` de ruff: nombres viejos de `OSError`.
 const OS_ERROR_ALIASES: [&str; 8] = [
@@ -23,7 +24,6 @@ const OS_ERROR_ALIASES: [&str; 8] = [
 ];
 // `timeout_error_alias` de ruff para Python 3.11: nombres viejos de `TimeoutError`.
 const TIMEOUT_ERROR_ALIASES: [&str; 2] = ["socket.timeout", "asyncio.TimeoutError"];
-const CAUSE_FIELD: &str = "cause";
 const OS_ERROR: &str = "OSError";
 const TIMEOUT_ERROR: &str = "TimeoutError";
 const BUILTINS_PREFIX: &str = "builtins.";

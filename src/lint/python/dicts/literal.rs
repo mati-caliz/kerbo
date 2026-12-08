@@ -5,13 +5,12 @@ use super::super::ast::{
     unparenthesized,
 };
 use super::super::escapes::part_value;
+use crate::syntax::fields::{ARGUMENT_FIELD, OPERATOR_FIELD};
 
 const INTEGER: &str = "integer";
 const FLOAT: &str = "float";
 const ELLIPSIS: &str = "ellipsis";
 const UNARY: &str = "unary_operator";
-const OPERATOR_FIELD: &str = "operator";
-const ARGUMENT_FIELD: &str = "argument";
 const DIGIT_SEPARATOR: char = '_';
 const IMAGINARY: [char; 2] = ['j', 'J'];
 const RADIXES: [(&str, u32); 3] = [("0x", 16), ("0o", 8), ("0b", 2)];

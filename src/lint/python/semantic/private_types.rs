@@ -10,15 +10,14 @@ use crate::lint::python::ast::{
 };
 use crate::lint::python::statement_removal::delete_statement_only;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{SUPERCLASSES_FIELD, TYPE_FIELD};
 
 const PRIVATE_PREFIX: char = '_';
 const TYPE_VARIABLES: [&str; 3] = ["TypeVar", "ParamSpec", "TypeVarTuple"];
 const PROTOCOL: &str = "Protocol";
-const SUPERCLASSES_FIELD: &str = "superclasses";
 const TYPED_DICT: &str = "TypedDict";
 const TYPE_ALIAS: &str = "TypeAlias";
 const TYPE_ALIAS_STATEMENT: &str = "type_alias_statement";
-const TYPE_FIELD: &str = "type";
 
 // PYI018 (un `TypeVar`, `ParamSpec` o `TypeVarTuple` privado que nadie usa), PYI046 (un protocolo),
 // PYI047 (un alias de tipo) y PYI049 (un `TypedDict`). Avisan en el nombre. Fuera de un stub, PYI047 y

@@ -7,19 +7,15 @@ use super::ast::{
 };
 use super::methods::method_kind;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ARGUMENT_FIELD, BODY_FIELD, FUNCTION_FIELD, OPERATOR_FIELD, PARAMETERS_FIELD};
 
 const RETURN: &str = "return_statement";
 const RAISE: &str = "raise_statement";
 const PASS: &str = "pass_statement";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
 const ELLIPSIS: &str = "ellipsis";
-const BODY_FIELD: &str = "body";
-const FUNCTION_FIELD: &str = "function";
 const NOT_IMPLEMENTED_NAMES: [&str; 2] = ["NotImplementedError", "NotImplemented"];
 const DECORATOR: &str = "decorator";
-const PARAMETERS_FIELD: &str = "parameters";
-const ARGUMENT_FIELD: &str = "argument";
-const OPERATOR_FIELD: &str = "operator";
 const INIT: &str = "__init__";
 const NONE_LITERAL: &str = "none";
 const INTEGER: &str = "integer";

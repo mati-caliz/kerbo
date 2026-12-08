@@ -33,6 +33,7 @@ use crate::lint::python::ast::{
 };
 use crate::lint::python::escapes::text_value;
 use crate::rules::PythonRule;
+use crate::syntax::fields::SUBSCRIPT_FIELD;
 
 const RANGE: &str = "range";
 const PARENTHESIZED: &str = "parenthesized_expression";
@@ -47,7 +48,6 @@ const DICTIONARY_SPLAT: &str = "dictionary_splat";
 const LIST_COMPREHENSION: &str = "list_comprehension";
 const POP: &str = "pop";
 const SEQUENCE_BUILDERS: [&str; 2] = ["tuple", "list"];
-const SUBSCRIPT_FIELD: &str = "subscript";
 const ARGUMENTS_KIND: &str = "argument_list";
 const RADIX_PREFIXES: [&str; 6] = ["0x", "0X", "0o", "0O", "0b", "0B"];
 const ZERO_DIGITS: [char; 2] = ['0', '_'];

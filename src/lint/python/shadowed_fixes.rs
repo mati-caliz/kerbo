@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 use super::Report;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ALIAS_FIELD, LEFT_FIELD, MODULE_NAME_FIELD, NAME_FIELD};
 
 const FUNCTION: &str = "function_definition";
 const CLASS: &str = "class_definition";
@@ -14,10 +15,6 @@ const ALIASED_IMPORT: &str = "aliased_import";
 const IMPORT_FROM: &str = "import_from_statement";
 const DOTTED_NAME: &str = "dotted_name";
 const FOR: &str = "for_statement";
-const NAME_FIELD: &str = "name";
-const LEFT_FIELD: &str = "left";
-const ALIAS_FIELD: &str = "alias";
-const MODULE_NAME_FIELD: &str = "module_name";
 const OPEN_PARENTHESIS: char = '(';
 // Los arreglos que escriben una llamada a un builtin: ruff no los ofrece si el nombre está tapado
 // (`has_builtin_binding`).

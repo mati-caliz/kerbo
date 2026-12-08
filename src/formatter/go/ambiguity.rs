@@ -1,6 +1,7 @@
 use tree_sitter::Node;
 
 use crate::syntax::descendants;
+use crate::syntax::fields::{BODY_FIELD, TYPE_FIELD};
 
 const COMPOSITE: &str = "composite_literal";
 const UNARY: &str = "unary_expression";
@@ -15,7 +16,6 @@ const POSTFIX_OPERANDS: &[(&str, &str)] = &[
     ("slice_expression", "operand"),
     ("type_assertion_expression", "operand"),
 ];
-const TYPE_FIELD: &str = "type";
 const NAMED_TYPES: &[&str] = &["type_identifier", "qualified_type", "generic_type"];
 // Los campos de cada sentencia que van antes de su llave: ahí la llave abre el cuerpo. En un `for`,
 // todo lo que no es el cuerpo.
@@ -26,7 +26,6 @@ const HEADER_FIELDS: &[(&str, &[&str])] = &[
 ];
 const HEADER_CLAUSES: &[&str] = &["for_clause", "range_clause"];
 const FOR: &str = "for_statement";
-const BODY_FIELD: &str = "body";
 // Lo que encierra un literal entre delimitadores propios: ahí Go sí lo lee como literal.
 const ENCLOSING: &[&str] = &[
     "parenthesized_expression",

@@ -7,6 +7,7 @@ use crate::lint::python::ast::{
     COMMENT, IDENTIFIER, LAMBDA, LEFT_FIELD, RIGHT_FIELD, named, string_prefix, text, unparenthesized,
 };
 use crate::rules::PythonRule;
+use crate::syntax::fields::{BODY_FIELD, NAME_FIELD, PARAMETERS_FIELD};
 
 const FOR: &str = "for_statement";
 const FOR_IN: &str = "for_in_clause";
@@ -16,10 +17,7 @@ const COMPREHENSIONS: [&str; 4] = [
     "dictionary_comprehension",
     "generator_expression",
 ];
-const PARAMETERS_FIELD: &str = "parameters";
-const BODY_FIELD: &str = "body";
 const DEFAULTED_PARAMETERS: [&str; 2] = ["default_parameter", "typed_default_parameter"];
-const NAME_FIELD: &str = "name";
 const TYPED_PARAMETER: &str = "typed_parameter";
 const SET: &str = "set";
 const LITERALS: [&str; 7] = [

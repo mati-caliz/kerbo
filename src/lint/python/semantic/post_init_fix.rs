@@ -8,11 +8,10 @@ use crate::lint::python::ast::{
     NAME_FIELD, TYPE_FIELD, VALUE_FIELD, named, text,
 };
 use crate::lint::python::fix_edits::point_of;
+use crate::syntax::fields::{DEFINITION_FIELD, TYPE_PARAMETERS_FIELD};
 
 const DATACLASSES: &str = "dataclasses";
 const INIT_VAR: &str = "InitVar";
-const TYPE_PARAMETERS_FIELD: &str = "type_parameters";
-const DEFINITION_FIELD: &str = "definition";
 const LINE_FEED: u8 = b'\n';
 const HORIZONTAL_SPACE: &[u8] = b" \t";
 

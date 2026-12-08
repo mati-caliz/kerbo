@@ -31,15 +31,13 @@ use crate::lint::python::semantic::expressions::Expressions;
 use crate::lint::python::semantic::statements::Statements;
 use crate::lint::python::semantic::targets::Targets;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{
+    DEFINITION_FIELD, PARAMETERS_FIELD, RETURN_TYPE_FIELD, SUPERCLASSES_FIELD, TYPE_PARAMETERS_FIELD,
+};
 
 const OBJECT_BUILTIN: &str = "object";
-const DEFINITION_FIELD: &str = "definition";
 const DECORATOR: &str = "decorator";
-const PARAMETERS_FIELD: &str = "parameters";
-const TYPE_PARAMETERS_FIELD: &str = "type_parameters";
 const PRIVATE_PREFIX: char = '_';
-const SUPERCLASSES_FIELD: &str = "superclasses";
-const RETURN_TYPE_FIELD: &str = "return_type";
 const GLOBAL_STATEMENT: &str = "global_statement";
 const DEFAULTED: [&str; 2] = ["default_parameter", "typed_default_parameter"];
 const TYPED: [&str; 2] = ["typed_parameter", "typed_default_parameter"];

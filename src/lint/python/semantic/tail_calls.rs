@@ -15,6 +15,7 @@ use crate::lint::python::ast::{
 };
 use crate::lint::python::escapes::text_value;
 use crate::rules::PythonRule;
+use crate::syntax::fields::{ALIAS_FIELD, BODY_FIELD, PARAMETERS_FIELD, VALUE_FIELD};
 
 const TYPE_VARIABLES: [&str; 4] = ["TypeVar", "ParamSpec", "TypeVarTuple", "NewType"];
 const NAME_KEYWORD: &str = "name";
@@ -23,8 +24,6 @@ const MAP: &str = "map";
 const WRAPPERS: [&str; 3] = ["list", "set", "dict"];
 const DICT: &str = "dict";
 const LIST_LITERAL: &str = "list";
-const PARAMETERS_FIELD: &str = "parameters";
-const BODY_FIELD: &str = "body";
 const BIN: &str = "bin";
 const COUNT: &str = "count";
 const ONE: &str = "1";
@@ -40,8 +39,6 @@ const EXCEPTION: &str = "exception";
 const LOGGING: &str = "logging";
 const EXCEPT_CLAUSES: [&str; 2] = ["except_clause", "except_group_clause"];
 const AS_PATTERN: &str = "as_pattern";
-const ALIAS_FIELD: &str = "alias";
-const VALUE_FIELD: &str = "value";
 const BLOCKING_SLEEP: &str = "time.sleep";
 const PROCESS_WAITS: [&str; 5] = ["os.wait", "os.wait3", "os.wait4", "os.waitid", "os.waitpid"];
 const PY_PATH: &str = "py.path.local";

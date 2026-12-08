@@ -4,6 +4,7 @@ use super::java::children;
 use super::java_tokens::Lines;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
+use crate::syntax::fields::{ALTERNATIVE_FIELD, BODY_FIELD, CONSEQUENCE_FIELD};
 use crate::syntax::named_children;
 
 const OPEN_CURLY: &str = "{";
@@ -19,7 +20,6 @@ const TYPE_BODIES: &[&str] = &[
 ];
 const ENUM_BODY: &str = "enum_body";
 const ANONYMOUS_CLASS: &str = "object_creation_expression";
-const BODY_FIELD: &str = "body";
 const BODY_OWNERS: &[&str] = &[
     "method_declaration",
     "constructor_declaration",
@@ -36,8 +36,6 @@ const BODY_OWNERS: &[&str] = &[
 ];
 const BLOCK_CHILD_OWNERS: &[&str] = &["finally_clause", "static_initializer", "switch_rule"];
 const IF: &str = "if_statement";
-const CONSEQUENCE_FIELD: &str = "consequence";
-const ALTERNATIVE_FIELD: &str = "alternative";
 const ELSE: &str = "else";
 const SWITCH_GROUP: &str = "switch_block_statement_group";
 const SWITCH_LABEL: &str = "switch_label";
