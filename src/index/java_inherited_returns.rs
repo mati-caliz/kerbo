@@ -71,6 +71,14 @@ fn simple_name(annotation: &str) -> &str {
         .unwrap_or(annotation)
 }
 
+// La declaración que empieza exactamente en esa línea y columna.
+pub(super) fn declaration_at(summary: &JavaSummary, line: usize, column: usize) -> Option<&Declaration> {
+    summary
+        .declarations
+        .iter()
+        .find(|declaration| declaration.position.line == line && declaration.position.column == column)
+}
+
 // Si el método que está en esa posición redefine a uno del proyecto que declara no nulo lo que
 // devuelve (`@NonNull`, o una marca `@NullMarked`), y el de abajo no dice nada: IntelliJ le hereda
 // el contrato. Sólo con clases del proyecto.
@@ -80,11 +88,7 @@ pub(super) fn overrides_non_null_return(
     summary: &JavaSummary,
     (line, column): (usize, usize),
 ) -> bool {
-    let Some(declaration) = summary
-        .declarations
-        .iter()
-        .find(|declaration| declaration.position.line == line && declaration.position.column == column)
-    else {
+    let Some(declaration) = declaration_at(summary, line, column) else {
         return false;
     };
     let owner = &declaration.owner.name;

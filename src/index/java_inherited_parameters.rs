@@ -1,5 +1,5 @@
 use super::java::{Declaration, JavaSummary};
-use super::java_inherited_returns::has_same_signature;
+use super::java_inherited_returns::{declaration_at, has_same_signature};
 use super::java_nullness::{ProjectTypes, project_lineage};
 use super::java_parameter_nullness::ParameterNullness;
 use crate::jvm::library::Library;
@@ -13,11 +13,7 @@ pub(super) fn overrides_nullable_parameter(
     summary: &JavaSummary,
     (line, column, index): (usize, usize, usize),
 ) -> bool {
-    let Some(declaration) = summary
-        .declarations
-        .iter()
-        .find(|declaration| declaration.position.line == line && declaration.position.column == column)
-    else {
+    let Some(declaration) = declaration_at(summary, line, column) else {
         return false;
     };
     let owner = &declaration.owner.name;
