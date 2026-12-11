@@ -1621,10 +1621,10 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   crea uno lo pierde. Pendiente: medir spring-boot.
 - `DataFlowIssue` (`data-flow-issue`, `null-argument`, `already-assigned`, `failing-call`,
   `nullable-return` y `redundant-nullable`): commons-lang 131 de 141 y junit4 17 de 19 (`failing-call` 15 de 15), ninguno
-  de más en los dos. En guava, 854 de los 972 (492 `data-flow-issue`, 312 `null-argument`, 25
+  de más en los dos. En guava, 858 de los 972 (492 `data-flow-issue`, 316 `null-argument`, 25
   `failing-call`, 24 `nullable-return`, 1 `redundant-nullable`), con 3
   `null-argument` de más en LocalCacheTest (el `entry` que sale de `getEntry`, ver abajo). En jenkins
-  (2026-12-11) 1180 de 1258 (1051 `data-flow-issue`, 103 `null-argument`, 9 `already-assigned`, 10
+  (2026-12-11) 1183 de 1258 (1053 `data-flow-issue`, 104 `null-argument`, 9 `already-assigned`, 10
   `nullable-return`, 7 `redundant-nullable`) con
   9 de más: correlaciones que IntelliJ sigue partiendo estados y contratos inferidos
   (`if (!isValidData(data)) return null;`). Un campo `final` (no `transient`) que la declaración,
@@ -1638,7 +1638,12 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   (`DescriptorImpl`): sumaron 8 en jenkins, ninguno de más. Una llamada sin
   argumentos que no es getter comparada con null (`node.toComputer() != null ? node.toComputer()...`)
   sólo queda recordada si el método es puro, y un argumento que lee un campo (`j.jenkins`) elige la
-  sobrecarga del proyecto por su tipo (`getItem(String, ItemGroup, Class)`): 5 más. La tanda anterior sumó 158: una variable que el archivo no
+  sobrecarga del proyecto por su tipo (`getItem(String, ItemGroup, Class)`): 5 más. El flujo recorre
+  también los constructores (antes se salteaban enteros) y sigue `super(...)` al constructor de la
+  clase de arriba con sus argumentos de tipo (`super(referent, queue)` de los `Finalizable*Reference`
+  de guava); un método `@Nullable` cuyo cuerpo es `return p == null ? p : ...` no devuelve null si
+  recibe otra llamada no nula (`Util.intern(s.substring(1))`), como el contrato `null -> null` de
+  IntelliJ: 3 más en jenkins y 4 en guava. La tanda anterior sumó 158: una variable que el archivo no
   declara es un campo heredado (`j` de la clase de test de arriba, también desde una anónima) y la
   raíz sigue por varios campos (`r.jenkins.pluginManager`); el casteo de una llamada nula usado como
   receptor (`((FreeStyleProject) j.jenkins.getItem(n)).getBuilds()`); un literal de clase elige la

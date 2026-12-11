@@ -37,7 +37,12 @@ pub(super) fn library_substituted_non_null(
         return None;
     }
     let variables = class_variables(library, class)?;
-    let (declaring, methods) = library.declared_overloads(class, &argument.name, argument.arity)?;
+    let method_name = if argument.is_constructor {
+        CONSTRUCTOR
+    } else {
+        argument.name.as_str()
+    };
+    let (declaring, methods) = library.declared_overloads(class, method_name, argument.arity)?;
     let declaring_variables = declaring
         .signature
         .as_deref()

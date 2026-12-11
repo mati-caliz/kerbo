@@ -9,6 +9,7 @@ use crate::syntax::fields::{ARGUMENTS_FIELD, NAME_FIELD, OBJECT_FIELD, PARAMETER
 use crate::syntax::named_children;
 
 const INVOCATION: &str = "method_invocation";
+const CREATION: &str = "object_creation_expression";
 const IDENTIFIER: &str = "identifier";
 const TYPE_ARGUMENTS: &str = "type_arguments";
 const ANNOTATED_TYPE: &str = "annotated_type";
@@ -18,6 +19,11 @@ const NULLABLE: &str = "Nullable";
 const METHOD: &str = "method_declaration";
 const MEMBER_BODIES: &[&str] = &["class_body", "interface_body", "enum_body_declarations"];
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
+const EXPLICIT_CONSTRUCTOR: &str = "explicit_constructor_invocation";
+const CONSTRUCTOR_FIELD: &str = "constructor";
+const SUPER: &str = "super";
+const SUPERCLASS_FIELD: &str = "superclass";
+const CLASS: &str = "class_declaration";
 
 // Los argumentos de tipo con que se declara el receptor de una llamada (`Multiset<String> ms` en
 // `ms.setCount(null, 1, 0)`) y lo que dice de nulos el código que llama. Bajo `@NullMarked`, un
@@ -49,6 +55,17 @@ pub enum ArgumentNullness {
 }
 
 pub fn receiver_arguments(call: Node<'_>, source: &[u8]) -> ReceiverArguments {
+    let constructed = super_constructor_type(call).or_else(|| {
+        call.child_by_field_name(TYPE_FIELD)
+            .filter(|_| call.kind() == CREATION)
+    });
+    if let Some(written) = constructed {
+        return ReceiverArguments {
+            marking: null_marking_of(call, source),
+            arguments: arguments_of(call, written, source),
+            ..ReceiverArguments::default()
+        };
+    }
     let Some(object) = call
         .child_by_field_name(OBJECT_FIELD)
         .filter(|_| call.kind() == INVOCATION)
@@ -149,4 +166,21 @@ fn has_named_children(node: Node<'_>) -> bool {
     named_children(node)
         .iter()
         .any(|child| !COMMENTS.contains(&child.kind()))
+}
+
+// La clase que extiende la que encierra un `super(...)`, como está escrita (con sus argumentos de
+// tipo): el constructor al que llama.
+pub fn super_constructor_type(call: Node<'_>) -> Option<Node<'_>> {
+    let calls_super = call.kind() == EXPLICIT_CONSTRUCTOR
+        && call.child_by_field_name(OBJECT_FIELD).is_none()
+        && call
+            .child_by_field_name(CONSTRUCTOR_FIELD)
+            .is_some_and(|keyword| keyword.kind() == SUPER);
+    if !calls_super {
+        return None;
+    }
+    let class = std::iter::successors(call.parent(), Node::parent).find(|node| node.kind() == CLASS)?;
+    named_children(class.child_by_field_name(SUPERCLASS_FIELD)?)
+        .into_iter()
+        .next()
 }

@@ -99,6 +99,9 @@ pub(super) fn write_declaration(writer: &mut Writer, declaration: &Declaration) 
     writer.list(declaration.returned_field.as_slice(), |writer, field| {
         writer.text(field);
     });
+    writer.list(declaration.null_forwarded.as_slice(), |writer, parameter| {
+        writer.text(parameter);
+    });
     write_flag(writer, declaration.purity == Purity::Pure);
 }
 
@@ -176,43 +179,46 @@ pub(super) fn read_declaration(reader: &mut Reader<'_>) -> Result<Declaration, C
             RETURN_TYPE_REFERENCE => ReturnType::Reference,
             _ => return Err(Corrupt),
         },
-        parameters: reader.list(|reader| {
-            Ok(Parameter {
-                name: reader.text()?,
-                position: read_position(reader)?,
-                nullness: match reader.number()? {
-                    NULLNESS_UNANNOTATED => ParameterNullness::Unannotated,
-                    NULLNESS_NULLABLE => ParameterNullness::Nullable,
-                    NULLNESS_NON_NULL => ParameterNullness::NonNull,
-                    NULLNESS_NULLABLE_VARIABLE => ParameterNullness::NullableVariable,
-                    _ => return Err(Corrupt),
-                },
-                dereferenced: match reader.number()? {
-                    DEREFERENCED_NO => Dereferenced::No,
-                    DEREFERENCED_ALWAYS => Dereferenced::Always,
-                    DEREFERENCED_FIRST => Dereferenced::AlwaysFirst,
-                    _ => return Err(Corrupt),
-                },
-                reading: if read_flag(reader)? {
-                    Reading::Read
-                } else {
-                    Reading::Unread
-                },
-                type_name: reader.text()?,
-                type_variable: read_flag(reader)?,
-                accepts_null: read_flag(reader)?,
-                type_arguments: read_type_arguments(reader)?,
-            })
-        })?,
+        parameters: reader.list(read_parameter)?,
         annotations: reader.list(Reader::text)?,
         owner: read_owner(reader)?,
         fail_clauses: reader.list(|reader| reader.list(read_constraint))?,
         returned_field: reader.list(Reader::text)?.into_iter().next(),
+        null_forwarded: reader.list(Reader::text)?.into_iter().next(),
         purity: if read_flag(reader)? {
             Purity::Pure
         } else {
             Purity::Impure
         },
+    })
+}
+
+fn read_parameter(reader: &mut Reader<'_>) -> Result<Parameter, Corrupt> {
+    Ok(Parameter {
+        name: reader.text()?,
+        position: read_position(reader)?,
+        nullness: match reader.number()? {
+            NULLNESS_UNANNOTATED => ParameterNullness::Unannotated,
+            NULLNESS_NULLABLE => ParameterNullness::Nullable,
+            NULLNESS_NON_NULL => ParameterNullness::NonNull,
+            NULLNESS_NULLABLE_VARIABLE => ParameterNullness::NullableVariable,
+            _ => return Err(Corrupt),
+        },
+        dereferenced: match reader.number()? {
+            DEREFERENCED_NO => Dereferenced::No,
+            DEREFERENCED_ALWAYS => Dereferenced::Always,
+            DEREFERENCED_FIRST => Dereferenced::AlwaysFirst,
+            _ => return Err(Corrupt),
+        },
+        reading: if read_flag(reader)? {
+            Reading::Read
+        } else {
+            Reading::Unread
+        },
+        type_name: reader.text()?,
+        type_variable: read_flag(reader)?,
+        accepts_null: read_flag(reader)?,
+        type_arguments: read_type_arguments(reader)?,
     })
 }
 

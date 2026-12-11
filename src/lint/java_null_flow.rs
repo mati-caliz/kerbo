@@ -28,6 +28,8 @@ pub use super::java_null_origin::{Dereference, NullFlow, NullOrigin, NullReturn}
 pub(super) const IDENTIFIER: &str = "identifier";
 pub(super) const INVOCATION: &str = "method_invocation";
 const CREATION: &str = "object_creation_expression";
+const EXPLICIT_CONSTRUCTOR: &str = "explicit_constructor_invocation";
+const CONSTRUCTOR_BODY: &str = "constructor_body";
 pub(super) const PARENTHESIZED: &str = "parenthesized_expression";
 pub(super) const UNARY: &str = "unary_expression";
 pub(super) const BINARY: &str = "binary_expression";
@@ -141,7 +143,7 @@ impl Analysis<'_, '_> {
         let kind = node.kind();
         let field = |name: &str| node.child_by_field_name(name);
         match kind {
-            BLOCK => named_children(node)
+            BLOCK | CONSTRUCTOR_BODY => named_children(node)
                 .into_iter()
                 .filter(|child| !COMMENTS.contains(&child.kind()))
                 .try_fold(state, |current, child| self.statement(child, current)),
@@ -181,7 +183,7 @@ impl Analysis<'_, '_> {
                 .find(|child| !COMMENTS.contains(&child.kind()))
                 .map(|condition| branch_states(self, condition, state.clone()).0)
                 .or(Some(state)),
-            SWITCH => Some(self.expression(node, state)),
+            SWITCH | EXPLICIT_CONSTRUCTOR => Some(self.expression(node, state)),
             kind if TRY_STATEMENTS.contains(&kind) => self.try_statement(node, state),
             kind if EXITS.contains(&kind) => {
                 self.exit(node, &state);
@@ -370,7 +372,7 @@ impl Analysis<'_, '_> {
         {
             current = self.expression(child, current);
         }
-        if kind == INVOCATION || kind == CREATION {
+        if kind == INVOCATION || kind == CREATION || kind == EXPLICIT_CONSTRUCTOR {
             current = passed(self, node, current);
         }
         let asserted = asserted_present(node, self.source);

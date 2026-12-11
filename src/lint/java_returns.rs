@@ -2,7 +2,10 @@ use tree_sitter::Node;
 
 use super::java::text;
 use super::java_constants::literal_value;
-use crate::syntax::fields::{BODY_FIELD, FIELD_FIELD, OBJECT_FIELD, TYPE_FIELD};
+use crate::syntax::fields::{
+    ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, FIELD_FIELD, LEFT_FIELD, OBJECT_FIELD,
+    OPERATOR_FIELD, RIGHT_FIELD, TYPE_FIELD,
+};
 use crate::syntax::{descendants, named_children};
 
 const VOID: &str = "void_type";
@@ -21,6 +24,10 @@ const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 const IDENTIFIER: &str = "identifier";
 const FIELD_ACCESS: &str = "field_access";
 const THIS: &str = "this";
+const TERNARY: &str = "ternary_expression";
+const NULL: &str = "null_literal";
+const EQUALS: &str = "==";
+const NOT_EQUALS: &str = "!=";
 
 // La forma del tipo que devuelve un método: sólo una referencia puede ser null.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,19 +94,7 @@ pub fn returned(method: Node<'_>, source: &[u8]) -> Returns {
 // El campo que devuelve un getter simple, cuyo cuerpo es sólo `return campo;` o `return this.campo;`:
 // IntelliJ lee la llamada como el campo.
 pub fn returned_field(declaration: Node<'_>, source: &[u8]) -> Option<String> {
-    let body = declaration.child_by_field_name(BODY_FIELD)?;
-    let mut statements = named_children(body)
-        .into_iter()
-        .filter(|statement| !COMMENTS.contains(&statement.kind()));
-    let (Some(statement), None) = (statements.next(), statements.next()) else {
-        return None;
-    };
-    if statement.kind() != RETURN {
-        return None;
-    }
-    let value = named_children(statement)
-        .into_iter()
-        .find(|child| !COMMENTS.contains(&child.kind()))?;
+    let value = single_returned_value(declaration)?;
     let field = match value.kind() {
         IDENTIFIER => value,
         FIELD_ACCESS
@@ -112,6 +107,55 @@ pub fn returned_field(declaration: Node<'_>, source: &[u8]) -> Option<String> {
         _ => return None,
     };
     Some(text(field, source).to_owned())
+}
+
+// El parámetro de un cuerpo que es sólo `return p == null ? p : valor;` (o `? null :`, o la
+// condición al revés): IntelliJ le infiere `null -> null`, y con un argumento no nulo un método
+// `@Nullable` así no devuelve null (`Util.intern(s.substring(1))`).
+pub fn null_forwarded_parameter(declaration: Node<'_>, source: &[u8]) -> Option<String> {
+    let value = single_returned_value(declaration)?;
+    if value.kind() != TERNARY {
+        return None;
+    }
+    let condition = value.child_by_field_name(CONDITION_FIELD)?;
+    let operator = text(condition.child_by_field_name(OPERATOR_FIELD)?, source);
+    let compared = [LEFT_FIELD, RIGHT_FIELD]
+        .iter()
+        .filter_map(|field| condition.child_by_field_name(field))
+        .collect::<Vec<_>>();
+    let [left, right] = compared.as_slice() else {
+        return None;
+    };
+    let checked = match (left.kind(), right.kind()) {
+        (IDENTIFIER, NULL) => *left,
+        (NULL, IDENTIFIER) => *right,
+        _ => return None,
+    };
+    let when_null = match operator {
+        EQUALS => value.child_by_field_name(CONSEQUENCE_FIELD)?,
+        NOT_EQUALS => value.child_by_field_name(ALTERNATIVE_FIELD)?,
+        _ => return None,
+    };
+    let parameter = text(checked, source);
+    let forwards =
+        when_null.kind() == NULL || (when_null.kind() == IDENTIFIER && text(when_null, source) == parameter);
+    forwards.then(|| parameter.to_owned())
+}
+
+fn single_returned_value(declaration: Node<'_>) -> Option<Node<'_>> {
+    let body = declaration.child_by_field_name(BODY_FIELD)?;
+    let mut statements = named_children(body)
+        .into_iter()
+        .filter(|statement| !COMMENTS.contains(&statement.kind()));
+    let (Some(statement), None) = (statements.next(), statements.next()) else {
+        return None;
+    };
+    if statement.kind() != RETURN {
+        return None;
+    }
+    named_children(statement)
+        .into_iter()
+        .find(|child| !COMMENTS.contains(&child.kind()))
 }
 
 // Si IntelliJ infiere puro el método (aproximado por el cuerpo): su resultado se recuerda como el de

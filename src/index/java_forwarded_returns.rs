@@ -8,6 +8,7 @@ use crate::jvm::library::Library;
 use crate::jvm::null_results::returns_null_for_null;
 use crate::lint::java_calls::Body;
 use crate::lint::java_chains::{Chain, ChainRoot};
+use crate::lint::java_null_flow::NullOrigin;
 
 const QUALIFIER_SEPARATOR: char = '.';
 
@@ -23,7 +24,7 @@ pub(super) fn forwards_null(
     if chain.forwarded.is_empty() {
         return false;
     }
-    let returned = returned_parameter(types, library, summary, chain);
+    let returned = parameter_position(types, library, summary, (chain, returned_position));
     let library_class = called_library_class(types, library, summary, chain);
     if returned.is_none() && library_class.is_none() {
         return false;
@@ -71,11 +72,11 @@ fn library_returns_null_for_null(library: &Library, class: &str, chain: &Chain, 
 
 // La posición del parámetro que devuelven todas las sobrecargas que la llamada puede elegir: en la
 // clase que la encierra (o una de arriba) o, si no, en la de un `import static`.
-fn returned_parameter(
+fn parameter_position(
     types: &ProjectTypes<'_>,
     library: &Library,
     summary: &JavaSummary,
-    chain: &Chain,
+    (chain, position_in): (&Chain, fn(&Declaration) -> Option<usize>),
 ) -> Option<usize> {
     let ([step], ChainRoot::Class(innermost)) = (chain.steps.as_slice(), &chain.root) else {
         return None;
@@ -88,22 +89,45 @@ fn returned_parameter(
             let imported = imported_owner(types, library, summary, &step.name)?;
             project_candidates(types, library, &imported, step)
         })?;
-    let mut positions = candidates
-        .iter()
-        .map(|(_, declaration)| returned_position(declaration));
+    let mut positions = candidates.iter().map(|(_, declaration)| position_in(declaration));
     let first = positions.next().flatten()?;
     positions.all(|other| other == Some(first)).then_some(first)
 }
 
 fn returned_position(declaration: &Declaration) -> Option<usize> {
+    closed_parameter(declaration, declaration.returned_field.as_deref()?)
+}
+
+fn null_forwarded_position(declaration: &Declaration) -> Option<usize> {
+    closed_parameter(declaration, declaration.null_forwarded.as_deref()?)
+}
+
+fn closed_parameter(declaration: &Declaration, name: &str) -> Option<usize> {
     if declaration.inference == NullInference::Overridable || declaration.body != Body::Written {
         return None;
     }
-    let returned = declaration.returned_field.as_deref()?;
     declaration
         .parameters
         .iter()
-        .position(|parameter| parameter.name == returned)
+        .position(|parameter| parameter.name == name)
+}
+
+// Una llamada a un método con contrato `null -> null` cuyo argumento en ese lugar es otra llamada
+// que no devuelve null: IntelliJ da el resultado por no nulo aunque el método sea `@Nullable`.
+pub(super) fn present_for_present(
+    types: &ProjectTypes<'_>,
+    library: &Library,
+    summary: &JavaSummary,
+    chain: &Chain,
+) -> bool {
+    let Some(position) = parameter_position(types, library, summary, (chain, null_forwarded_position)) else {
+        return false;
+    };
+    chain.forwarded.iter().any(|(index, origin)| {
+        *index == position
+            && matches!(origin, NullOrigin::Call(_))
+            && !may_be_null(types, library, summary, origin)
+    })
 }
 
 fn project_class(

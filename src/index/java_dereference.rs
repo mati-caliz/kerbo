@@ -1,6 +1,6 @@
 use super::java::{Declaration, JavaSummary, NullInference, Position, Purity, lint_at};
 use super::java_chain_walk::{ArgumentAncestors, chain_class, nullable_steps};
-use super::java_forwarded_returns::forwards_null;
+use super::java_forwarded_returns::{forwards_null, present_for_present};
 use super::java_inherited_returns::overrides_nullable;
 use super::java_lambda_parameters::lambda_parameter_class;
 use super::java_member_types::{follow_fields, member_type, unresolved};
@@ -84,7 +84,9 @@ pub(super) fn may_return_null(
     chain: &Chain,
 ) -> bool {
     let nullable = nullable_steps(types, library, summary, chain);
-    (nullable.len() == chain.steps.len() && nullable.last() == Some(&true))
+    (nullable.len() == chain.steps.len()
+        && nullable.last() == Some(&true)
+        && !present_for_present(types, library, summary, chain))
         || forwards_null(types, library, summary, chain)
 }
 

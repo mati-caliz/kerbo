@@ -8,7 +8,7 @@ use super::java_exact_receivers::ExactReceivers;
 use super::java_lambda_returns::{LambdaReturn, lambda_returns_in};
 use super::java_nested_arguments::{NestedNull, ReferenceArgument, enclosing_argument, reference_argument};
 pub use super::java_null_origin::ArgumentShape;
-use super::java_receiver_arguments::ReceiverArguments;
+use super::java_receiver_arguments::{ReceiverArguments, super_constructor_type};
 use super::java_receivers::{Receiver, StaticImports, Variables, simple_type_name, variable_types};
 use crate::lint::java::call_arguments;
 use crate::syntax::fields::{
@@ -321,7 +321,14 @@ pub(super) fn call_target(
                 receiver: Receiver::Type(name),
             })
         }
-        _ => None,
+        _ => super_constructor_type(call).map(|superclass| {
+            let name = simple_type_name(text(superclass, source));
+            CallTarget {
+                name: name.clone(),
+                is_constructor: true,
+                receiver: Receiver::Type(name),
+            }
+        }),
     }
 }
 

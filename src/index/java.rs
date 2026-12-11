@@ -35,7 +35,7 @@ use crate::lint::java_pmd_suppressions::{SuppressedSpan, suppressed_spans};
 use crate::lint::java_receivers::{Receiver, Variables, variable_types};
 use crate::lint::java_resources::ResourceCandidate;
 pub use crate::lint::java_returns::Purity;
-use crate::lint::java_returns::{purity_of, returned_field};
+use crate::lint::java_returns::{null_forwarded_parameter, purity_of, returned_field};
 use crate::lint::java_sequenced_collection::SequencedCandidate;
 use crate::lint::java_size_is_empty::{SizeCandidate, array_methods, chained_candidates};
 use crate::lint::java_throws::MethodThrows;
@@ -111,6 +111,7 @@ pub struct Declaration {
     pub fail_clauses: Vec<Clause>,
     pub return_nullness: ReturnNullness,
     pub returned_field: Option<String>,
+    pub null_forwarded: Option<String>,
     pub purity: Purity,
 }
 
@@ -298,6 +299,7 @@ fn declaration_of(callable: Callable<'_>, scope: &str, source: &[u8]) -> Declara
         fail_clauses,
         return_nullness: return_nullness(method, source),
         returned_field: method.and_then(|declaration| returned_field(declaration, source)),
+        null_forwarded: method.and_then(|declaration| null_forwarded_parameter(declaration, source)),
         purity: purity_of(method),
         name: callable.name,
         scope: scope.to_owned(),
