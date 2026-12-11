@@ -12,7 +12,7 @@ kerbo osv-download                # baja la base de OSV para usar --osv=offline 
 kerbo baseline                    # acepta lo que ya hay: desde ahora sólo se reporta lo nuevo
 kerbo fix                         # aplica de una vez todos los arreglos mecánicos
 kerbo fix --dry-run --rule unused-import src  # sólo muestra el parche, de una regla y una carpeta
-kerbo fmt                         # formatea los .go igual que gofmt, sin tener Go instalado
+kerbo fmt                         # formatea los .go como gofmt y los .py como ruff format
 kerbo fmt --check                 # no escribe: lista los que cambiarían
 kerbo explain cognitive-complexity  # por qué existe una regla y cómo se arregla
 ```
@@ -60,15 +60,18 @@ no se escribió porque el arreglo dejaba algo nuevo y `2` si algo no se pudo lee
 
 ## Formatear
 
-`kerbo fmt` reescribe los archivos `.go` con el formato de gofmt, sin tener Go instalado: usalo en
-lugar de `gofmt -w` (o de `gofmt -l` con `--check`) en el hook, en el editor y en CI. No es una
-imitación a ojo: arma el mismo árbol que `go/parser` y lo imprime con un port de `go/printer`, y
-está medido contra gofmt 1.27 sobre 19.144 archivos (el detalle en
-[Paridad](paridad.md#go-contra-golangci-lint)). Por ahora sólo Go; los demás lenguajes se suman
-cuando su salida sea idéntica a la de su formateador.
+`kerbo fmt` reescribe los archivos `.go` con el formato de gofmt, sin tener Go instalado, y los
+`.py` con el de `ruff format`, sin tener ruff: usalo en lugar de `gofmt -w` y `ruff format` (o de
+`gofmt -l` y `ruff format --check` con `--check`) en el hook, en el editor y en CI. No es una
+imitación a ojo: arma el mismo árbol que `go/parser` o que el parser de ruff y lo imprime con un
+port de `go/printer` o de `ruff_python_formatter`. Está medido contra gofmt 1.27 sobre 19.144
+archivos y contra ruff 0.17.4 sobre 14.001 (el detalle en
+[Paridad](paridad.md#go-contra-golangci-lint) y en [Python contra ruff](paridad.md#python-contra-ruff)).
+Los `.pyi` todavía no se formatean. Los demás lenguajes se suman cuando su salida sea idéntica a la
+de su formateador.
 
 Sin rutas formatea el directorio actual, con las mismas exclusiones que `kerbo check`. Un archivo
-con un error de sintaxis queda como está y se avisa con la línea, igual que con gofmt. Cada archivo
+con un error de sintaxis queda como está y se avisa con la línea, igual que con gofmt y ruff. Cada archivo
 se escribe entero a un temporal que después se renombra. `--check` no escribe nada y lista los
 archivos que cambiarían. Sale con `0` si todo quedó formateado (o ya lo estaba), `1` si `--check`
 encontró alguno sin formatear y `2` si algún archivo no se pudo leer, escribir o parsear.

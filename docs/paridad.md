@@ -31,6 +31,11 @@ biblioteca estándar de CPython (unos 11.000 archivos y 15.900 avisos). Las úni
 las de archivos que tree-sitter-python no parsea (ahí kerbo no corre las reglas de alcance) y E902,
 que es un error de lectura y no una regla.
 
+`kerbo fmt` contra `ruff format` 0.17.4: salida idéntica en 13.990 de los 14.001 archivos de
+requests, fastapi, flask, django, pydantic, sqlalchemy, ipython, ansible, sympy y `cpython/Lib`,
+medidos tres veces: como están, con CRLF y sobre la salida de ruff (la segunda pasada). Los 11 que
+deja como están tienen errores de sintaxis, y ruff tampoco los formatea.
+
 ## TypeScript y JavaScript contra ESLint
 
 En TypeScript y JavaScript, kerbo hace las reglas de `@eslint/js` recommended y de

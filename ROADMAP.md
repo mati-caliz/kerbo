@@ -1894,7 +1894,7 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   - Ver si conviene usar `tsrs_lint` para las reglas con tipos, en vez de portarlas, midiendo
     paridad contra typescript-eslint igual que las demás.
 
-### 13. Formateo propio (Go idéntico a gofmt; faltan Python, JS/TS y Java)
+### 13. Formateo propio (Go idéntico a gofmt y Python a ruff; faltan JS/TS y Java)
 
 - Lenguaje por lenguaje, y sólo cuando la salida sea idéntica a la de la herramienta actual.
 - Go (2026-10-22; la primera versión la armó un agente en una rama aparte que quedó cortada):
@@ -1936,8 +1936,7 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
     Docker `fmt-parity`: ahí están las tres versiones del corpus y lo que gofmt deja de cada una,
     porque las rutas no entran en el largo máximo de Windows. El script que desordena se perdió con
     la rama del agente; el corpus desordenado quedó en el volumen, que es la única copia.
-- Python (2026-11-19, en curso): `kerbo fmt --python` (opción oculta hasta cerrar la paridad)
-  formatea los `.py` con un port de `ruff_python_formatter` 0.17.4: desde tree-sitter se arma un
+- Python (2026-11-19, por defecto desde 2026-12-11): `kerbo fmt` formatea los `.py` con un port de `ruff_python_formatter` 0.17.4: desde tree-sitter se arma un
   AST igual al de ruff (`src/formatter/python/`: conversión, trivia, reparto y escritura de
   comentarios, expresiones, cadenas, sentencias) y se imprime con un port del impresor de
   `ruff_formatter` (`src/formatter/document/`).
@@ -1966,10 +1965,10 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
     Docker `fmt-parity-python`, en tres versiones: el corpus como está, con CRLF y lo que deja ruff
     formateado otra vez (la segunda pasada). 0 distintos en las tres y los mismos 11 archivos
     como están en cada una.
-  - Lo que sigue: **decisión de Matías**: sacar `hide = true` de `--python` o formatear los `.py`
-    por defecto como los `.go`; después documentarlo en `docs/uso.md` y `docs/paridad.md`. Más
-    adelante Prettier (JS/TS) y google-java-format (Java), cada uno con su corpus medido antes de
-    recomendarlo.
+  - Desde 2026-12-11 los `.py` se formatean por defecto, como los `.go` (se sacó la opción oculta
+    `--python`). Los `.pyi` todavía no: falta medirlos contra ruff.
+- Lo que sigue: Prettier (JS/TS) y google-java-format (Java), cada uno con su corpus medido antes
+  de recomendarlo.
 - Con el formateador, compilar los tests con cobertura queda al borde de los 1,5 GB del gate: sin
   la caché caliente lo mata el límite de memoria (SIGKILL). Pasa, pero hay que ganar margen
   (partir el crate o bajar la información de depuración de los tests) antes de que crezca más.

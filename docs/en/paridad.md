@@ -31,6 +31,11 @@ CPython standard library (about 11,000 files and 15,900 findings). The only ones
 tree-sitter-python cannot parse (there kerbo skips the scope rules) and E902, which is a read error
 rather than a rule.
 
+`kerbo fmt` against `ruff format` 0.17.4: identical output on 13,990 of the 14,001 files of
+requests, fastapi, flask, django, pydantic, sqlalchemy, ipython, ansible, sympy and `cpython/Lib`,
+measured three times: as they are, with CRLF and on ruff's own output (the second pass). The 11 it
+leaves as they were have syntax errors, and ruff does not format them either.
+
 ## TypeScript and JavaScript against ESLint
 
 In TypeScript and JavaScript, kerbo runs the rules of `@eslint/js` recommended and of

@@ -35,7 +35,7 @@ pub fn run(
     let (files, mut failures) = identities(&arguments.paths, &config);
     let formattable: Vec<(FileIdentity, Formatter)> = files
         .into_iter()
-        .filter_map(|file| formatter_of(&file, arguments.python).map(|formatter| (file, formatter)))
+        .filter_map(|file| formatter_of(&file).map(|formatter| (file, formatter)))
         .collect();
     let write = !arguments.check;
     let results: Vec<(&FileIdentity, Result<Formatted, ScanFailure>)> = formattable
@@ -97,9 +97,7 @@ fn report_notices(
     writeln!(terminal.log, "kerbo: {}", lang.notice(&Notice::Format(summary)))
 }
 
-// El formateador de Python está en construcción: sólo corre con el flag oculto `--python`, hasta
-// que su salida sea idéntica a la de `ruff format` en el corpus.
-fn formatter_of(file: &FileIdentity, with_python: bool) -> Option<Formatter> {
+fn formatter_of(file: &FileIdentity) -> Option<Formatter> {
     let language = Language::from_path(&file.absolute)?;
     if language == Language::Go {
         return Some(format_go);
@@ -109,7 +107,7 @@ fn formatter_of(file: &FileIdentity, with_python: bool) -> Option<Formatter> {
             .absolute
             .extension()
             .is_some_and(|extension| extension == PYTHON_EXTENSION);
-    (with_python && is_python_source).then_some(format_python)
+    is_python_source.then_some(format_python)
 }
 
 fn format_file(file: &FileIdentity, formatter: Formatter, write: bool) -> Result<Formatted, ScanFailure> {

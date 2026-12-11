@@ -12,7 +12,7 @@ kerbo osv-download                # download the OSV database to use --osv=offli
 kerbo baseline                    # accept what is already there: from now on only new problems
 kerbo fix                         # apply every mechanical fix at once
 kerbo fix --dry-run --rule unused-import src  # only show the patch, for one rule and one folder
-kerbo fmt                         # format .go files exactly like gofmt, without Go installed
+kerbo fmt                         # format .go files like gofmt and .py files like ruff format
 kerbo fmt --check                 # write nothing: list the ones that would change
 kerbo explain cognitive-complexity  # why a rule exists and how to fix it
 ```
@@ -62,15 +62,17 @@ fix left something new and `2` if something could not be read or written.
 
 ## Formatting
 
-`kerbo fmt` rewrites `.go` files with gofmt's format, without Go installed: use it instead of
-`gofmt -w` (or `gofmt -l`, with `--check`) in the hook, in the editor and in CI. It is not an
-approximation: it builds the same tree as `go/parser` and prints it with a port of `go/printer`,
-and it is measured against gofmt 1.27 on 19,144 files (the details are in
-[Parity](paridad.md#go-against-golangci-lint)). Only Go for now; the other languages are added
-once their output is identical to their formatter's.
+`kerbo fmt` rewrites `.go` files with gofmt's format, without Go installed, and `.py` files with
+`ruff format`'s, without ruff: use it instead of `gofmt -w` and `ruff format` (or `gofmt -l` and
+`ruff format --check`, with `--check`) in the hook, in the editor and in CI. It is not an
+approximation: it builds the same tree as `go/parser` or ruff's parser and prints it with a port of
+`go/printer` or `ruff_python_formatter`. It is measured against gofmt 1.27 on 19,144 files and
+against ruff 0.17.4 on 14,001 (the details are in [Parity](paridad.md#go-against-golangci-lint) and
+in [Python against ruff](paridad.md#python-against-ruff)). `.pyi` files are not formatted yet. The
+other languages are added once their output is identical to their formatter's.
 
 Without paths it formats the current directory, with the same exclusions as `kerbo check`. A file
-with a syntax error is left as it was and reported with its line, just like gofmt does. Each file
+with a syntax error is left as it was and reported with its line, just like gofmt and ruff do. Each file
 is written whole to a temporary file that is then renamed. `--check` writes nothing and lists the
 files that would change. It exits with `0` if everything was formatted (or already was), `1` if
 `--check` found an unformatted file and `2` if a file could not be read, written or parsed.

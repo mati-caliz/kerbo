@@ -76,7 +76,7 @@ kerbo="${KERBO}"
 for version in orig crlf second; do
   rm -rf "/v/kerbo_${version}"
   cp -a "/v/${version}" "/v/kerbo_${version}"
-  (cd "/v/kerbo_${version}" && "${kerbo}" fmt --python . >"/v/kerbo_${version}.log" 2>&1) || true
+  (cd "/v/kerbo_${version}" && "${kerbo}" fmt . >"/v/kerbo_${version}.log" 2>&1) || true
   sed -n 's#^kerbo: \(.*\.py\):[0-9]*: .*quedó como estaba$#\1#p' "/v/kerbo_${version}.log" | sed 's#^\./##' | sort -u >"/v/untouched_${version}.txt"
   { diff -rq "/v/ruff_${version}" "/v/kerbo_${version}" || true; } |
     sed -n "s#^Files /v/ruff_${version}/\(.*\) and .* differ\$#\1#p" | sort >"/v/differ_${version}.txt"
