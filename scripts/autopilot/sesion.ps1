@@ -11,8 +11,8 @@ en .parity\autopilot\bucle\.
   .\scripts\autopilot\sesion.ps1                      # carril principal, en la carpeta kerbo
   .\scripts\autopilot\sesion.ps1 -Carril b            # otro carril, en ..\kerbo-b
   .\scripts\autopilot\sesion.ps1 -Etapa 14            # una etapa fija
-  .\scripts\autopilot\sesion.ps1 -Modelo sonnet       # otro modelo que Fable
-  .\scripts\autopilot\sesion.ps1 -Esfuerzo high       # otro esfuerzo que el bajo
+  .\scripts\autopilot\sesion.ps1 -Modelo fable        # otro modelo que Opus 5.5
+  .\scripts\autopilot\sesion.ps1 -Esfuerzo high       # otro esfuerzo que el medio
   .\scripts\autopilot\sesion.ps1 -Continuo            # sin intervención
 #>
 param(
@@ -31,8 +31,8 @@ $Paridad = Join-Path $Principal '.parity'
 $Tomas = Join-Path $Paridad 'autopilot'
 $Parada = Join-Path $Tomas 'STOP'
 $EtapasExcluidas = @('10')
-$ModeloPorDefecto = 'fable'
-$EsfuerzoPorDefecto = 'low'
+$ModeloPorDefecto = 'claude-opus-5-5'
+$EsfuerzoPorDefecto = 'medium'
 $Registros = Join-Path $Tomas 'bucle'
 $SesionesSinAvanceParaSaltear = 2
 $EsperaInicialTrasErrorEnMinutos = 5
