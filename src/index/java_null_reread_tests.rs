@@ -192,3 +192,47 @@ fn a_nullable_result_passed_to_a_primitive_or_operated_is_unboxed() {
         ["15:16 poll()", "17:17 poll()"]
     );
 }
+
+const CHECKED_CALLS: &str = r#"package app;
+
+import org.jspecify.annotations.Nullable;
+
+final class Registry {
+    static Registry get() {
+        return new Registry();
+    }
+
+    @Nullable Computer find(Node node) {
+        return null;
+    }
+}
+
+abstract class Computer {
+    abstract String name();
+}
+
+final class Node {
+    private @Nullable Computer cached;
+
+    @Nullable Computer toComputer() {
+        return Registry.get().find(this);
+    }
+
+    @Nullable Computer cached() {
+        return cached;
+    }
+
+    String describe() {
+        String looked = toComputer() != null ? toComputer().name() : "";
+        String kept = cached() != null ? cached().name() : "";
+        return looked + kept;
+    }
+}
+"#;
+
+// Comparar con null una llamada sin argumentos que no es un getter sólo la recuerda si el método es
+// puro: `toComputer()` busca en otro objeto y IntelliJ la vuelve a marcar.
+#[test]
+fn a_checked_call_is_remembered_only_when_pure() {
+    assert_eq!(findings_in(CHECKED_CALLS, "data-flow-issue"), ["31:61 name()"]);
+}

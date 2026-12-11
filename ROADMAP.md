@@ -1624,7 +1624,7 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   de más en los dos. En guava, 854 de los 972 (492 `data-flow-issue`, 312 `null-argument`, 25
   `failing-call`, 24 `nullable-return`, 1 `redundant-nullable`), con 3
   `null-argument` de más en LocalCacheTest (el `entry` que sale de `getEntry`, ver abajo). En jenkins
-  (2026-12-11) 1175 de 1258 (1046 `data-flow-issue`, 103 `null-argument`, 9 `already-assigned`, 10
+  (2026-12-11) 1180 de 1258 (1051 `data-flow-issue`, 103 `null-argument`, 9 `already-assigned`, 10
   `nullable-return`, 7 `redundant-nullable`) con
   9 de más: correlaciones que IntelliJ sigue partiendo estados y contratos inferidos
   (`if (!isValidData(data)) return null;`). Un campo `final` (no `transient`) que la declaración,
@@ -1635,7 +1635,10 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   proyecto que devuelve una variable de tipo de su clase (`RunT getLastBuild()` de `Job`) devuelve lo
   que le pasan los padres genéricos del receptor (`FreeStyleBuild`), y la cadena sigue por sus
   métodos; un parámetro hereda el `@Nullable` aunque haya varias clases con su nombre simple
-  (`DescriptorImpl`): sumaron 8 en jenkins, ninguno de más. La tanda anterior sumó 158: una variable que el archivo no
+  (`DescriptorImpl`): sumaron 8 en jenkins, ninguno de más. Una llamada sin
+  argumentos que no es getter comparada con null (`node.toComputer() != null ? node.toComputer()...`)
+  sólo queda recordada si el método es puro, y un argumento que lee un campo (`j.jenkins`) elige la
+  sobrecarga del proyecto por su tipo (`getItem(String, ItemGroup, Class)`): 5 más. La tanda anterior sumó 158: una variable que el archivo no
   declara es un campo heredado (`j` de la clase de test de arriba, también desde una anónima) y la
   raíz sigue por varios campos (`r.jenkins.pluginManager`); el casteo de una llamada nula usado como
   receptor (`((FreeStyleProject) j.jenkins.getItem(n)).getBuilds()`); un literal de clase elige la

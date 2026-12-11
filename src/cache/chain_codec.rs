@@ -96,6 +96,10 @@ pub(super) fn write_chain(writer: &mut Writer, chain: &Chain) {
             }
             None => writer.number(ABSENT),
         });
+        writer.list(&step.argument_roots, |writer, (position, root)| {
+            writer.size(*position);
+            write_root(writer, root);
+        });
         writer.list(&step.passed_before, write_null_argument);
         write_flag(writer, step.dereferenced);
     });
@@ -175,6 +179,7 @@ pub(super) fn read_chain(reader: &mut Reader<'_>) -> Result<Chain, Corrupt> {
                 null_arguments: reader.list(Reader::size)?,
                 text_arguments: reader.list(Reader::text)?,
                 argument_types: reader.list(read_optional_text)?,
+                argument_roots: reader.list(|reader| Ok((reader.size()?, read_root(reader)?)))?,
                 passed_before: reader.list(read_null_argument)?,
                 dereferenced: read_flag(reader)?,
             })

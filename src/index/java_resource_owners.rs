@@ -34,6 +34,7 @@ pub(super) fn keeps_its_type(
             null_arguments: Vec::new(),
             text_arguments: Vec::new(),
             argument_types: Vec::new(),
+            argument_roots: Vec::new(),
             passed_before: Vec::new(),
             dereferenced: false,
         });

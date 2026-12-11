@@ -271,6 +271,21 @@ fn cast_receiver_at(invocation: Node<'_>) -> Option<(usize, usize)> {
 }
 
 // El tipo de cada argumento cuando se sabe: una variable con su tipo declarado o un casteo.
+// Los argumentos que leen un campo (`j.jenkins`): su raíz, para que el índice elija la sobrecarga
+// por el tipo del campo.
+pub(super) fn argument_roots(
+    invocation: Node<'_>,
+    source: &[u8],
+    variables: &Variables,
+) -> Vec<(usize, ChainRoot)> {
+    call_arguments(invocation)
+        .into_iter()
+        .enumerate()
+        .filter(|(_, argument)| argument.kind() == FIELD_ACCESS)
+        .filter_map(|(position, argument)| Some((position, receiver_root(argument, source, variables)?)))
+        .collect()
+}
+
 pub(super) fn argument_types(
     invocation: Node<'_>,
     source: &[u8],

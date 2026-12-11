@@ -23,6 +23,13 @@ fn sample_flow() -> NullFlow {
                 null_arguments: vec![0],
                 text_arguments: vec!["java.version".to_owned()],
                 argument_types: vec![Some("String".to_owned()), None],
+                argument_roots: vec![(
+                    1,
+                    ChainRoot::Member {
+                        owners: vec!["SampleTest".to_owned()],
+                        fields: vec!["rule".to_owned(), "jenkins".to_owned()],
+                    },
+                )],
                 passed_before: Vec::new(),
                 dereferenced: true,
             }],

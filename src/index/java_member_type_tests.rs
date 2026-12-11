@@ -356,3 +356,43 @@ fn queue_methods_inherited_by_a_deque_may_return_null() {
         ["8:29 length()", "12:33 length()", "28:21 length()"]
     );
 }
+
+const OVERLOADED_BY_FIELD: &str = r#"package app;
+
+import org.jspecify.annotations.Nullable;
+
+interface Group {}
+
+interface Entry {}
+
+final class Registry implements Group {
+    @Nullable Object find(String name, Group context) {
+        return null;
+    }
+
+    Object find(String name, Entry context) {
+        return new Object();
+    }
+}
+
+final class Rule {
+    Registry registry = new Registry();
+}
+
+final class Use {
+    private final Rule rule = new Rule();
+
+    String use() {
+        return rule.registry.find("a", rule.registry).toString();
+    }
+}
+"#;
+
+// Un argumento que lee un campo elige la sobrecarga por el tipo del campo: `Registry` es un `Group`.
+#[test]
+fn a_field_argument_picks_the_overload_that_accepts_its_type() {
+    assert_eq!(
+        findings_in(OVERLOADED_BY_FIELD, "data-flow-issue"),
+        ["27:55 toString()"]
+    );
+}

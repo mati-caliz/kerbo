@@ -3,12 +3,13 @@ use super::java_dereference::{project_step, resolve_root};
 use super::java_exact_classes::exact_class;
 use super::java_inherited_returns::is_annotated_nullable;
 use super::java_jdk::{is_always_defined, jdk_method};
-use super::java_nullness::{ProjectTypes, Resolved, library_ancestors};
+use super::java_nullness::{ProjectTypes, Resolved, library_ancestors, project_lineage};
 use super::java_optional_returns::with_absent_alternatives;
 use super::java_substituted_returns::returns_nullable_argument;
 use super::java_variable_returns::enclosing_owner;
 use crate::jvm::library::Library;
 use crate::lint::java_chains::{Chain, ChainStep};
+use crate::lint::java_receivers::simple_type_name;
 
 // Por cada paso de la cadena que se pudo resolver en la librería, si devuelve `@Nullable`. El tipo
 // de cada paso sale de la firma del anterior; con sobrecargas del mismo nombre y aridad, sólo si
@@ -50,7 +51,10 @@ fn walk(
         } else {
             &[]
         };
-        let Some((is_nullable, returned)) = next_step(types, library, &current, (step, substituted)) else {
+        let arguments = argument_ancestors(types, library, summary, step);
+        let Some((is_nullable, returned)) =
+            next_step(types, library, &current, (step, substituted, &arguments))
+        else {
             return (nullable, None);
         };
         nullable.push(is_nullable);
@@ -69,11 +73,11 @@ fn next_step(
     types: &ProjectTypes<'_>,
     library: &Library,
     current: &Resolved,
-    (step, substituted): (&ChainStep, &[usize]),
+    (step, substituted, arguments): (&ChainStep, &[usize], &[ArgumentAncestors]),
 ) -> Option<(bool, Option<Resolved>)> {
     let substitutes_null = || returns_nullable_argument(types, library, current, (step, substituted));
     if let Resolved::Project(owner) = current
-        && let Some((is_nullable, returned)) = project_step(types, library, owner, step)
+        && let Some((is_nullable, returned)) = project_step(types, library, owner, (step, arguments))
     {
         return Some((is_nullable || substitutes_null(), returned));
     }
@@ -119,4 +123,34 @@ fn next_step(
                 .map_or(Resolved::Library(returned), Resolved::Project)
         });
     Some((is_nullable, returned))
+}
+
+// Un argumento de la llamada y los nombres simples de su tipo y de todos los de arriba.
+pub(super) type ArgumentAncestors = (usize, Vec<String>);
+
+// Los argumentos que leen un campo (`j.jenkins`), con su tipo resuelto: sirven para descartar las
+// sobrecargas cuyo parámetro no lo acepta.
+fn argument_ancestors(
+    types: &ProjectTypes<'_>,
+    library: &Library,
+    summary: &JavaSummary,
+    step: &ChainStep,
+) -> Vec<ArgumentAncestors> {
+    step.argument_roots
+        .iter()
+        .map(|(position, root)| {
+            let classes = match resolve_root(types, library, summary, root) {
+                Resolved::Project(name) => {
+                    let mut classes = project_lineage(types, library, &name);
+                    classes.extend(library_ancestors(types, library, &name));
+                    classes
+                }
+                Resolved::Library(class) => library.supertypes(&class),
+            };
+            (
+                *position,
+                classes.iter().map(|class| simple_type_name(class)).collect(),
+            )
+        })
+        .collect()
 }

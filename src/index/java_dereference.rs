@@ -1,5 +1,5 @@
 use super::java::{Declaration, JavaSummary, NullInference, Position, Purity, lint_at};
-use super::java_chain_walk::{chain_class, nullable_steps};
+use super::java_chain_walk::{ArgumentAncestors, chain_class, nullable_steps};
 use super::java_forwarded_returns::forwards_null;
 use super::java_inherited_returns::overrides_nullable;
 use super::java_lambda_parameters::lambda_parameter_class;
@@ -17,6 +17,7 @@ use crate::lint::java_chains::{Chain, ChainRoot, ChainStep};
 use crate::lint::java_null_inference::NullArgument;
 use crate::lint::java_nullable_fields::ReturnNullness;
 use crate::lint::java_owner::OwnerKind;
+use crate::lint::java_receivers::simple_type_name;
 use crate::rules::JavaRule;
 
 const QUALIFIER_SEPARATOR: char = '.';
@@ -202,9 +203,9 @@ pub(super) fn project_step(
     types: &ProjectTypes<'_>,
     library: &Library,
     owner: &str,
-    step: &ChainStep,
+    (step, arguments): (&ChainStep, &[ArgumentAncestors]),
 ) -> Option<(bool, Option<Resolved>)> {
-    let candidates = project_candidates(types, library, owner, step)?;
+    let candidates = accepting_arguments(project_candidates(types, library, owner, step)?, arguments);
     let remembered = step.dereferenced
         && candidates
             .iter()
@@ -294,4 +295,28 @@ fn declares_argument_types(declaration: &Declaration, argument_types: &[Option<S
             .zip(parameter)
             .is_none_or(|(argument, parameter)| parameter.type_name == *argument)
     })
+}
+
+// Las sobrecargas cuyo parámetro acepta el tipo de cada argumento conocido; si ninguna, todas.
+fn accepting_arguments<'summary>(
+    candidates: Vec<(&'summary JavaSummary, &'summary Declaration)>,
+    arguments: &[ArgumentAncestors],
+) -> Vec<(&'summary JavaSummary, &'summary Declaration)> {
+    let accepting: Vec<_> = candidates
+        .iter()
+        .copied()
+        .filter(|(_, declaration)| {
+            arguments.iter().all(|(position, classes)| {
+                declaration
+                    .parameters
+                    .get(*position)
+                    .is_none_or(|parameter| classes.contains(&simple_type_name(&parameter.type_name)))
+            })
+        })
+        .collect();
+    if accepting.is_empty() {
+        candidates
+    } else {
+        accepting
+    }
 }

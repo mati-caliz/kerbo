@@ -6,7 +6,7 @@ use super::java::{NAME_FIELD, text};
 use super::java_called_receivers::receiver_facts;
 pub(super) use super::java_chain_uses::argument_count;
 use super::java_chain_uses::{
-    CLASS_LITERAL, argument_types, arguments_of_kind, field_read_at, guarded_by_non_empty,
+    CLASS_LITERAL, argument_roots, argument_types, arguments_of_kind, field_read_at, guarded_by_non_empty,
     nullable_root_arguments, receiver_root, text_arguments, used_by_parent_at,
 };
 use super::java_exact_roots::{ExactRoot, exact_root};
@@ -72,6 +72,7 @@ pub struct ChainStep {
     pub null_arguments: Vec<usize>,
     pub text_arguments: Vec<String>,
     pub argument_types: Vec<Option<String>>,
+    pub argument_roots: Vec<(usize, ChainRoot)>,
     pub passed_before: Vec<NullArgument>,
     pub dereferenced: bool,
 }
@@ -142,7 +143,14 @@ impl NullFacts {
         let (variables, imported) = context;
         self.forget_reassigned(node, source);
         if let Some(checked) = checked_expression(node, source) {
-            self.checked.insert(compact(text(checked, source)));
+            let is_plain_call =
+                checked.kind() == INVOCATION && is_stable_call(checked) && !is_stable_getter(checked, source);
+            let remembered = if is_plain_call {
+                &mut self.dereferenced
+            } else {
+                &mut self.checked
+            };
+            remembered.insert(compact(text(checked, source)));
         }
         if let Some((local, getter)) = getter_local(node, source) {
             self.getter_locals.insert(local, compact(&getter));
@@ -333,6 +341,7 @@ fn walk(
             null_arguments: arguments_of_kind(current, NULL),
             text_arguments: text_arguments(current, source),
             argument_types: argument_types(current, source, variables),
+            argument_roots: argument_roots(current, source, variables),
             passed_before: facts.passed_before(current, source),
             dereferenced: facts.was_dereferenced(current, source),
         });
