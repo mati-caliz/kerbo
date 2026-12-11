@@ -1,11 +1,13 @@
 use super::java::{JavaSummary, Position, lint_at};
 use super::java_dereference::{known_not_null, may_return_null};
+use super::java_inherited_returns::overrides_non_null_return;
 use super::java_lambda_null_returns::lambda_null_returns;
 use super::java_null_arguments::reaches;
 use super::java_nullness::ProjectTypes;
 use crate::jvm::library::Library;
 use crate::lint::LintFinding;
 use crate::lint::java_null_flow::NullReturn;
+use crate::lint::java_owner::NullMarking;
 use crate::rules::JavaRule;
 
 // Calca el "'null' is returned by the method declared as @NullMarked" de DataFlowIssue y su
@@ -31,7 +33,13 @@ pub fn nullable_returns(
     from_flows
         .chain(from_calls)
         .chain(lambda_null_returns(types, library, summary))
-        .filter(|returned| types.is_marked(summary, returned.marking))
+        .filter(|returned| {
+            types.is_marked(summary, returned.marking)
+                || (returned.marking != NullMarking::Unmarked
+                    && returned
+                        .overriding
+                        .is_some_and(|position| overrides_non_null_return(types, library, summary, position)))
+        })
         .map(report)
         .collect()
 }

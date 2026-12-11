@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, text};
+use super::java_inherited_parameters::overriding_position;
 use super::java_null_conditions::{
     always_fails, asserted_condition, asserted_present, branch_states, condition_asserted, if_statement,
     is_logical, without_cast,
@@ -90,6 +91,7 @@ pub(super) struct Analysis<'source, 'context> {
     pub(super) getters: Getters,
     pub(super) correlations: Correlations,
     pub(super) return_marking: Option<NullMarking>,
+    pub(super) overriding: Option<(usize, usize)>,
 }
 
 // Recorre el cuerpo de un método como lo haría IntelliJ, sin compilar: cada variable asignada
@@ -117,6 +119,7 @@ pub fn null_flows(
         getters: Getters::default(),
         correlations: Correlations::default(),
         return_marking: method_marking(method, source),
+        overriding: overriding_position(method, source),
     };
     let entry = seed_nullable_variables(&mut analysis, method);
     analysis.statement(body, entry);

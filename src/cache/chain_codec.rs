@@ -142,6 +142,10 @@ pub(super) fn write_null_return(writer: &mut Writer, returned: &NullReturn) {
     writer.size(returned.line);
     writer.size(returned.column);
     write_marking(writer, returned.marking);
+    writer.list(returned.overriding.as_slice(), |writer, (line, column)| {
+        writer.size(*line);
+        writer.size(*column);
+    });
 }
 
 pub(super) fn read_null_return(reader: &mut Reader<'_>) -> Result<NullReturn, Corrupt> {
@@ -150,6 +154,10 @@ pub(super) fn read_null_return(reader: &mut Reader<'_>) -> Result<NullReturn, Co
         line: reader.size()?,
         column: reader.size()?,
         marking: read_marking(reader)?,
+        overriding: reader
+            .list(|reader| Ok((reader.size()?, reader.size()?)))?
+            .into_iter()
+            .next(),
     })
 }
 

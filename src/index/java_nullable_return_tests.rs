@@ -110,3 +110,41 @@ fn the_package_marks_what_its_methods_return() {
     found.sort();
     assert_eq!(found, ["15:16 convert(a)", "19:16 cached", "27:16 null"]);
 }
+
+const OVERRIDING_RETURN: &str = r"package app;
+
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullUnmarked;
+
+interface Parent {
+    @NonNull Object child();
+}
+
+final class Stub implements Parent {
+    @Override
+    public Object child() {
+        return null;
+    }
+}
+
+final class Free {
+    public Object child() {
+        return null;
+    }
+}
+
+@NullUnmarked
+final class Unmarked implements Parent {
+    @Override
+    public Object child() {
+        return null;
+    }
+}
+";
+
+// Un método que redefine a otro que devuelve `@NonNull` hereda el contrato, salvo en una clase
+// `@NullUnmarked` (guava `LocalCache.LoadingSerializationProxy.delegate`: Qodana no lo marca).
+#[test]
+fn an_overriding_method_inherits_the_non_null_return() {
+    assert_eq!(findings_in(OVERRIDING_RETURN, "nullable-return"), ["13:16 null"]);
+}

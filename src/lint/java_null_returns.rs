@@ -2,6 +2,7 @@ use tree_sitter::Node;
 
 use super::java::{text, unparenthesized};
 use super::java_calls::annotated_with;
+use super::java_inherited_parameters::overriding_position;
 use super::java_null_flow::{Analysis, NULL, NullFlow, NullOrigin, PARENTHESIZED, State};
 use super::java_null_keys::{reread, tracked_key};
 use super::java_null_origin::NullReturn;
@@ -63,16 +64,25 @@ pub(super) fn returned_by_method(expression: Node<'_>, source: &[u8]) -> Option<
         .find(|node| node.kind() == METHOD || node.kind() == LAMBDA)
         .filter(|node| node.kind() == METHOD)?;
     let marking = method_marking(method, source)?;
-    Some(returned(expression, source, marking))
+    Some(returned(
+        expression,
+        source,
+        (marking, overriding_position(method, source)),
+    ))
 }
 
-fn returned(expression: Node<'_>, source: &[u8], marking: NullMarking) -> NullReturn {
+fn returned(
+    expression: Node<'_>,
+    source: &[u8],
+    (marking, overriding): (NullMarking, Option<(usize, usize)>),
+) -> NullReturn {
     let start = expression.start_position();
     NullReturn {
         name: text(expression, source).to_owned(),
         line: one_based(start.row),
         column: one_based(start.column),
         marking,
+        overriding,
     }
 }
 
@@ -92,7 +102,7 @@ pub(super) fn note_return(analysis: &mut Analysis<'_, '_>, statement: Node<'_>, 
     else {
         return;
     };
-    let noted = returned(value, analysis.source, marking);
+    let noted = returned(value, analysis.source, (marking, analysis.overriding));
     if value.kind() == NULL {
         let mut flow = NullFlow::new(NullOrigin::Literal);
         flow.returns.push(noted);

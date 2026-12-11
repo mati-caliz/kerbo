@@ -83,6 +83,7 @@ fn null_returns(lambda: Node<'_>, source: &[u8]) -> Vec<NullReturn> {
                 line: one_based(start.row),
                 column: one_based(start.column),
                 marking,
+                overriding: None,
             }
         })
         .collect()

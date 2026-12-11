@@ -109,6 +109,7 @@ fn null_returns_survive_the_round_trip() {
         line: 20,
         column: 16,
         marking,
+        overriding: Some((19, 5)),
     };
     let literal = NullFlow {
         returns: vec![returned("null", NullMarking::Marked)],
@@ -258,6 +259,7 @@ fn lambdas_returning_null_survive_the_round_trip() {
         line: 73,
         column: 31,
         marking: NullMarking::Marked,
+        overriding: None,
     };
     let lambdas = [
         LambdaReturn {

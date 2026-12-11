@@ -24,8 +24,7 @@ pub(super) fn inherited_parameters(method: Node<'_>, source: &[u8]) -> Vec<Inher
     let Some(name) = method.child_by_field_name(NAME_FIELD) else {
         return Vec::new();
     };
-    let start = name.start_position();
-    let (line, column) = (one_based(start.row), one_based(start.column));
+    let (line, column) = name_position(name);
     named_children_of(method, PARAMETERS_FIELD)
         .into_iter()
         .enumerate()
@@ -44,4 +43,17 @@ pub(super) fn inherited_parameters(method: Node<'_>, source: &[u8]) -> Vec<Inher
 
 fn source_text(node: Node<'_>, source: &[u8]) -> String {
     super::java::text(node, source).to_owned()
+}
+
+fn name_position(name: Node<'_>) -> (usize, usize) {
+    let start = name.start_position();
+    (one_based(start.row), one_based(start.column))
+}
+
+// La posición del nombre de un método con `@Override`: con ella el índice encuentra la declaración.
+pub(super) fn overriding_position(method: Node<'_>, source: &[u8]) -> Option<(usize, usize)> {
+    if method.kind() != METHOD || !annotated_with(method, OVERRIDE, source) {
+        return None;
+    }
+    method.child_by_field_name(NAME_FIELD).map(name_position)
 }

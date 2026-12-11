@@ -1624,7 +1624,7 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   de más en los dos. En guava, 854 de los 972 (492 `data-flow-issue`, 312 `null-argument`, 25
   `failing-call`, 24 `nullable-return`, 1 `redundant-nullable`), con 3
   `null-argument` de más en LocalCacheTest (el `entry` que sale de `getEntry`, ver abajo). En jenkins
-  (2026-11-25) 1155 de 1258 (1030 `data-flow-issue`, 100 `null-argument`, 9 `already-assigned`, 9
+  (2026-12-11) 1157 de 1258 (1030 `data-flow-issue`, 101 `null-argument`, 9 `already-assigned`, 10
   `nullable-return`, 7 `redundant-nullable`) con
   9 de más: correlaciones que IntelliJ sigue partiendo estados y contratos inferidos
   (`if (!isValidData(data)) return null;`). La última tanda sumó 158: una variable que el archivo no
@@ -1633,7 +1633,8 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   receptor (`((FreeStyleProject) j.jenkins.getItem(n)).getBuilds()`); un literal de clase elige la
   sobrecarga que declara `Class` (`ExtensionList.get(Class)` y no `get(int)`); un método sin anotar
   hereda la `@Nullable`/`@CheckForNull` del que redefine con los mismos tipos escritos (no si el
-  nombre simple de su clase es ambiguo); `(fp = fp.getParent()).getRemote()` desreferencia la
+  nombre simple de su clase es ambiguo), y también el retorno `@NonNull` o `@NullMarked` (salvo en
+  una clase `@NullUnmarked`, que Qodana deja sin marcar); `(fp = fp.getParent()).getRemote()` desreferencia la
   variable recién asignada; y un `for (x : algo)` desreferencia lo que recorre (`listFiles` con
   filtro también puede dar null). Un parámetro que el proyecto anota `@NonNull` no admite null
   aunque el método se pueda redefinir (sumó 26 `null-argument`), y `already-assigned` calca el

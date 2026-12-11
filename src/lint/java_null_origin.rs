@@ -20,6 +20,7 @@ pub struct NullReturn {
     pub line: usize,
     pub column: usize,
     pub marking: NullMarking,
+    pub overriding: Option<(usize, usize)>,
 }
 
 // Una variable asignada desde una llamada (`Cache cache = manager.getCache(nombre)`), los usos

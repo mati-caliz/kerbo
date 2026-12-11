@@ -1,4 +1,4 @@
-use super::java::Declaration;
+use super::java::{Declaration, JavaSummary};
 use super::java_library_arguments::NON_NULL_ANNOTATIONS;
 use super::java_nullness::{ProjectTypes, library_ancestors, project_lineage};
 use crate::jvm::library::Library;
@@ -69,4 +69,40 @@ fn simple_name(annotation: &str) -> &str {
         .rsplit(QUALIFIER_SEPARATOR)
         .next()
         .unwrap_or(annotation)
+}
+
+// Si el método que está en esa posición redefine a uno del proyecto que declara no nulo lo que
+// devuelve (`@NonNull`, o una marca `@NullMarked`), y el de abajo no dice nada: IntelliJ le hereda
+// el contrato. Sólo con clases del proyecto.
+pub(super) fn overrides_non_null_return(
+    types: &ProjectTypes<'_>,
+    library: &Library,
+    summary: &JavaSummary,
+    (line, column): (usize, usize),
+) -> bool {
+    let Some(declaration) = summary
+        .declarations
+        .iter()
+        .find(|declaration| declaration.position.line == line && declaration.position.column == column)
+    else {
+        return false;
+    };
+    let owner = &declaration.owner.name;
+    if types.is_ambiguous(owner) {
+        return false;
+    }
+    project_lineage(types, library, owner)
+        .iter()
+        .skip(1)
+        .any(|ancestor| {
+            types.declarations_of(ancestor).any(|(declaring, inherited)| {
+                has_same_signature(inherited, declaration)
+                    && inherited.return_nullness == ReturnNullness::Unannotated
+                    && (inherited
+                        .annotations
+                        .iter()
+                        .any(|annotation| NON_NULL_ANNOTATIONS.contains(&simple_name(annotation)))
+                        || types.is_marked(declaring, inherited.owner.null_marking))
+            })
+        })
 }
