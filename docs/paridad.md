@@ -34,7 +34,8 @@ que es un error de lectura y no una regla.
 `kerbo fmt` contra `ruff format` 0.17.4: salida idéntica en 13.990 de los 14.001 archivos de
 requests, fastapi, flask, django, pydantic, sqlalchemy, ipython, ansible, sympy y `cpython/Lib`,
 medidos tres veces: como están, con CRLF y sobre la salida de ruff (la segunda pasada). Los 11 que
-deja como están tienen errores de sintaxis, y ruff tampoco los formatea.
+deja como están tienen errores de sintaxis, y ruff tampoco los formatea. Los `.pyi`, con las reglas
+de stubs: idénticos en los 5.292 de typeshed, en las mismas tres versiones.
 
 ## TypeScript y JavaScript contra ESLint
 

@@ -6,6 +6,7 @@ mod imports;
 mod match_statement;
 pub mod parameters;
 mod simple;
+mod stub;
 pub mod suite;
 mod type_params;
 mod verbatim;

@@ -8,7 +8,7 @@ use super::fixing::write_atomically;
 use super::{EXIT_CLEAN, EXIT_FAILURE, EXIT_FINDINGS, Terminal, write_error, write_failures};
 use crate::cli::FmtArgs;
 use crate::config::Config;
-use crate::formatter::{Unparsable, format_go, format_python};
+use crate::formatter::{Unparsable, format_go, format_python, format_python_stub};
 use crate::i18n::{FormatNotice, Lang, Notice, Problem};
 use crate::language::Language;
 use crate::rules::FileIdentity;
@@ -17,6 +17,7 @@ use crate::scan::{ScanFailure, identities};
 type Formatter = fn(&str) -> Result<String, Unparsable>;
 
 const PYTHON_EXTENSION: &str = "py";
+const STUB_EXTENSION: &str = "pyi";
 
 #[derive(Debug)]
 enum Formatted {
@@ -102,12 +103,17 @@ fn formatter_of(file: &FileIdentity) -> Option<Formatter> {
     if language == Language::Go {
         return Some(format_go);
     }
-    let is_python_source = language == Language::Python
-        && file
-            .absolute
-            .extension()
-            .is_some_and(|extension| extension == PYTHON_EXTENSION);
-    is_python_source.then_some(format_python)
+    if language != Language::Python {
+        return None;
+    }
+    let extension = file.absolute.extension()?;
+    if extension == PYTHON_EXTENSION {
+        Some(format_python)
+    } else if extension == STUB_EXTENSION {
+        Some(format_python_stub)
+    } else {
+        None
+    }
 }
 
 fn format_file(file: &FileIdentity, formatter: Formatter, write: bool) -> Result<Formatted, ScanFailure> {

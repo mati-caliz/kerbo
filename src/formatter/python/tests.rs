@@ -1,4 +1,4 @@
-use super::format;
+use super::{format, format_stub};
 use crate::formatter::Unparsable;
 
 const STATEMENTS_SOURCE: &str = include_str!("fixtures/statements.py");
@@ -35,6 +35,8 @@ const COMMENT_PLACEMENT_SOURCE: &str = include_str!("fixtures/comment_placement.
 const COMMENT_PLACEMENT_EXPECTED: &str = include_str!("fixtures/comment_placement.ruff");
 const VERBATIM_EDGES_SOURCE: &str = include_str!("fixtures/verbatim2.py");
 const VERBATIM_EDGES_EXPECTED: &str = include_str!("fixtures/verbatim2.ruff");
+const STUBS_SOURCE: &str = include_str!("fixtures/stubs.pyi");
+const STUBS_EXPECTED: &str = include_str!("fixtures/stubs.ruff");
 
 fn first_difference(actual: &str, expected: &str) -> String {
     let mismatch = actual
@@ -205,4 +207,19 @@ fn leaves_untouched_what_is_not_ported_yet() {
     );
     assert_eq!(format("import (\n"), Err(Unparsable::SyntaxError { line: 1 }));
     assert_eq!(format("\u{feff}pass\n").as_deref(), Ok("pass\n"));
+}
+
+#[test]
+fn formats_stub_files_like_ruff() {
+    let actual = format_stub(STUBS_SOURCE).expect("el formateador conoce toda la sintaxis del fixture");
+    assert!(
+        actual == STUBS_EXPECTED,
+        "{}",
+        first_difference(&actual, STUBS_EXPECTED)
+    );
+    assert_eq!(
+        format_stub(STUBS_EXPECTED).as_deref(),
+        Ok(STUBS_EXPECTED),
+        "formatear dos veces cambia"
+    );
 }

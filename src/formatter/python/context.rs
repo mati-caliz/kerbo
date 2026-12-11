@@ -119,6 +119,7 @@ pub struct Formatter<'source> {
     pub interpolated: InterpolatedState,
     pub handled_suppressions: Vec<usize>,
     pub verbatim_ranges: Vec<Span>,
+    pub is_stub: bool,
 }
 
 impl<'source> Formatter<'source> {

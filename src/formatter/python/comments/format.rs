@@ -19,6 +19,7 @@ const NOQA: &str = "noqa";
 const NOSEC: &str = "nosec";
 const TOP_LEVEL_EMPTY_LINES: usize = 2;
 const NESTED_EMPTY_LINES: usize = 1;
+const STUB_EMPTY_LINES: usize = 1;
 
 fn unformatted(comments: &[SourceComment]) -> impl Iterator<Item = &SourceComment> {
     comments.iter().filter(|comment| comment.is_unformatted())
@@ -118,7 +119,9 @@ pub fn empty_lines(f: &mut Formatter<'_>, lines: usize) {
             2 => f.line(LineMode::Empty),
             _ => {
                 f.line(LineMode::Empty);
-                f.line(LineMode::Empty);
+                if !f.is_stub {
+                    f.line(LineMode::Empty);
+                }
             }
         },
         NodeLevel::CompoundStatement => {
@@ -204,22 +207,27 @@ pub fn normalize_comment(comment_text: &str) -> Cow<'_, str> {
     }
 }
 
-const fn expected_empty_lines(f: &Formatter<'_>) -> usize {
-    if f.node_level.is_top_level() {
-        TOP_LEVEL_EMPTY_LINES
-    } else {
-        NESTED_EMPTY_LINES
+const fn expected_empty_lines(f: &Formatter<'_>, nested_in_stub: usize) -> usize {
+    match (f.is_stub, f.node_level.is_top_level()) {
+        (true, true) => STUB_EMPTY_LINES,
+        (true, false) => nested_in_stub,
+        (false, true) => TOP_LEVEL_EMPTY_LINES,
+        (false, false) => NESTED_EMPTY_LINES,
     }
 }
 
 // Después de una función o una clase, un comentario en su propia línea queda separado por las
 // mismas líneas en blanco que una sentencia.
-pub fn empty_lines_before_trailing_comments(f: &mut Formatter<'_>, comments: &[SourceComment]) {
+pub fn empty_lines_before_trailing_comments(
+    f: &mut Formatter<'_>,
+    comments: &[SourceComment],
+    is_class: bool,
+) {
     let Some(comment) = comments.iter().find(|comment| comment.is_own_line()) else {
         return;
     };
     let actual = lines_before(f.source, comment.span.start).saturating_sub(1);
-    for _ in actual..expected_empty_lines(f) {
+    for _ in actual..expected_empty_lines(f, usize::from(is_class)) {
         f.line(LineMode::Empty);
     }
 }
@@ -232,7 +240,7 @@ pub fn empty_lines_after_leading_comments(f: &mut Formatter<'_>, comments: &[Sou
     if actual == 0 {
         return;
     }
-    for _ in actual..expected_empty_lines(f) {
+    for _ in actual..expected_empty_lines(f, 0) {
         f.line(LineMode::Empty);
     }
 }

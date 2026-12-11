@@ -1,4 +1,5 @@
 use super::format_statement;
+use super::stub::{empty_line_between_alternative_blocks, stub_file_empty_lines};
 use super::verbatim::write_if_suppressed;
 use crate::formatter::document::LineMode;
 use crate::formatter::python::ast::{Expr, NodeId, Other, Stmt};
@@ -102,7 +103,7 @@ fn body_of_other<'ast>(f: &Formatter<'ast>, node: NodeId) -> Option<&'ast [NodeI
 }
 
 // `AnyNodeRef::last_child_in_body` de ruff: la última sentencia del último bloque del nodo.
-fn last_child_in_body(f: &Formatter<'_>, node: NodeId) -> Option<NodeId> {
+pub fn last_child_in_body(f: &Formatter<'_>, node: NodeId) -> Option<NodeId> {
     let Some(statement) = f.ast.stmt(node) else {
         return body_of_other(f, node)?.last().copied();
     };
@@ -132,7 +133,7 @@ fn last_child_in_body(f: &Formatter<'_>, node: NodeId) -> Option<NodeId> {
 
 // El último `def` o `class` con que termina la sentencia, bajando por los cuerpos anidados y sin
 // pasar por un nodo que tenga un comentario propio detrás.
-fn trailing_function_or_class_def(f: &Formatter<'_>, preceding: NodeId) -> Option<NodeId> {
+pub fn trailing_function_or_class_def(f: &Formatter<'_>, preceding: NodeId) -> Option<NodeId> {
     let mut current = Some(preceding);
     while let Some(node) = current {
         if f.comments.has_trailing_own_line(node) {
@@ -194,7 +195,7 @@ fn empty_lines(f: &mut Formatter<'_>, lines: usize, kind: SuiteKind) {
         EMPTY_LINE => f.line(LineMode::Empty),
         _ => {
             f.line(LineMode::Empty);
-            if kind == SuiteKind::TopLevel {
+            if kind == SuiteKind::TopLevel && !f.is_stub {
                 f.line(LineMode::Empty);
             }
         }
@@ -238,7 +239,9 @@ fn separate(
     let needs_empty_lines = is_class_or_function_definition(f, following)
         || trailing_function_or_class_def(f, preceding).is_some();
     if needs_empty_lines {
-        if !is_stub_function_without_empty_line(f, preceding, following) {
+        if f.is_stub {
+            stub_file_empty_lines(f, (preceding, following), kind);
+        } else if !is_stub_function_without_empty_line(f, preceding, following) {
             f.line(LineMode::Empty);
             if kind == SuiteKind::TopLevel {
                 f.line(LineMode::Empty);
@@ -249,7 +252,7 @@ fn separate(
     {
         let lines = lines_after(f.source, end_with_trailing_comments(f, preceding));
         f.line(LineMode::Empty);
-        if kind == SuiteKind::TopLevel && lines > EMPTY_LINE {
+        if kind == SuiteKind::TopLevel && lines > EMPTY_LINE && !f.is_stub {
             f.line(LineMode::Empty);
         }
     } else if is_compound_statement(f, preceding) {
@@ -282,7 +285,10 @@ pub fn fmt_suite_child(
 
 fn fmt_first(f: &mut Formatter<'_>, first: NodeId, kind: SuiteKind) -> Formatted<bool> {
     let is_docstring = kind != SuiteKind::Other && is_docstring_statement(f, first);
-    if kind == SuiteKind::Other && is_class_or_function_definition(f, first) && !f.comments.has_leading(first)
+    if kind == SuiteKind::Other
+        && is_class_or_function_definition(f, first)
+        && !f.comments.has_leading(first)
+        && !f.is_stub
     {
         f.line(LineMode::Empty);
     }
@@ -345,6 +351,7 @@ pub fn fmt_suite(f: &mut Formatter<'_>, statements: &[NodeId], kind: SuiteKind) 
         preceding = statements.get(last_index).copied().unwrap_or(following);
         empty_line_after_docstring = false;
     }
+    empty_line_between_alternative_blocks(f, statements, kind);
     f.indent_level = f.indent_level.saturating_sub(1);
     f.node_level = saved_level;
     Ok(())

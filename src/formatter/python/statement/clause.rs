@@ -63,7 +63,7 @@ pub fn clause(
     header(f)?;
     f.token(COLON);
     trailing_comments(f, comments.trailing_colon);
-    let collapses_stub = matches!(kind, SuiteKind::Function | SuiteKind::Class);
+    let collapses_stub = f.is_stub || matches!(kind, SuiteKind::Function | SuiteKind::Class);
     if collapses_stub
         && comments.trailing_colon.is_empty()
         && let Some(ellipsis) = as_only_an_ellipsis(f, body)

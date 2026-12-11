@@ -68,8 +68,8 @@ fix left something new and `2` if something could not be read or written.
 approximation: it builds the same tree as `go/parser` or ruff's parser and prints it with a port of
 `go/printer` or `ruff_python_formatter`. It is measured against gofmt 1.27 on 19,144 files and
 against ruff 0.17.4 on 14,001 (the details are in [Parity](paridad.md#go-against-golangci-lint) and
-in [Python against ruff](paridad.md#python-against-ruff)). `.pyi` files are not formatted yet. The
-other languages are added once their output is identical to their formatter's.
+in [Python against ruff](paridad.md#python-against-ruff)). `.pyi` files get ruff's stub rules (fewer
+blank lines, `...` bodies on the same line), measured on typeshed's 5,292. The other languages are added once their output is identical to their formatter's.
 
 Without paths it formats the current directory, with the same exclusions as `kerbo check`. A file
 with a syntax error is left as it was and reported with its line, just like gofmt and ruff do. Each file

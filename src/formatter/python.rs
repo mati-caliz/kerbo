@@ -71,10 +71,15 @@ fn fmt_module(f: &mut Formatter<'_>, module: NodeId) -> Formatted {
 // que se imprime con un port de su impresor. Está en construcción: un archivo con sintaxis que
 // todavía no se portó queda como está.
 pub fn format(source: &str) -> Result<String, Unparsable> {
-    format_without_byte_order_mark(source.strip_prefix(BYTE_ORDER_MARK).unwrap_or(source))
+    format_without_byte_order_mark(source.strip_prefix(BYTE_ORDER_MARK).unwrap_or(source), false)
 }
 
-fn format_without_byte_order_mark(source: &str) -> Result<String, Unparsable> {
+// Un `.pyi`: ruff lo formatea con las reglas de stubs de black, con menos líneas en blanco.
+pub fn format_stub(source: &str) -> Result<String, Unparsable> {
+    format_without_byte_order_mark(source.strip_prefix(BYTE_ORDER_MARK).unwrap_or(source), true)
+}
+
+fn format_without_byte_order_mark(source: &str, is_stub: bool) -> Result<String, Unparsable> {
     let tree = parse(&renamed_type_calls(source))?;
     let root = tree.root_node();
     let comment_ranges = comment_ranges_of(source, root);
@@ -101,6 +106,7 @@ fn format_without_byte_order_mark(source: &str) -> Result<String, Unparsable> {
         interpolated: InterpolatedState::Outside,
         handled_suppressions: Vec::new(),
         verbatim_ranges: Vec::new(),
+        is_stub,
     };
     fmt_module(&mut formatter, module).map_err(|unsupported| unsupported_at(source, unsupported))?;
     if let Some(unwritten) = comments.first_unformatted() {

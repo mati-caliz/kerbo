@@ -7,7 +7,7 @@ use tree_sitter::{Node, Tree};
 use crate::syntax::descendants;
 
 pub use go::format as format_go;
-pub use python::format as format_python;
+pub use python::{format as format_python, format_stub as format_python_stub};
 
 const FIRST_LINE: usize = 1;
 const NO_TREE: Unparsable = Unparsable::SyntaxError { line: FIRST_LINE };

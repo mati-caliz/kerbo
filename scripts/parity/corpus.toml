@@ -216,3 +216,8 @@ uso = "migraciones de Rails contra squawk"
 url = "https://github.com/discourse/discourse.git"
 commit = "bbf7ae277c0ea932887bf64ca6e0383d0c8ce088"
 uso = "migraciones de Rails contra squawk"
+
+[repos.typeshed]
+url = "https://github.com/python/typeshed.git"
+commit = "6bdc5e9f89d36b2b4d4c25781709adc8c8591963"
+uso = "formateo de .pyi contra ruff"

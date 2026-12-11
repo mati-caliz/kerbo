@@ -67,7 +67,8 @@ imitación a ojo: arma el mismo árbol que `go/parser` o que el parser de ruff y
 port de `go/printer` o de `ruff_python_formatter`. Está medido contra gofmt 1.27 sobre 19.144
 archivos y contra ruff 0.17.4 sobre 14.001 (el detalle en
 [Paridad](paridad.md#go-contra-golangci-lint) y en [Python contra ruff](paridad.md#python-contra-ruff)).
-Los `.pyi` todavía no se formatean. Los demás lenguajes se suman cuando su salida sea idéntica a la
+Los `.pyi` se formatean con las reglas de stubs de ruff (menos líneas en blanco, cuerpos de `...` en
+la misma línea), medidas sobre los 5.292 de typeshed. Los demás lenguajes se suman cuando su salida sea idéntica a la
 de su formateador.
 
 Sin rutas formatea el directorio actual, con las mismas exclusiones que `kerbo check`. Un archivo

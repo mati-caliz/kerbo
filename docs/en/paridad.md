@@ -34,7 +34,8 @@ rather than a rule.
 `kerbo fmt` against `ruff format` 0.17.4: identical output on 13,990 of the 14,001 files of
 requests, fastapi, flask, django, pydantic, sqlalchemy, ipython, ansible, sympy and `cpython/Lib`,
 measured three times: as they are, with CRLF and on ruff's own output (the second pass). The 11 it
-leaves as they were have syntax errors, and ruff does not format them either.
+leaves as they were have syntax errors, and ruff does not format them either. `.pyi` files, with the
+stub rules: identical on all 5,292 of typeshed, in the same three versions.
 
 ## TypeScript and JavaScript against ESLint
 

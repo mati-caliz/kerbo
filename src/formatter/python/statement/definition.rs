@@ -184,6 +184,7 @@ fn fmt_definition(
         (body, kind),
         header,
     )?;
-    empty_lines_before_trailing_comments(f, comments.trailing(statement));
+    let is_class = matches!(f.ast.stmt(statement), Some(Stmt::ClassDef { .. }));
+    empty_lines_before_trailing_comments(f, comments.trailing(statement), is_class);
     Ok(())
 }

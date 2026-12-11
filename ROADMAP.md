@@ -1974,7 +1974,12 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
     formateado otra vez (la segunda pasada). 0 distintos en las tres y los mismos 11 archivos
     como están en cada una.
   - Desde 2026-12-11 los `.py` se formatean por defecto, como los `.go` (se sacó la opción oculta
-    `--python`). Los `.pyi` todavía no: falta medirlos contra ruff.
+    `--python`).
+  - `.pyi` (2026-12-11): las reglas de stubs de ruff (`stub_file_empty_lines`, la línea en blanco
+    después de una clase anidada, una línea en blanco como mucho al nivel del módulo, cualquier
+    cuerpo de sólo `...` en la misma línea), en `src/formatter/python/statement/stub.rs`.
+    **Paridad completa: 5.292 de 5.292 archivos de typeshed, 0 distintos** en las tres versiones
+    (`FMT_STUBS=1 scripts/parity/python/fmt_measure.sh`, volumen `fmt-parity-pyi`).
 - Lo que sigue: Prettier (JS/TS) y google-java-format (Java), cada uno con su corpus medido antes
   de recomendarlo.
 - Con el formateador, compilar los tests con cobertura queda al borde de los 1,5 GB del gate: sin

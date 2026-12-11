@@ -1,0 +1,95 @@
+import sys
+from typing import overload
+
+import os
+
+x: int
+
+y: int
+
+class A: ...
+class B: ...
+
+@final
+class C: ...
+
+class D:
+    x: int
+    class Nested: ...
+
+    def method(self) -> None: ...
+    @overload
+    def g(self, a: int) -> int: ...
+    @overload
+    def g(self, a: str) -> str: ...
+    def h(self): ...
+    class Nested2:
+        y: int
+
+    z: int
+    # trailing comment of D
+
+def f(): ...
+def g(): ...
+def h(): ...
+
+# leading comment
+def k(): ...
+
+if sys.version_info >= (3, 10):
+    class E: ...
+
+    def f2(): ...
+else:
+    class E:
+        pass
+
+if sys.platform == "win32":
+    def w(): ...
+elif sys.platform == "linux":
+    class L: ...
+
+else:
+    x = 1
+try:
+    class T: ...
+
+except ImportError:
+    class T2: ...
+
+finally:
+    pass
+
+class F:
+    if sys.version_info >= (3, 11):
+        def m(self): ...
+    else:
+        def m(self, a): ...
+    a: int
+
+class G:
+    """Doc."""
+
+    x: int
+
+class H(Protocol):
+    def __call__(self) -> None: ...
+    @property
+    def p(self) -> int: ...
+    @p.setter
+    def p(self, value: int) -> None: ...
+
+for i in range(3):
+    class X: ...
+
+else:
+    pass
+while True:
+    class Y: ...
+
+class Z: ...
+
+v: int
+# comment at the end
+
+w: int

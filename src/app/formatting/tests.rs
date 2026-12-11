@@ -73,14 +73,20 @@ fn a_file_that_does_not_parse_is_left_alone_and_fails() {
 }
 
 #[test]
-fn python_sources_are_formatted_and_stubs_are_left_alone() {
-    const UNFORMATTED_PYTHON: &str = "import   os\n";
+fn python_sources_and_stubs_are_formatted_each_with_its_own_rules() {
+    const UNFORMATTED_PYTHON: &str = "import   os\ndef f(): ...\nclass A: ...\n";
     let tree = TempTree::new("fmt-python");
     tree.write("a.py", UNFORMATTED_PYTHON);
     tree.write("stub.pyi", UNFORMATTED_PYTHON);
     assert_eq!(fmt(&tree, &["--check"]).status, EXIT_FINDINGS);
     assert_eq!(read(&tree, "a.py"), UNFORMATTED_PYTHON);
     assert_eq!(fmt(&tree, &[]).status, EXIT_CLEAN);
-    assert_eq!(read(&tree, "a.py"), "import os\n");
-    assert_eq!(read(&tree, "stub.pyi"), UNFORMATTED_PYTHON);
+    assert_eq!(
+        read(&tree, "a.py"),
+        "import os\n\n\ndef f(): ...\n\n\nclass A: ...\n"
+    );
+    assert_eq!(
+        read(&tree, "stub.pyi"),
+        "import os\n\ndef f(): ...\n\nclass A: ...\n"
+    );
 }
