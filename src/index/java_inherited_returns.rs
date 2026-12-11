@@ -1,6 +1,6 @@
 use super::java::{Declaration, JavaSummary};
 use super::java_library_arguments::NON_NULL_ANNOTATIONS;
-use super::java_nullness::{ProjectTypes, library_ancestors, project_lineage};
+use super::java_nullness::{ProjectTypes, Resolved, library_ancestors, project_lineage, supertypes_of};
 use crate::jvm::library::Library;
 use crate::jvm::method::Method;
 use crate::lint::java_nullable_fields::ReturnNullness;
@@ -91,13 +91,8 @@ pub(super) fn overrides_non_null_return(
     let Some(declaration) = declaration_at(summary, line, column) else {
         return false;
     };
-    let owner = &declaration.owner.name;
-    if types.is_ambiguous(owner) {
-        return false;
-    }
-    project_lineage(types, library, owner)
+    declared_lineage(types, library, &declaration.owner.name, summary)
         .iter()
-        .skip(1)
         .any(|ancestor| {
             types.declarations_of(ancestor).any(|(declaring, inherited)| {
                 has_same_signature(inherited, declaration)
@@ -109,4 +104,29 @@ pub(super) fn overrides_non_null_return(
                         || types.is_marked(declaring, inherited.owner.null_marking))
             })
         })
+}
+
+// Las clases del proyecto de las que hereda un tipo, empezando por los padres que le escribe su
+// propio archivo: con varios tipos del mismo nombre simple (`DescriptorImpl`) sigue siendo el suyo.
+pub(super) fn declared_lineage(
+    types: &ProjectTypes<'_>,
+    library: &Library,
+    owner: &str,
+    summary: &JavaSummary,
+) -> Vec<String> {
+    let mut lineage: Vec<String> = Vec::new();
+    for parent in supertypes_of(types, library, owner, summary) {
+        let Resolved::Project(name) = parent else {
+            continue;
+        };
+        if types.is_ambiguous(&name) {
+            continue;
+        }
+        for ancestor in project_lineage(types, library, &name) {
+            if ancestor != owner && !lineage.contains(&ancestor) {
+                lineage.push(ancestor);
+            }
+        }
+    }
+    lineage
 }

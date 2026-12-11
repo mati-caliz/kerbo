@@ -309,7 +309,7 @@ pub fn parents_of(types: &ProjectTypes<'_>, library: &Library, name: &str) -> Ve
         .collect()
 }
 
-fn supertypes_of(
+pub(super) fn supertypes_of(
     types: &ProjectTypes<'_>,
     library: &Library,
     owner: &str,

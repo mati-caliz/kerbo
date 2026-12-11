@@ -9,6 +9,7 @@ use super::java_method_lookup::lineage_methods;
 use super::java_null_arguments::{non_null_parameter, reaches};
 use super::java_nullness::{ProjectTypes, Resolved, project_lineage, resolve};
 use super::java_reference_unboxing::unboxed_references;
+use super::java_variable_returns::substituted_return;
 use crate::jvm::library::Library;
 use crate::lint::LintFinding;
 use crate::lint::java_calls::{Arity, Body, ReturnType};
@@ -217,8 +218,10 @@ pub(super) fn project_step(
                 || overrides_nullable(types, library, declaration)
         });
     let mut returned = candidates.iter().map(|(declaring, declaration)| {
-        (declaration.return_type == ReturnType::Reference)
-            .then(|| resolve(types, library, declaring, &declaration.returned))
+        (declaration.return_type == ReturnType::Reference).then(|| {
+            substituted_return(types, library, owner, (declaring, declaration))
+                .unwrap_or_else(|| resolve(types, library, declaring, &declaration.returned))
+        })
     });
     let first = returned.next().flatten();
     let same = returned.all(|other| other == first);

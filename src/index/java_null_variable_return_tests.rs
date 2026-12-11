@@ -141,3 +141,44 @@ fn an_inherited_call_returning_a_nullable_type_variable_is_a_possibly_null_argum
     found.sort();
     assert_eq!(found, ["13:53 elements", "13:59 elements"]);
 }
+
+const SUBSTITUTED_BUILDS: &str = r"package app;
+
+import org.jspecify.annotations.Nullable;
+
+abstract class Job<J extends Job<J, R>, R extends Run<J, R>> {
+    abstract @Nullable R last();
+}
+
+abstract class Run<J extends Job<J, R>, R extends Run<J, R>> {}
+
+abstract class Project<P extends Project<P, B>, B extends Build<P, B>> extends Job<P, B> {}
+
+abstract class Build<P extends Project<P, B>, B extends Build<P, B>> extends Run<P, B> {
+    abstract @Nullable Node builtOn();
+}
+
+final class FreeProject extends Project<FreeProject, FreeBuild> {}
+
+final class FreeBuild extends Build<FreeProject, FreeBuild> {}
+
+abstract class Node {
+    abstract void run();
+}
+
+final class Use {
+    void use(FreeProject project) {
+        project.last().builtOn().run();
+    }
+}
+";
+
+// Un método que devuelve una variable de tipo de su clase devuelve lo que le pasan los padres
+// genéricos del receptor, y la cadena sigue por los métodos de esa clase.
+#[test]
+fn a_returned_class_variable_takes_the_argument_of_the_receiver() {
+    assert_eq!(
+        findings_in_files(&[SUBSTITUTED_BUILDS], "data-flow-issue"),
+        ["27:24 builtOn()", "27:34 run()"]
+    );
+}

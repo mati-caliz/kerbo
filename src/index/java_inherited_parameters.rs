@@ -1,12 +1,11 @@
 use super::java::{Declaration, JavaSummary};
-use super::java_inherited_returns::{declaration_at, has_same_signature};
-use super::java_nullness::{ProjectTypes, project_lineage};
+use super::java_inherited_returns::{declaration_at, declared_lineage, has_same_signature};
+use super::java_nullness::ProjectTypes;
 use super::java_parameter_nullness::ParameterNullness;
 use crate::jvm::library::Library;
 
 // Si el método que está en esa posición redefine a uno del proyecto que declara `@Nullable` el
-// parámetro, y el de abajo no dice nada: IntelliJ le hereda la anotación. Con varios tipos del
-// mismo nombre simple no se sabe cuál es el de arriba.
+// parámetro, y el de abajo no dice nada: IntelliJ le hereda la anotación.
 pub(super) fn overrides_nullable_parameter(
     types: &ProjectTypes<'_>,
     library: &Library,
@@ -21,12 +20,11 @@ pub(super) fn overrides_nullable_parameter(
         .parameters
         .get(index)
         .is_some_and(|parameter| parameter.nullness == ParameterNullness::Unannotated);
-    if !is_unannotated || types.is_ambiguous(owner) {
+    if !is_unannotated {
         return false;
     }
-    project_lineage(types, library, owner)
+    declared_lineage(types, library, owner, summary)
         .iter()
-        .skip(1)
         .any(|ancestor| {
             types
                 .declarations_of(ancestor)

@@ -325,3 +325,46 @@ fn a_created_object_or_an_array_element_can_be_the_receiver() {
         ["11:29 next()", "12:27 next()"]
     );
 }
+
+const NULLABLE_DESCRIPTOR: &str = r"package app;
+
+import org.jspecify.annotations.Nullable;
+
+abstract class Descriptor {
+    abstract Object create(@Nullable String request);
+}
+
+final class Echo {
+    static final class DescriptorImpl extends Descriptor {
+        @Override
+        Object create(String request) {
+            return request.trim();
+        }
+    }
+}
+";
+
+const PLAIN_DESCRIPTOR: &str = r"package app;
+
+abstract class Factory {
+    abstract Object create(String request);
+}
+
+final class Quiet {
+    static final class DescriptorImpl extends Factory {
+        @Override
+        Object create(String request) {
+            return request.trim();
+        }
+    }
+}
+";
+
+// Con varias clases del mismo nombre simple, cada una hereda de los padres que le escribe su archivo.
+#[test]
+fn a_parameter_inherits_nullable_through_a_repeated_class_name() {
+    assert_eq!(
+        findings_in_files(&[NULLABLE_DESCRIPTOR, PLAIN_DESCRIPTOR], "data-flow-issue"),
+        ["13:28 trim()"]
+    );
+}

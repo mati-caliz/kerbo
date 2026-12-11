@@ -144,3 +144,27 @@ pub(super) fn inherited_project_class(
         Resolved::Library(_) => None,
     }
 }
+
+// Lo que devuelve un método del proyecto cuyo retorno es una variable de tipo de su clase, visto
+// desde el receptor: `getLastBuild()` de `Job<JobT, RunT>` llamado sobre un `FreeStyleProject`
+// devuelve el `FreeStyleBuild` que le pasa `Project<FreeStyleProject, FreeStyleBuild>`.
+pub(super) fn substituted_return(
+    types: &ProjectTypes<'_>,
+    library: &Library,
+    receiver: &str,
+    (declaring, declaration): (&JavaSummary, &Declaration),
+) -> Option<Resolved> {
+    let class = &declaration.owner.name;
+    let is_class_variable = generics_in(declaring, class)
+        .is_some_and(|generics| generics.parameters.contains(&declaration.returned));
+    if !is_class_variable || declares_method_variable(declaring, declaration, &declaration.returned) {
+        return None;
+    }
+    let named = bound_in(types, receiver, (class, &declaration.returned), 0)?;
+    let receiver_generics = generics_of(types, receiver);
+    if receiver_generics.is_some_and(|generics| generics.parameters.contains(&named)) {
+        return None;
+    }
+    let (written_in, _) = types.declared_in(receiver).next()?;
+    Some(resolve(types, library, written_in, &named))
+}
