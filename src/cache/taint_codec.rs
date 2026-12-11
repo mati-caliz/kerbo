@@ -137,3 +137,6 @@ fn read_sink_receiver(reader: &mut Reader<'_>) -> Result<SinkReceiver, Corrupt> 
         _ => Err(Corrupt),
     }
 }
+
+#[cfg(test)]
+mod tests;
