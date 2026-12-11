@@ -70,6 +70,8 @@ mod java_escapes_tests;
 #[cfg(test)]
 mod java_failing_calls_tests;
 #[cfg(test)]
+mod java_field_initializer_tests;
+#[cfg(test)]
 mod java_import_shadow_tests;
 #[cfg(test)]
 mod java_member_type_tests;

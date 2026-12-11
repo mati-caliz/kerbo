@@ -20,6 +20,7 @@ use crate::syntax::fields::{
 };
 use crate::syntax::{named_children, one_based};
 
+const THIS: &str = "this";
 const FIELD_ACCESS: &str = "field_access";
 const ASSIGNMENT: &str = "assignment_expression";
 const ENHANCED_FOR: &str = "enhanced_for_statement";
@@ -144,11 +145,17 @@ impl CallUse {
     }
 }
 
-// IntelliJ marca la desreferencia de un campo en el calificador: en `this.x.y`, en `x`.
+// IntelliJ marca la desreferencia de un campo en el calificador: en `this.x.y`, en `x`; en
+// `datos.x.y`, en `datos.x`.
 fn qualifier_name(object: Node<'_>) -> Node<'_> {
     object
         .child_by_field_name(FIELD_FIELD)
         .filter(|_| object.kind() == FIELD_ACCESS)
+        .filter(|_| {
+            object
+                .child_by_field_name(OBJECT_FIELD)
+                .is_some_and(|qualifier| qualifier.kind() == THIS)
+        })
         .unwrap_or(object)
 }
 

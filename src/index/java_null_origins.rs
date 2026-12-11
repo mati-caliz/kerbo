@@ -29,11 +29,11 @@ pub(super) fn may_be_null(
             via,
             field,
             after_call,
+            trusts_constructors,
         } => is_nullable_field(
-            types,
-            library,
-            summary,
-            (owner, via.as_deref(), field, *after_call),
+            (types, library, summary),
+            (owner, via.as_deref(), field),
+            (*after_call, *trusts_constructors),
         ),
         NullOrigin::InheritedParameter { line, column, index } => {
             overrides_nullable_parameter(types, library, summary, (*line, *column, *index))
@@ -41,26 +41,27 @@ pub(super) fn may_be_null(
     }
 }
 
-// Si el campo que declara la clase del proyecto (o una de arriba en el proyecto) es `@Nullable` y,
-// leído de nuevo después de una llamada, si es `volatile`. Con un campo arreglo en el medio, el
-// campo es del tipo de sus elementos.
+// Si el campo que declara la clase del proyecto (o una de arriba en el proyecto) es `@Nullable` o
+// es `final` y algún inicializador le da un valor que puede ser null (los de los constructores
+// cuentan si el método que lo lee confía en ellos) y, leído de nuevo después de una llamada, si es
+// `volatile`. Con un campo en el medio (`entrada.plugin.nombre`, `mapa.segmentos[0].tabla`), el
+// dueño es su tipo o el de sus elementos.
 fn is_nullable_field(
-    types: &ProjectTypes<'_>,
-    library: &Library,
-    summary: &JavaSummary,
-    (owner, via, field, after_call): (&str, Option<&str>, &str, bool),
+    (types, library, summary): (&ProjectTypes<'_>, &Library, &JavaSummary),
+    (owner, via, field): (&str, Option<&str>, &str),
+    (after_call, trusts_constructors): (bool, bool),
 ) -> bool {
     let Resolved::Project(mut owner) = resolve(types, library, summary, owner) else {
         return false;
     };
     if let Some(via) = via {
-        let Some((declaring, array)) = project_lineage(types, library, &owner)
+        let Some((declaring, middle)) = project_lineage(types, library, &owner)
             .iter()
             .find_map(|class| types.field_of(class, via))
         else {
             return false;
         };
-        let Resolved::Project(element) = resolve(types, library, declaring, &array.type_name) else {
+        let Resolved::Project(element) = resolve(types, library, declaring, &middle.type_name) else {
             return false;
         };
         owner = element;
@@ -68,8 +69,15 @@ fn is_nullable_field(
     project_lineage(types, library, &owner)
         .iter()
         .find_map(|class| types.field_of(class, field))
-        .is_some_and(|(_, declared)| {
-            declared.is_nullable && (!after_call || declared.volatility == Volatility::Volatile)
+        .is_some_and(|(declaring, declared)| {
+            let initialized_null = (declared.initializers.direct || trusts_constructors)
+                && declared
+                    .initializers
+                    .null_values
+                    .iter()
+                    .any(|value| may_be_null(types, library, declaring, value));
+            (declared.is_nullable || initialized_null)
+                && (!after_call || declared.volatility == Volatility::Volatile)
         })
 }
 

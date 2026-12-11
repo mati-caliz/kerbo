@@ -62,6 +62,7 @@ pub enum NullOrigin {
         via: Option<String>,
         field: String,
         after_call: bool,
+        trusts_constructors: bool,
     },
     InheritedParameter {
         line: usize,

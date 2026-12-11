@@ -1624,10 +1624,14 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   de más en los dos. En guava, 854 de los 972 (492 `data-flow-issue`, 312 `null-argument`, 25
   `failing-call`, 24 `nullable-return`, 1 `redundant-nullable`), con 3
   `null-argument` de más en LocalCacheTest (el `entry` que sale de `getEntry`, ver abajo). En jenkins
-  (2026-12-11) 1157 de 1258 (1030 `data-flow-issue`, 101 `null-argument`, 9 `already-assigned`, 10
+  (2026-12-11) 1167 de 1258 (1038 `data-flow-issue`, 103 `null-argument`, 9 `already-assigned`, 10
   `nullable-return`, 7 `redundant-nullable`) con
   9 de más: correlaciones que IntelliJ sigue partiendo estados y contratos inferidos
-  (`if (!isValidData(data)) return null;`). La última tanda sumó 158: una variable que el archivo no
+  (`if (!isValidData(data)) return null;`). Un campo `final` (no `transient`) que la declaración,
+  un constructor o un bloque de inicialización deja en null o en lo que devuelve un método
+  `@Nullable` puede ser null al leerlo, como `getNullabilityFromFieldInitializers` de IntelliJ
+  (no en un método estático ni desde una clase cuyos constructores llaman a algo): sumó 8
+  desreferencias y 2 `null-argument` en jenkins, ninguno de más en los cinco repos. La tanda anterior sumó 158: una variable que el archivo no
   declara es un campo heredado (`j` de la clase de test de arriba, también desde una anónima) y la
   raíz sigue por varios campos (`r.jenkins.pluginManager`); el casteo de una llamada nula usado como
   receptor (`((FreeStyleProject) j.jenkins.getItem(n)).getBuilds()`); un literal de clase elige la

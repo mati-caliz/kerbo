@@ -217,7 +217,7 @@ pub(super) fn write_flow(writer: &mut Writer, flow: &NullFlow) {
     writer.list(&flow.returns, write_null_return);
 }
 
-fn write_origin(writer: &mut Writer, origin: &NullOrigin) {
+pub(super) fn write_origin(writer: &mut Writer, origin: &NullOrigin) {
     match origin {
         NullOrigin::Literal => writer.number(NULL_FROM_LITERAL),
         NullOrigin::Call(chain) => {
@@ -230,12 +230,14 @@ fn write_origin(writer: &mut Writer, origin: &NullOrigin) {
             via,
             field,
             after_call,
+            trusts_constructors,
         } => {
             writer.number(NULL_FROM_QUALIFIED_FIELD);
             writer.text(owner);
             writer.list(via.as_slice(), |writer, name| writer.text(name));
             writer.text(field);
             writer.number(u64::from(*after_call));
+            writer.number(u64::from(*trusts_constructors));
         }
         NullOrigin::InheritedParameter { line, column, index } => {
             writer.number(NULL_FROM_INHERITED_PARAMETER);
@@ -283,7 +285,7 @@ pub(super) fn read_resource_origin(reader: &mut Reader<'_>) -> Result<ResourceOr
     }
 }
 
-fn read_origin(reader: &mut Reader<'_>) -> Result<NullOrigin, Corrupt> {
+pub(super) fn read_origin(reader: &mut Reader<'_>) -> Result<NullOrigin, Corrupt> {
     Ok(match reader.number()? {
         NULL_FROM_LITERAL => NullOrigin::Literal,
         NULL_FROM_CALL => NullOrigin::Call(Box::new(read_chain(reader)?)),
@@ -293,6 +295,7 @@ fn read_origin(reader: &mut Reader<'_>) -> Result<NullOrigin, Corrupt> {
             via: reader.list(Reader::text)?.into_iter().next(),
             field: reader.text()?,
             after_call: reader.number()? != 0,
+            trusts_constructors: reader.number()? != 0,
         },
         NULL_FROM_INHERITED_PARAMETER => NullOrigin::InheritedParameter {
             line: reader.size()?,

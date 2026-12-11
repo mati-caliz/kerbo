@@ -17,6 +17,7 @@ use crate::lint::java_chains::Chain;
 use crate::lint::java_constants::{Constant, declared_constants};
 use crate::lint::java_contract_calls::{ContractCall, contract_calls_in};
 use crate::lint::java_contracts::{Clause, fail_clauses};
+use crate::lint::java_field_initializers::{FieldInitializers, field_initializers};
 use crate::lint::java_fields::{
     DeclaredField, Volatility, declared_fields, used_identifiers, written_only_identifiers,
 };
@@ -31,7 +32,7 @@ use crate::lint::java_null_inference::{NullArgument, accepts_null, null_argument
 use crate::lint::java_nullable_fields::{ReturnNullness, declares_nullable, return_nullness};
 use crate::lint::java_owner::Owner;
 use crate::lint::java_pmd_suppressions::{SuppressedSpan, suppressed_spans};
-use crate::lint::java_receivers::Receiver;
+use crate::lint::java_receivers::{Receiver, Variables, variable_types};
 use crate::lint::java_resources::ResourceCandidate;
 pub use crate::lint::java_returns::Purity;
 use crate::lint::java_returns::{purity_of, returned_field};
@@ -125,6 +126,7 @@ pub struct Field {
     pub owner: Owner,
     pub is_nullable: bool,
     pub volatility: Volatility,
+    pub initializers: FieldInitializers,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -232,10 +234,11 @@ pub fn summarize(root: Node<'_>, source: &[u8]) -> JavaSummary {
             .contract_calls
             .extend(contract_calls_in(top_level, &nodes, source));
         summary.constants.extend(declared_constants(&nodes, source));
+        let variables = variable_types(&nodes, source);
         summary.fields.extend(
             declared_fields(&nodes, source)
                 .into_iter()
-                .map(|field| field_of(field, source)),
+                .map(|field| field_of(field, source, &variables)),
         );
         summary.identifiers.extend(used_identifiers(&nodes, source));
         summary
@@ -340,8 +343,9 @@ fn declaration_of(callable: Callable<'_>, scope: &str, source: &[u8]) -> Declara
     }
 }
 
-fn field_of(field: DeclaredField<'_>, source: &[u8]) -> Field {
+fn field_of(field: DeclaredField<'_>, source: &[u8], variables: &Variables) -> Field {
     Field {
+        initializers: field_initializers(field.name_node, source, variables),
         is_nullable: field
             .name_node
             .parent()

@@ -6,8 +6,10 @@ use super::java::has_modifier;
 use super::java::{NAME_FIELD, text};
 use super::java_calls::annotated_with;
 use super::java_deserialization::resolved_without_construction;
+use super::java_field_initializers::field_initializers;
 use super::java_fields::{Volatility, volatility_of};
 use super::java_nullness_annotations::is_recognized;
+use super::java_receivers::Variables;
 use crate::syntax::fields::{DIMENSIONS_FIELD, PARAMETERS_FIELD, TYPE_FIELD};
 use crate::syntax::named_children_of;
 use crate::syntax::{descendants, named_children};
@@ -32,6 +34,7 @@ const OPEN_BRACKET: char = '[';
 const QUALIFIER_SEPARATOR: char = '.';
 const ANNOTATION_KINDS: &[&str] = &["marker_annotation", "annotation"];
 const ANONYMOUS_CLASS_OWNER: &str = "object_creation_expression";
+const NAMED_CLASSES: &[&str] = &["class_declaration"];
 const DECLARING: &[&str] = &[
     "variable_declarator",
     "formal_parameter",
@@ -74,6 +77,60 @@ pub(super) fn nullable_field_keys(method: Node<'_>, source: &[u8]) -> Vec<(Vec<S
             (keys, volatility)
         })
         .collect()
+}
+
+// Un campo `final` de instancia de la clase del método, sin anotar, al que algún constructor le da
+// un valor que puede ser null: sus claves, como las de `nullable_field_keys`, y la clase.
+pub(super) struct InitializedField {
+    pub(super) keys: Vec<String>,
+    pub(super) owner: String,
+    pub(super) name: String,
+}
+
+pub(super) fn initialized_field_keys(
+    method: Node<'_>,
+    source: &[u8],
+    variables: &Variables,
+) -> Vec<InitializedField> {
+    let Some(body) = ancestors(method).find(|node| CLASS_BODIES.contains(&node.kind())) else {
+        return Vec::new();
+    };
+    let Some(owner) = body
+        .parent()
+        .filter(|owner| NAMED_CLASSES.contains(&owner.kind()))
+        .and_then(|owner| owner.child_by_field_name(NAME_FIELD))
+    else {
+        return Vec::new();
+    };
+    let declared = declared_names(outermost_scope(method), source);
+    named_children(body)
+        .into_iter()
+        .filter(|child| child.kind() == FIELD_DECLARATION && !has_modifier(*child, STATIC))
+        .flat_map(named_children)
+        .filter(|child| child.kind() == VARIABLE_DECLARATOR && !declares_nullable(*child, source))
+        .filter_map(|declarator| declarator.child_by_field_name(NAME_FIELD))
+        .filter(|name| {
+            !field_initializers(*name, source, variables)
+                .null_values
+                .is_empty()
+        })
+        .map(|name| {
+            let field = text(name, source).to_owned();
+            let mut keys = vec![format!("{THIS_PREFIX}{field}")];
+            if !declared.contains(&field) {
+                keys.push(field.clone());
+            }
+            InitializedField {
+                keys,
+                owner: text(owner, source).to_owned(),
+                name: field,
+            }
+        })
+        .collect()
+}
+
+fn ancestors(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    std::iter::successors(node.parent(), Node::parent)
 }
 
 // Los parámetros que el método declara `@Nullable` (o `@CheckForNull`): pueden llegar null.

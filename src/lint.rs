@@ -24,6 +24,7 @@ mod java_enhanced_switch;
 pub mod java_exact_receivers;
 pub mod java_exact_roots;
 mod java_fall_through;
+pub mod java_field_initializers;
 pub mod java_fields;
 mod java_final_fields;
 mod java_flow;

@@ -1,9 +1,13 @@
 use tree_sitter::Node;
 
+use super::java_field_initializers::trusts_constructor_values;
 use super::java_fields::Volatility;
 use super::java_inherited_parameters::inherited_parameters;
 use super::java_null_flow::{Analysis, IDENTIFIER, NullFlow, NullOrigin, OBJECT_FIELD, State};
-use super::java_nullable_fields::{nullable_element_parameters, nullable_field_keys, nullable_parameters};
+use super::java_nullable_fields::{
+    initialized_field_keys, nullable_element_parameters, nullable_field_keys, nullable_parameters,
+};
+use super::java_receivers::declared_simple_type;
 use crate::syntax::descendants;
 use crate::syntax::fields::{ARRAY_FIELD, FIELD_FIELD};
 
@@ -77,11 +81,18 @@ fn qualified_access(analysis: &Analysis<'_, '_>, access: Node<'_>) -> Option<Qua
             let via = analysis.text(array.child_by_field_name(FIELD_FIELD)?).to_owned();
             (variable, Some(via))
         }
+        FIELD_ACCESS => {
+            let variable = object
+                .child_by_field_name(OBJECT_FIELD)
+                .filter(|variable| variable.kind() == IDENTIFIER)?;
+            let via = analysis.text(object.child_by_field_name(FIELD_FIELD)?).to_owned();
+            (variable, Some(via))
+        }
         _ => return None,
     };
     Some(QualifiedAccess {
         key: format!("{}.{field}", analysis.text(object)),
-        owner: qualified_owner(analysis, variable)?.clone(),
+        owner: qualified_owner(analysis, variable)?,
         via,
         field,
     })
@@ -101,12 +112,16 @@ pub(super) fn spellings(analysis: &Analysis<'_, '_>, key: String) -> Vec<String>
     std::iter::once(key).chain(partner).collect()
 }
 
-// El tipo con que se declara la variable que califica un campo.
-fn qualified_owner<'context>(
-    analysis: &Analysis<'_, 'context>,
-    object: Node<'_>,
-) -> Option<&'context String> {
-    analysis.variables.get(analysis.text(object))?.as_ref()
+// El tipo con que se declara la variable que califica un campo: el único con que el archivo declara
+// ese nombre o, si hay varios, el del alcance más cercano al uso.
+fn qualified_owner(analysis: &Analysis<'_, '_>, object: Node<'_>) -> Option<String> {
+    let name = analysis.text(object);
+    analysis
+        .variables
+        .get(name)
+        .cloned()
+        .flatten()
+        .or_else(|| declared_simple_type(object, name, analysis.source))
 }
 
 // Al entrar al método, cada campo y cada parámetro `@Nullable` que ve puede ser null. Los campos de
@@ -145,10 +160,12 @@ pub(super) fn seed_nullable_variables(analysis: &mut Analysis<'_, '_>, method: N
         }
         analysis.flows.push(NullFlow::new(NullOrigin::Annotated));
     }
+    seed_initialized_fields(analysis, method, &mut state);
     state
 }
 
 fn seed_qualified_fields(analysis: &mut Analysis<'_, '_>, method: Node<'_>, state: &mut State) {
+    let trusts_constructors = trusts_constructor_values(method, analysis.source);
     for access in descendants(method)
         .into_iter()
         .filter(|node| node.kind() == FIELD_ACCESS)
@@ -172,6 +189,7 @@ fn seed_qualified_fields(analysis: &mut Analysis<'_, '_>, method: Node<'_>, stat
                 via: via.clone(),
                 field: field.clone(),
                 after_call: true,
+                trusts_constructors,
             },
             known_volatile: false,
         });
@@ -181,6 +199,35 @@ fn seed_qualified_fields(analysis: &mut Analysis<'_, '_>, method: Node<'_>, stat
             via,
             field,
             after_call: false,
+            trusts_constructors,
+        }));
+    }
+}
+
+// Los campos `final` de la clase del método que algún constructor puede dejar en null: si de
+// verdad puede serlo (una llamada que devuelve null) se sabe en el índice.
+fn seed_initialized_fields(analysis: &mut Analysis<'_, '_>, method: Node<'_>, state: &mut State) {
+    let trusts_constructors = trusts_constructor_values(method, analysis.source);
+    if !trusts_constructors {
+        return;
+    }
+    for field in initialized_field_keys(method, analysis.source, analysis.variables) {
+        if field.keys.iter().any(|key| state.contains_key(key)) {
+            continue;
+        }
+        if let [qualified, bare] = field.keys.as_slice() {
+            analysis.partners.insert(qualified.clone(), bare.clone());
+            analysis.partners.insert(bare.clone(), qualified.clone());
+        }
+        for key in field.keys {
+            state.insert(key, analysis.flows.len());
+        }
+        analysis.flows.push(NullFlow::new(NullOrigin::QualifiedField {
+            owner: field.owner,
+            via: None,
+            field: field.name,
+            after_call: false,
+            trusts_constructors,
         }));
     }
 }

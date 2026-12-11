@@ -3,7 +3,8 @@ use super::annotation_codec::{
     write_annotation_value, write_resolution_candidates,
 };
 use super::chain_codec::{
-    read_chain, read_flow, read_resource_origin, write_chain, write_flow, write_resource_origin,
+    read_chain, read_flow, read_origin, read_resource_origin, write_chain, write_flow, write_origin,
+    write_resource_origin,
 };
 use super::codec::{Corrupt, Reader, Writer};
 use super::declaration_codec::{read_declaration, read_owner, write_declaration, write_owner};
@@ -18,6 +19,7 @@ use super::null_codec::{
 use super::taint_codec::{read_taints, write_taints};
 use super::throws_codec::{read_method_throws, write_method_throws};
 use crate::index::java::{CallSite, Field, JavaSummary, Position};
+use crate::lint::java_field_initializers::FieldInitializers;
 use crate::lint::java_pmd_suppressions::SuppressedSpan;
 
 use crate::index::java_exposure::{DeclaredType, Exposure};
@@ -90,6 +92,8 @@ pub fn write_summary(writer: &mut Writer, summary: Option<&JavaSummary>) {
         write_owner(writer, &field.owner);
         write_flag(writer, field.is_nullable);
         write_flag(writer, field.volatility == Volatility::Volatile);
+        write_flag(writer, field.initializers.direct);
+        writer.list(&field.initializers.null_values, write_origin);
     });
     writer.list(&summary.identifiers, |writer, name| writer.text(name));
     writer.list(&summary.written_only, |writer, name| writer.text(name));
@@ -227,6 +231,10 @@ fn read_field(reader: &mut Reader<'_>) -> Result<Field, Corrupt> {
             Volatility::Volatile
         } else {
             Volatility::Stable
+        },
+        initializers: FieldInitializers {
+            direct: read_flag(reader)?,
+            null_values: reader.list(read_origin)?,
         },
     })
 }
