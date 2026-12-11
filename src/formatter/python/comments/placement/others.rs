@@ -192,6 +192,21 @@ fn handle_alias_comment(placer: &Placer<'_>, name: Span, asname: Option<Span>) -
     }
 }
 
+// Un comentario en su propia línea antes del formato es de la expresión, para que el `:` quede
+// en la línea siguiente.
+fn handle_interpolation_comment(
+    placer: &Placer<'_>,
+    comment: &DecoratedComment,
+    has_format_spec: bool,
+) -> Placement {
+    match comment.preceding {
+        Some(preceding) if comment.is_own_line() && has_format_spec && comment.following.is_some() => {
+            Placement::Trailing(preceding)
+        }
+        Some(_) | None => handle_bracketed_end_of_line_comment(placer, comment),
+    }
+}
+
 pub fn handle(placer: &Placer<'_>, comment: &DecoratedComment) -> Placement {
     match placer.ast.other(comment.enclosing) {
         Some(Other::Parameters { .. }) => handle_parameters_comment(placer, comment),
@@ -216,6 +231,9 @@ pub fn handle(placer: &Placer<'_>, comment: &DecoratedComment) -> Placement {
         }),
         Some(Other::WithItem { .. }) => handle_with_item_comment(placer, comment),
         Some(Other::Alias { name, asname }) => handle_alias_comment(placer, *name, *asname),
+        Some(Other::Interpolation { format_spec, .. }) => {
+            handle_interpolation_comment(placer, comment, format_spec.is_some())
+        }
         Some(_) | None => Placement::Default,
     }
 }

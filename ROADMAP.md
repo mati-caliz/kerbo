@@ -1941,32 +1941,34 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   AST igual al de ruff (`src/formatter/python/`: conversión, trivia, reparto y escritura de
   comentarios, expresiones, cadenas, sentencias) y se imprime con un port del impresor de
   `ruff_formatter` (`src/formatter/document/`).
-  - **13.986 de 14.001 archivos formateados, 0 distintos de `ruff format`** (requests, fastapi,
-    flask, django, pydantic, sqlalchemy, ipython, ansible, sympy y `cpython/Lib`). Un archivo con
-    sintaxis que todavía no está portada queda como está y se avisa con la línea y qué sintaxis
-    es; no cuenta como distinto.
+  - **Paridad completa (2026-12-11): 13.990 de 14.001 archivos formateados, 0 distintos de
+    `ruff format`** (requests, fastapi, flask, django, pydantic, sqlalchemy, ipython, ansible, sympy
+    y `cpython/Lib`); los 11 restantes tienen error de sintaxis y ruff tampoco los formatea. Un
+    archivo con sintaxis que no está portada quedaría como está y se avisa con la línea y qué
+    sintaxis es.
   - f-strings portados (2026-11-25): una parte sola o varias pegadas, con `=`, `!r`, formato
     anidado, comillas que alternan adentro de las expresiones, unión en una sola cadena y el
-    reparto en varias líneas de las expresiones. Quedan afuera los comentarios dentro de un
-    f-string (el archivo queda como está) y `{a := 1}` sin paréntesis, que tree-sitter lee como
-    una asignación y ruff como `a` con formato `= 1`.
+    reparto en varias líneas de las expresiones. Los comentarios dentro de un f-string, la coma
+    mágica adentro de uno que tiene que quedar plano (ruff no la respeta) y un f-string crudo que
+    sólo tiene barras (`rf'\\'`: tree-sitter mete el contenido en el token que cierra) quedaron
+    portados el 2026-12-11.
   - Ojo: ruff 0.17.4 no es idempotente con `for x in (".." ".."):` (formatear su propia salida cambia
     los paréntesis); por eso los fixtures de ese caso se comparan una sola pasada.
   - Parámetros de tipo, `type X = ...`, `match` con todos sus patrones, t-strings, `except A, B:`
     (sintaxis 3.14), `type(x).y = ...` y `# fmt: off` / `# fmt: on` / `# fmt: skip` entre
-    sentencias portados (2026-11-25). tree-sitter lee `type(x).y = ...` como un alias de tipo, así
-    que se parsea con `type(` renombrado por `typo(`. Un comentario de supresión que no está entre
-    sentencias (adentro de una expresión, en el encabezado de una compuesta) deja el archivo como
-    está. También `{a := 1}` (que Python lee como `a` con formato `= 1`), `with (a as b):`, un
-    `constrained_type` en un índice y el BOM (ruff lo saca). Faltan para los 15 que quedan como
-    están: dos `fmt: off` adentro de una expresión y dos comentarios dentro de un f-string; 11 tienen
-    error de sintaxis y ruff tampoco los formatea.
+    sentencias portados (2026-11-25); adentro de una expresión ruff no respeta esos comentarios y
+    los escribe como cualquier otro, y kerbo igual (2026-12-11). tree-sitter lee `type(x).y = ...`
+    como un alias de tipo, así que se parsea con `type(` renombrado por `typo(`. Un comentario de
+    supresión que no está ni entre sentencias ni adentro de una expresión (en el encabezado de una
+    compuesta, por ejemplo) deja el archivo como está; en el corpus no aparece ninguno. También `{a := 1}` (que Python lee como `a` con formato `= 1`), `with (a as b):`, un
+    `constrained_type` en un índice y el BOM (ruff lo saca).
   - Se mide con `scripts/parity/python/fmt_measure.sh` (por `heavy_lock.py`), sobre el volumen de
     Docker `fmt-parity-python`, en tres versiones: el corpus como está, con CRLF y lo que deja ruff
-    formateado otra vez (la segunda pasada). 0 distintos en las tres y los mismos 15 archivos
+    formateado otra vez (la segunda pasada). 0 distintos en las tres y los mismos 11 archivos
     como están en cada una.
-  - Lo que sigue: cerrar Python (esos cuatro), sacar la opción oculta y documentarlo;
-    después Prettier (JS/TS) y google-java-format (Java), cada uno con su corpus medido antes de
+  - Lo que sigue: **decisión de Matías**: sacar `hide = true` de `--python` o formatear los `.py`
+    por defecto como los `.go`; después documentarlo en `docs/uso.md` y `docs/paridad.md`. Más
+    adelante Prettier (JS/TS) y google-java-format (Java), cada uno con su corpus medido antes de
     recomendarlo.
 - Con el formateador, compilar los tests con cobertura queda al borde de los 1,5 GB del gate: sin
   la caché caliente lo mata el límite de memoria (SIGKILL). Pasa, pero hay que ganar margen

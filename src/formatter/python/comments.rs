@@ -104,6 +104,37 @@ impl Comments {
         self.containing.contains(&node)
     }
 
+    // Un nodo escrito tal cual: sus comentarios y los de todo lo que tiene adentro ya están en el
+    // texto, salvo los suyos de adelante y de atrás.
+    pub fn mark_verbatim_node_formatted(&self, ast: &Ast, node: NodeId) {
+        for comment in self.dangling(node) {
+            comment.mark_formatted();
+        }
+        let mut pending = ast.children(node);
+        while let Some(child) = pending.pop() {
+            for comment in self
+                .leading(child)
+                .iter()
+                .chain(self.dangling(child))
+                .chain(self.trailing(child))
+            {
+                comment.mark_formatted();
+            }
+            pending.extend(ast.children(child));
+        }
+    }
+
+    pub fn with_owners(&self) -> impl Iterator<Item = (NodeId, &SourceComment)> {
+        self.by_node.iter().flat_map(|(node, comments)| {
+            comments
+                .leading
+                .iter()
+                .chain(&comments.dangling)
+                .chain(&comments.trailing)
+                .map(move |comment| (*node, comment))
+        })
+    }
+
     pub fn first_unformatted(&self) -> Option<Span> {
         self.by_node
             .values()

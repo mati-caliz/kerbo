@@ -4,6 +4,7 @@ use super::quotes::elements_of;
 use crate::formatter::document::{LineMode, remove_soft_line_breaks};
 use crate::formatter::python::ast::{Conversion, DebugText, Expr, NodeId, Other};
 use crate::formatter::python::builders::soft_block_indent;
+use crate::formatter::python::comments::format::dangling_open_parenthesis_comments;
 use crate::formatter::python::context::{
     Formatted, Formatter, InterpolatedContext, InterpolatedState, NodeLevel,
 };
@@ -107,9 +108,6 @@ fn fmt_element(
             conversion,
             format_spec,
         }) => {
-            if f.comments.contains_comments(element) {
-                return Err(f.unsupported(element, "comentario dentro de un f-string"));
-            }
             let replacement = Replacement {
                 expression: *expression,
                 conversion: *conversion,
@@ -120,6 +118,11 @@ fn fmt_element(
             };
             match debug_text {
                 Some(debug) => {
+                    let comments = f.comments;
+                    comments.mark_verbatim_node_formatted(f.ast, element);
+                    for comment in comments.trailing(element) {
+                        comment.mark_formatted();
+                    }
                     fmt_debug(f, replacement, *debug);
                     Ok(())
                 }
@@ -200,6 +203,9 @@ fn fmt_item(f: &mut Formatter<'_>, replacement: Replacement, context: Interpolat
     format_expr_preserving(f, replacement.expression)?;
     fmt_conversion(f, replacement.conversion);
     if let Some(spec) = replacement.format_spec {
+        if f.comments.has_trailing(replacement.expression) {
+            f.line(LineMode::Soft);
+        }
         f.token(COLON);
         for element in elements_of(f, spec) {
             fmt_element(f, *element, replacement.flags, context)?;
@@ -237,10 +243,13 @@ fn fmt_interpolation(
         is_multiline,
         ..replacement
     };
+    let comments = f.comments;
+    let open_parenthesis_comments = comments.dangling(element);
     f.token(OPENING_BRACE);
     let saved_level = f.enter(NodeLevel::ParenthesizedExpression);
     if outer.is_multiline {
         f.start_group(None);
+        dangling_open_parenthesis_comments(f, open_parenthesis_comments);
         if replacement.format_spec.is_none() {
             soft_block_indent(f, |nested| fmt_item(nested, replacement, context))?;
         } else {
@@ -252,6 +261,7 @@ fn fmt_interpolation(
         f.end_group();
     } else {
         let start = f.len();
+        dangling_open_parenthesis_comments(f, open_parenthesis_comments);
         fmt_item(f, replacement, context)?;
         let written = f.take_since(start);
         for flat in remove_soft_line_breaks(&written) {

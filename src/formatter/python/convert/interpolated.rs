@@ -16,6 +16,9 @@ const CONVERSION_FIELD: &str = "type_conversion";
 const FORMAT_SPEC_FIELD: &str = "format_specifier";
 const COLON_LENGTH: usize = 1;
 const CLOSING_BRACE_LENGTH: usize = 1;
+const TRIPLE_QUOTES: [&str; 2] = ["\"\"\"", "'''"];
+const TRIPLE_QUOTES_LENGTH: usize = 3;
+const SINGLE_QUOTE_LENGTH: usize = 1;
 
 fn add_other(converter: &mut Converter<'_>, span: Span, other: Other) -> NodeId {
     converter.ast.add(span, Data::Other(other))
@@ -144,7 +147,7 @@ pub fn fstring_part<'tree>(converter: &mut Converter<'_>, literal: Node<'tree>) 
         .iter()
         .find(|child| child.kind() == STRING_START)
         .ok_or(literal)?;
-    let end = children
+    children
         .iter()
         .find(|child| child.kind() == STRING_END)
         .ok_or(literal)?;
@@ -153,7 +156,18 @@ pub fn fstring_part<'tree>(converter: &mut Converter<'_>, literal: Node<'tree>) 
         .copied()
         .filter(|child| child.kind() == INTERPOLATION)
         .collect();
-    let content = Span::new(start.end_byte(), end.start_byte());
+    let closing_quotes_length = if TRIPLE_QUOTES
+        .iter()
+        .any(|quotes| converter.text(*start).ends_with(quotes))
+    {
+        TRIPLE_QUOTES_LENGTH
+    } else {
+        SINGLE_QUOTE_LENGTH
+    };
+    let content = Span::new(
+        start.end_byte(),
+        literal.end_byte().saturating_sub(closing_quotes_length),
+    );
     let elements = elements_between(converter, content, &nested)?;
     Ok(converter.other(literal, Other::FStringPart { elements }))
 }

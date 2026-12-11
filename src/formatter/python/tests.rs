@@ -25,6 +25,8 @@ const FSTRINGS_SOURCE: &str = include_str!("fixtures/fstrings.py");
 const FSTRINGS_EXPECTED: &str = include_str!("fixtures/fstrings.ruff");
 const FSTRINGS_EDGES_SOURCE: &str = include_str!("fixtures/fstrings2.py");
 const FSTRINGS_EDGES_EXPECTED: &str = include_str!("fixtures/fstrings2.ruff");
+const FSTRING_COMMENTS_SOURCE: &str = include_str!("fixtures/fstring_comments.py");
+const FSTRING_COMMENTS_EXPECTED: &str = include_str!("fixtures/fstring_comments.ruff");
 const CONCATENATION_SOURCE: &str = include_str!("fixtures/concatenation.py");
 const CONCATENATION_EXPECTED: &str = include_str!("fixtures/concatenation.ruff");
 const CONCATENATION_COMMENT_SOURCE: &str = include_str!("fixtures/concatenation_comment.py");
@@ -100,6 +102,11 @@ fn formats_fstring_edge_cases_like_ruff() {
 }
 
 #[test]
+fn formats_comments_inside_fstrings_and_suppressions_inside_expressions_like_ruff() {
+    assert_formats_like_ruff(FSTRING_COMMENTS_SOURCE, FSTRING_COMMENTS_EXPECTED);
+}
+
+#[test]
 fn formats_a_concatenation_with_a_trailing_comment_like_ruff() {
     assert_formats_like_ruff(CONCATENATION_SOURCE, CONCATENATION_EXPECTED);
 }
@@ -171,13 +178,6 @@ fn leaves_untouched_what_is_not_ported_yet() {
         Err(Unparsable::UnsupportedSyntax {
             line: 2,
             syntax: "comentario que apaga el formateo".to_owned()
-        })
-    );
-    assert_eq!(
-        format("pass\n\nx = f'''{y  # c\n}'''\n"),
-        Err(Unparsable::UnsupportedSyntax {
-            line: 3,
-            syntax: "comentario dentro de un f-string".to_owned()
         })
     );
     assert_eq!(

@@ -150,7 +150,11 @@ impl CommaSeparated {
     }
 
     pub fn finish(self, f: &mut Formatter<'_>) {
-        if self.entries == 0 {
+        let must_stay_flat = f
+            .interpolated
+            .enclosing()
+            .is_some_and(|context| !context.is_multiline);
+        if self.entries == 0 || must_stay_flat {
             return;
         }
         let magic_trailing_comma = has_magic_trailing_comma(f, Span::new(self.last_end, self.sequence_end));

@@ -10,13 +10,15 @@ mod statement;
 mod string;
 mod trivia;
 
+use std::collections::HashSet;
+
 use tree_sitter::{Node, Parser, Tree};
 
 use super::document::{Builder, LineMode, print};
 use super::{FIRST_LINE, NO_TREE, Unparsable, line_of, syntax_error};
 use crate::language::Language;
 use crate::syntax::descendants;
-use ast::{NodeId, Other, Span};
+use ast::{Ast, NodeId, Other, Span};
 use comments::format::leading_node_comments;
 use comments::placement::Placer;
 use comments::suppression::is_suppression_comment;
@@ -124,11 +126,32 @@ fn format_without_byte_order_mark(source: &str) -> Result<String, Unparsable> {
     Ok(trivia::with_the_line_ending_of(source, &printed))
 }
 
+fn is_inside_an_expression(ast: &Ast, node: NodeId) -> bool {
+    let mut current = Some(node);
+    while let Some(ancestor) = current {
+        if ast.expr(ancestor).is_some() {
+            return true;
+        }
+        if ast.stmt(ancestor).is_some() {
+            return false;
+        }
+        current = ast.parent(ancestor);
+    }
+    false
+}
+
 // Un comentario que apaga el formateo y que ningún tramo escrito tal cual cubrió: el archivo
-// queda como está.
+// queda como está. Adentro de una expresión ruff no lo respeta y lo escribe como cualquier otro.
 fn unhandled_suppression(formatter: &Formatter<'_>, comment_ranges: &[Span]) -> Option<Span> {
+    let inside_expressions: HashSet<usize> = formatter
+        .comments
+        .with_owners()
+        .filter(|(owner, _)| is_inside_an_expression(formatter.ast, *owner))
+        .map(|(_, comment)| comment.span.start)
+        .collect();
     comment_ranges.iter().copied().find(|comment| {
         is_suppression_comment(formatter.text_of(*comment))
+            && !inside_expressions.contains(&comment.start)
             && !formatter.handled_suppressions.contains(&comment.start)
             && !formatter
                 .verbatim_ranges

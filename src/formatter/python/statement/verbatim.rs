@@ -57,22 +57,7 @@ pub(super) fn mark_handled(f: &mut Formatter<'_>, comment: &SourceComment) {
 }
 
 pub(super) fn mark_verbatim_comments_formatted(f: &Formatter<'_>, node: NodeId) {
-    for comment in f.comments.dangling(node) {
-        comment.mark_formatted();
-    }
-    let mut pending = f.ast.children(node);
-    while let Some(child) = pending.pop() {
-        for comment in f
-            .comments
-            .leading(child)
-            .iter()
-            .chain(f.comments.dangling(child))
-            .chain(f.comments.trailing(child))
-        {
-            comment.mark_formatted();
-        }
-        pending.extend(f.ast.children(child));
-    }
+    f.comments.mark_verbatim_node_formatted(f.ast, node);
 }
 
 pub fn trailing_semicolon(f: &Formatter<'_>, statement: NodeId) -> Option<Span> {
