@@ -100,6 +100,8 @@ mod java_null_marked_tests;
 #[cfg(test)]
 mod java_null_parameter_tests;
 #[cfg(test)]
+mod java_null_qualified_tests;
+#[cfg(test)]
 mod java_null_reference_tests;
 #[cfg(test)]
 mod java_null_reread_tests;

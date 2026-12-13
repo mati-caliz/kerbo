@@ -26,6 +26,7 @@ use crate::syntax::one_based;
 const INVOCATION: &str = "method_invocation";
 const IDENTIFIER: &str = "identifier";
 const FIELD_ACCESS: &str = "field_access";
+const THIS: &str = "this";
 const QUALIFIER_SEPARATOR: char = '.';
 const ASSIGNMENT: &str = "assignment_expression";
 const NULL: &str = "null_literal";
@@ -344,7 +345,10 @@ fn walk(
             passed_before: facts.passed_before(current, source),
             dereferenced: facts.was_dereferenced(current, source),
         });
-        let Some(object) = current.child_by_field_name(OBJECT_FIELD) else {
+        let Some(object) = current
+            .child_by_field_name(OBJECT_FIELD)
+            .filter(|object| object.kind() != THIS)
+        else {
             steps.reverse();
             let mut enclosing = enclosing_types(current, source);
             let innermost = enclosing.first()?.clone();

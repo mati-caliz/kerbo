@@ -243,6 +243,9 @@ pub fn receiver_of(invocation: Node<'_>, source: &[u8], variables: &Variables) -
                 .and_then(|field| variables.get(text(field, source)).cloned().flatten())
                 .map_or(Receiver::Unknown, Receiver::Type)
         }
+        FIELD_ACCESS => {
+            qualified_type_receiver(invocation, source, variables).map_or(Receiver::Unknown, Receiver::Type)
+        }
         INVOCATION => getter_type(object, source)
             .map(|written| simple_type_name(text(written, source)))
             .map_or(Receiver::Unknown, Receiver::Type),
@@ -330,6 +333,19 @@ pub fn qualified_type_receiver(invocation: Node<'_>, source: &[u8], variables: &
         .first()
         .is_some_and(|last| last.starts_with(|first: char| first.is_ascii_uppercase()));
     (is_package && names_type).then(|| text(object, source).to_owned())
+}
+
+// La clase que crea un `new`: con el paquete si se escribió con él (`new java.io.File(..)`), si no
+// por su nombre simple.
+pub fn created_class_name(written: &str) -> String {
+    let without_arguments = written.split(GENERIC_OPEN).next().unwrap_or(written).trim();
+    if without_arguments.contains(QUALIFIER_SEPARATOR)
+        && without_arguments.starts_with(|first: char| first.is_ascii_lowercase())
+    {
+        without_arguments.to_owned()
+    } else {
+        simple_type_name(written)
+    }
 }
 
 pub fn simple_type_name(written: &str) -> String {

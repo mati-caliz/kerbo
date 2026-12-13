@@ -8,7 +8,9 @@ use super::java_lambda_returns::{LambdaReturn, lambda_returns_in};
 use super::java_nested_arguments::{NestedNull, ReferenceArgument, enclosing_argument, reference_argument};
 pub use super::java_null_origin::ArgumentShape;
 use super::java_receiver_arguments::{ReceiverArguments, super_constructor_type};
-use super::java_receivers::{Receiver, StaticImports, Variables, simple_type_name, variable_types};
+use super::java_receivers::{
+    Receiver, StaticImports, Variables, created_class_name, simple_type_name, variable_types,
+};
 use crate::lint::java::call_arguments;
 use crate::syntax::fields::{
     ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, NAME_FIELD, PARAMETERS_FIELD,
@@ -308,11 +310,11 @@ pub(super) fn call_target(
                 .iter()
                 .any(|child| child.kind() == CLASS_BODY) =>
         {
-            let name = simple_type_name(text(call.child_by_field_name(TYPE_FIELD)?, source));
+            let written = text(call.child_by_field_name(TYPE_FIELD)?, source);
             Some(CallTarget {
-                name: name.clone(),
+                name: simple_type_name(written),
                 is_constructor: true,
-                receiver: Receiver::Type(name),
+                receiver: Receiver::Type(created_class_name(written)),
             })
         }
         _ => super_constructor_type(call).map(|superclass| {
