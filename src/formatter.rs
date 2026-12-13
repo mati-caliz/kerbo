@@ -1,5 +1,6 @@
 mod document;
 mod go;
+mod java;
 mod python;
 
 use tree_sitter::{Node, Tree};
@@ -7,6 +8,7 @@ use tree_sitter::{Node, Tree};
 use crate::syntax::descendants;
 
 pub use go::format as format_go;
+pub use java::format as format_java;
 pub use python::{format as format_python, format_stub as format_python_stub};
 
 const FIRST_LINE: usize = 1;

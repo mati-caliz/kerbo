@@ -8,7 +8,7 @@ use super::fixing::write_atomically;
 use super::{EXIT_CLEAN, EXIT_FAILURE, EXIT_FINDINGS, Terminal, write_error, write_failures};
 use crate::cli::FmtArgs;
 use crate::config::Config;
-use crate::formatter::{Unparsable, format_go, format_python, format_python_stub};
+use crate::formatter::{Unparsable, format_go, format_java, format_python, format_python_stub};
 use crate::i18n::{FormatNotice, Lang, Notice, Problem};
 use crate::language::Language;
 use crate::rules::FileIdentity;
@@ -36,7 +36,7 @@ pub fn run(
     let (files, mut failures) = identities(&arguments.paths, &config);
     let formattable: Vec<(FileIdentity, Formatter)> = files
         .into_iter()
-        .filter_map(|file| formatter_of(&file).map(|formatter| (file, formatter)))
+        .filter_map(|file| formatter_of(&file, arguments.java).map(|formatter| (file, formatter)))
         .collect();
     let write = !arguments.check;
     let results: Vec<(&FileIdentity, Result<Formatted, ScanFailure>)> = formattable
@@ -98,10 +98,15 @@ fn report_notices(
     writeln!(terminal.log, "kerbo: {}", lang.notice(&Notice::Format(summary)))
 }
 
-fn formatter_of(file: &FileIdentity) -> Option<Formatter> {
+// El formateador de Java está en construcción: sólo corre con el flag oculto `--java`, hasta que
+// su salida sea idéntica a la de google-java-format en el corpus.
+fn formatter_of(file: &FileIdentity, with_java: bool) -> Option<Formatter> {
     let language = Language::from_path(&file.absolute)?;
     if language == Language::Go {
         return Some(format_go);
+    }
+    if language == Language::Java {
+        return with_java.then_some(format_java);
     }
     if language != Language::Python {
         return None;

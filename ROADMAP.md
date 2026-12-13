@@ -1992,8 +1992,21 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
     cuerpo de sólo `...` en la misma línea), en `src/formatter/python/statement/stub.rs`.
     **Paridad completa: 5.292 de 5.292 archivos de typeshed, 0 distintos** en las tres versiones
     (`FMT_STUBS=1 scripts/parity/python/fmt_measure.sh`, volumen `fmt-parity-pyi`).
-- Lo que sigue: Prettier (JS/TS) y google-java-format (Java), cada uno con su corpus medido antes
-  de recomendarlo.
+- Java (en curso, 2026-12-13): port de google-java-format 1.37.0 en `src/formatter/java/`
+  (`JavaInput`, `Doc`/`DocBuilder`, `OpsBuilder`, `JavaOutput`, los comentarios sin javadoc y
+  `JavaInputAstVisitor` recorriendo el árbol de tree-sitter-java como el de javac). Por ahora sólo
+  con la opción oculta `kerbo fmt --java`.
+  - Se mide con `scripts/parity/java/fmt_measure.sh` contra gjf sin ordenar ni sacar imports, sin
+    javadoc, sin partir cadenas y sin reordenar modificadores (`GJF_MODE=core`), sobre 9.824
+    archivos (commons-lang, guava, jenkins, junit4 y maven) en tres versiones (original, CRLF y
+    segunda pasada): **7.693 formateados, 0 distintos de gjf** en las tres. El resto queda como
+    está y se avisa qué sintaxis falta: tipos anotados (669), `enum` (331), `instanceof` (217),
+    `@interface` (212), `switch` como expresión (137), `catch (A | B e)` (135), text blocks (92),
+    `record` (52) y módulos (22); 242 tienen un token que el recorrido no esperaba y 22, errores de
+    sintaxis.
+  - Falta: esa sintaxis; después imports, javadoc, cadenas largas y orden de modificadores
+    (`GJF_MODE=full`), y recién ahí formatear los `.java` por defecto.
+- Lo que sigue después de Java: Prettier (JS/TS), con su corpus medido antes de recomendarlo.
 - Con el formateador, compilar los tests con cobertura queda al borde de los 1,5 GB del gate: sin
   la caché caliente lo mata el límite de memoria (SIGKILL). Pasa, pero hay que ganar margen
   (partir el crate o bajar la información de depuración de los tests) antes de que crezca más.
