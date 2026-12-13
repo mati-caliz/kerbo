@@ -128,3 +128,57 @@ final class Holder {
 fn a_static_initializer_block_is_analyzed() {
     assert_eq!(findings_in(STATIC_BLOCK, "data-flow-issue"), ["14:21 length()"]);
 }
+
+const SIBLING_LAMBDAS: &str = r"package app;
+
+import org.jspecify.annotations.Nullable;
+
+class Node {
+    @Nullable
+    final Object getChannel() {
+        return null;
+    }
+
+    static Node find(String name) {
+        return new Node();
+    }
+}
+
+interface Step {
+    void run(Node r) throws Exception;
+}
+
+class T {
+    static void then(Step step) {
+    }
+
+    void f() {
+        then(r -> {
+            Node s = (Node) Node.find(r.toString());
+            s.getChannel().hashCode();
+        });
+        then(r -> {
+            Node s = (Node) Node.find(r.toString());
+            try {
+                s.getChannel().hashCode();
+            } finally {
+                r.hashCode();
+            }
+        });
+        then(r -> {
+            Node s = (Node) Node.find(r.toString());
+            s.getChannel().hashCode();
+        });
+    }
+}
+";
+
+// Lo que una lambda desreferenció no vale en la de al lado: IntelliJ analiza cada una aparte, así
+// que `s.getChannel()` vuelve a marcarse en cada lambda.
+#[test]
+fn a_getter_dereferenced_in_one_lambda_is_not_remembered_in_another() {
+    assert_eq!(
+        findings_in(SIBLING_LAMBDAS, "data-flow-issue"),
+        ["27:28 hashCode()", "32:32 hashCode()", "39:28 hashCode()"]
+    );
+}

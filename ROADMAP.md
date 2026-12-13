@@ -1624,7 +1624,7 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   de más en los dos. En guava, 858 de los 972 (492 `data-flow-issue`, 316 `null-argument`, 25
   `failing-call`, 24 `nullable-return`, 1 `redundant-nullable`), con 3
   `null-argument` de más en LocalCacheTest (el `entry` que sale de `getEntry`, ver abajo). En jenkins
-  (2026-12-13) 1191 de 1258 (1054 `data-flow-issue`, 110 `null-argument`, 10 `already-assigned`, 10
+  (2026-12-13) 1192 de 1258 (1055 `data-flow-issue`, 110 `null-argument`, 10 `already-assigned`, 10
   `nullable-return`, 7 `redundant-nullable`) con
   8 de más: correlaciones que IntelliJ sigue partiendo estados y contratos inferidos
   (`if (!isValidData(data)) return null;`). Un campo `final` (no `transient`) que la declaración,
@@ -1654,7 +1654,8 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   sólo de los que nadie redefine. Sumó 3 en jenkins y 1 en maven (124), ninguno de más. Una clase
   escrita con su paquete se busca por ese nombre (`new java.io.File(..)`,
   `org.apache.commons.io.IOUtils.toString(..)`) y `this.metodo()` es la misma llamada que
-  `metodo()`: 4 más en jenkins. Falta elegir la sobrecarga por un argumento que es un arreglo
+  `metodo()`: 4 más en jenkins. Lo que se chequeó o desreferenció dentro de una lambda no sale de
+  ella (`s.getChannel().call(..)` en dos lambdas de `rr.then(...)` se marca en las dos): 1 más. Falta elegir la sobrecarga por un argumento que es un arreglo
   (`new String(store.load(key), UTF_8)`: la cadena no recuerda que devuelve `byte[]`). La tanda anterior sumó 158: una variable que el archivo no
   declara es un campo heredado (`j` de la clase de test de arriba, también desde una anónima) y la
   raíz sigue por varios campos (`r.jenkins.pluginManager`); el casteo de una llamada nula usado como
