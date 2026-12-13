@@ -148,3 +148,67 @@ fn assigning_the_value_a_local_already_holds_is_reported() {
         )
     );
 }
+
+// Una rama arranca con lo que fija su condición: `if (carry)` deja `carry` en `true` (también en
+// un `if` anidado), `case 2:` deja `state` en 2 si el grupo anterior no sigue de largo, y el `else`
+// de `x != 0` deja `x` en 0. Un campo no cuenta: cualquier llamada lo puede cambiar.
+#[test]
+fn assigning_the_value_a_branch_condition_fixes_is_reported() {
+    let source = "class A {
+    boolean flag;
+
+    void f(int[] parts, int state, int other) {
+        boolean carry = true;
+        for (int i = 0; i < parts.length; i++) {
+            if (carry) {
+                if (parts[i] < 3) {
+                    carry = false;
+                } else {
+                    parts[i] = 0;
+                    carry = true;
+                }
+            }
+        }
+        switch (state) {
+            case 1:
+                state = 1;
+            case 2:
+                state = 2;
+                break;
+            case 3:
+                if (other > 0) {
+                    state = 3;
+                }
+                break;
+            default:
+                state = 0;
+        }
+        if (other != 0) {
+            other = 1;
+        } else {
+            other = 0;
+        }
+        if (!carry && state == 4) {
+            carry = false;
+            state = 5;
+        }
+        if (flag) {
+            flag = true;
+        }
+    }
+}
+";
+    let found = rendered_where(&lints(source, &strict()), |rule| {
+        rule == RuleId::Java(JavaRule::AlreadyAssigned)
+    });
+    assert_eq!(
+        found,
+        expected(
+            "12:21 already-assigned carry
+18:17 already-assigned state
+24:21 already-assigned state
+33:13 already-assigned other
+36:13 already-assigned carry"
+        )
+    );
+}

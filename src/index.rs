@@ -76,6 +76,8 @@ mod java_import_shadow_tests;
 #[cfg(test)]
 mod java_member_type_tests;
 #[cfg(test)]
+mod java_null_ambiguous_type_tests;
+#[cfg(test)]
 mod java_null_assertion_tests;
 #[cfg(test)]
 mod java_null_bytecode_argument_tests;

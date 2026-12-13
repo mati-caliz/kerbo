@@ -208,8 +208,10 @@ pub(super) fn non_null_parameter(
     }
     let owners = project_owners(types, library, summary, argument);
     let candidates = owners.iter().find_map(|owner| {
+        let chosen = types.declaring_file(owner, summary);
         let mut found: Vec<(&JavaSummary, &Declaration, &Parameter, Slot)> = types
             .declarations_of(owner)
+            .filter(|(declaring, _)| chosen.is_none_or(|file| std::ptr::eq(file, *declaring)))
             .filter(|(_, declaration)| {
                 declaration.is_constructor == argument.is_constructor
                     && declaration.name == argument.name

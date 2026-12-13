@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use tree_sitter::Node;
 
 use super::java::{ARRAY_CREATION, IDENTIFIER, VARIABLE_DECLARATOR, text};
+use super::java_branch_facts::{GROUP, branch_of, is_local};
 use super::java_inference::is_member_name;
 use super::{LintFinding, LintKind, finding};
 use crate::rules::JavaRule;
@@ -12,7 +13,8 @@ use crate::syntax::fields::{
 };
 use crate::syntax::{descendants, named_children};
 
-const BLOCKS: &[&str] = &["block", "constructor_body"];
+const BLOCKS: &[&str] = &["block", "constructor_body", GROUP];
+const IF: &str = "if_statement";
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 const DECLARATION: &str = "local_variable_declaration";
 const EXPRESSION_STATEMENT: &str = "expression_statement";
@@ -38,6 +40,7 @@ type IndexPath = Vec<String>;
 // Lo que se sabe de una variable local del bloque: su valor (con camino vacío) o el de cada
 // posición de un arreglo recién creado, y el valor por defecto de un arreglo de una dimensión
 // con largo literal (`new boolean[2]` arranca en `false`).
+#[derive(Clone)]
 struct Tracked {
     dimensions: usize,
     values: HashMap<IndexPath, String>,
@@ -55,6 +58,14 @@ impl Tracked {
         })
     }
 
+    fn holding(value: String) -> Self {
+        Self {
+            dimensions: 0,
+            values: HashMap::from([(Vec::new(), value)]),
+            default: None,
+        }
+    }
+
     fn forget(&mut self) {
         self.values.clear();
         self.default = None;
@@ -70,7 +81,9 @@ struct ConstantWrite<'tree> {
 
 // Calca "Variable is already assigned to this value" de DataFlowIssue en el caso de línea
 // recta: dentro de un bloque, asignar un literal a una variable local (o a una posición fija de
-// un arreglo local recién creado) que ya tiene ese valor, sin que nada la toque en el medio.
+// un arreglo local recién creado) que ya tiene ese valor, sin que nada la toque en el medio. Una
+// rama de un `if` o un `case` arranca con lo que se sabía antes y lo que fija su condición
+// (`if (carry) { ... carry = true; }`, `case 2: state = 2;`).
 pub fn reported(nodes: &[Node<'_>], source: &[u8]) -> Vec<LintFinding> {
     nodes
         .iter()
@@ -80,33 +93,74 @@ pub fn reported(nodes: &[Node<'_>], source: &[u8]) -> Vec<LintFinding> {
 }
 
 fn in_block(block: Node<'_>, source: &[u8]) -> Vec<LintFinding> {
-    let mut tracked: HashMap<String, Tracked> = HashMap::new();
-    let mut found = Vec::new();
-    let statements = named_children(block)
+    let mut tracked = entry_state(block, source);
+    statements(block)
+        .filter_map(|statement| advance(statement, source, &mut tracked))
+        .collect()
+}
+
+fn statements(block: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    named_children(block)
         .into_iter()
-        .filter(|child| !COMMENTS.contains(&child.kind()));
-    for statement in statements {
-        if let Some(write) = constant_write(statement, source)
-            && let Some(variable) = tracked.get_mut(&write.name)
-            && variable.dimensions == write.path.len()
-        {
-            if variable.known(&write.path) == Some(write.value.as_str()) {
-                found.push(finding(
-                    LintKind::Java(JavaRule::AlreadyAssigned),
-                    statement,
-                    text(write.target, source),
-                    None,
-                ));
-            }
-            variable.values.insert(write.path, write.value);
-            continue;
-        }
-        forget_mentions(statement, source, &mut tracked);
-        if statement.kind() == DECLARATION {
-            tracked.extend(declared(statement, source));
+        .filter(|child| !COMMENTS.contains(&child.kind()))
+}
+
+fn advance(
+    statement: Node<'_>,
+    source: &[u8],
+    tracked: &mut HashMap<String, Tracked>,
+) -> Option<LintFinding> {
+    if let Some(write) = constant_write(statement, source)
+        && let Some(variable) = tracked.get_mut(&write.name)
+        && variable.dimensions == write.path.len()
+    {
+        let repeated = (variable.known(&write.path) == Some(write.value.as_str())).then(|| {
+            finding(
+                LintKind::Java(JavaRule::AlreadyAssigned),
+                statement,
+                text(write.target, source),
+                None,
+            )
+        });
+        variable.values.insert(write.path, write.value);
+        return repeated;
+    }
+    forget_mentions(statement, source, tracked);
+    if statement.kind() == DECLARATION {
+        tracked.extend(declared(statement, source));
+    }
+    None
+}
+
+fn entry_state(container: Node<'_>, source: &[u8]) -> HashMap<String, Tracked> {
+    let Some(branch) = branch_of(container, source) else {
+        return HashMap::new();
+    };
+    let mut tracked = state_before(branch.owner, source);
+    forget_mentions(branch.condition, source, &mut tracked);
+    for (name, value) in branch.facts {
+        if is_local(&name, branch.owner, source) {
+            tracked.insert(name, Tracked::holding(value));
         }
     }
-    found
+    tracked
+}
+
+fn state_before(statement: Node<'_>, source: &[u8]) -> HashMap<String, Tracked> {
+    let Some(parent) = statement.parent() else {
+        return HashMap::new();
+    };
+    if parent.kind() == IF {
+        return entry_state(statement, source);
+    }
+    if !BLOCKS.contains(&parent.kind()) {
+        return HashMap::new();
+    }
+    let mut tracked = entry_state(parent, source);
+    for earlier in statements(parent).take_while(|earlier| earlier.id() != statement.id()) {
+        advance(earlier, source, &mut tracked);
+    }
+    tracked
 }
 
 fn constant_write<'tree>(statement: Node<'tree>, source: &[u8]) -> Option<ConstantWrite<'tree>> {

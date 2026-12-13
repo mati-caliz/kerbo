@@ -1624,7 +1624,7 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   de más en los dos. En guava, 858 de los 972 (492 `data-flow-issue`, 316 `null-argument`, 25
   `failing-call`, 24 `nullable-return`, 1 `redundant-nullable`), con 3
   `null-argument` de más en LocalCacheTest (el `entry` que sale de `getEntry`, ver abajo). En jenkins
-  (2026-12-11) 1183 de 1258 (1053 `data-flow-issue`, 104 `null-argument`, 9 `already-assigned`, 10
+  (2026-12-13) 1184 de 1258 (1053 `data-flow-issue`, 104 `null-argument`, 10 `already-assigned`, 10
   `nullable-return`, 7 `redundant-nullable`) con
   9 de más: correlaciones que IntelliJ sigue partiendo estados y contratos inferidos
   (`if (!isValidData(data)) return null;`). Un campo `final` (no `transient`) que la declaración,
@@ -1643,7 +1643,11 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   clase de arriba con sus argumentos de tipo (`super(referent, queue)` de los `Finalizable*Reference`
   de guava); un método `@Nullable` cuyo cuerpo es `return p == null ? p : ...` no devuelve null si
   recibe otra llamada no nula (`Util.intern(s.substring(1))`), como el contrato `null -> null` de
-  IntelliJ: 3 más en jenkins y 4 en guava. La tanda anterior sumó 158: una variable que el archivo no
+  IntelliJ: 3 más en jenkins y 4 en guava. `already-assigned` también sigue lo que fija la
+  condición de una rama (`if (carry) { ... carry = true; }`, el `else` de `x != 0`, `case 2: state
+  = 2;` si el grupo anterior no sigue de largo), sólo para locales y parámetros; y con dos clases
+  del proyecto del mismo nombre simple (`Os` en maven) el método es el de la que el archivo importa
+  o la de su paquete: 3 más en maven (123 de 140) y 1 en jenkins. La tanda anterior sumó 158: una variable que el archivo no
   declara es un campo heredado (`j` de la clase de test de arriba, también desde una anónima) y la
   raíz sigue por varios campos (`r.jenkins.pluginManager`); el casteo de una llamada nula usado como
   receptor (`((FreeStyleProject) j.jenkins.getItem(n)).getBuilds()`); un literal de clase elige la
@@ -1717,8 +1721,8 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   `boolean` que no se reasigna guarda su chequeo (`boolean colapsado = ... && padre != null; if
   (colapsado) padre.x`), y `ws = b != null ? b.getWorkspace() : null` hace que `ws` no nulo deje
   presente a `b`. Pasar un valor a un método del proyecto que siempre falla con null en ese lugar
-  (cláusula `fail` inferida: `checkGoodName(name)`) lo deja presente después. maven (2026-11-18):
-  120 de 140, ninguno de más (los dos `Files.copy(pomResource, ...)` salen del bytecode): `opcional.orElse(null)` puede dar null aunque no se resuelva lo que
+  (cláusula `fail` inferida: `checkGoodName(name)`) lo deja presente después. maven (2026-12-13):
+  123 de 140, ninguno de más (los dos `Files.copy(pomResource, ...)` salen del bytecode): `opcional.orElse(null)` puede dar null aunque no se resuelva lo que
   está antes en la cadena (sumó 51), una cadena puede empezar en un literal de clase
   (`X.class.getResourceAsStream(...)`) o en una variable sin tipo escrito, y lo que el JDK da por
   posiblemente null vale para los hijos (`Deque.peek()` vía `Queue`, más `peekFirst`/`pollLast`),

@@ -130,11 +130,21 @@ impl<'summary> ProjectTypes<'summary> {
     }
 
     // El archivo que declara un tipo visto desde otro: si hay varios tipos con ese nombre simple, el
-    // único del mismo paquete.
+    // que importa con su nombre calificado o, si no lo importa, el único del mismo paquete.
     pub fn declaring_file(&self, owner: &str, from: &JavaSummary) -> Option<&'summary JavaSummary> {
         let files = self.declared.get(owner)?;
         if let [(only, _)] = files.as_slice() {
             return Some(*only);
+        }
+        let imported_package = from.imports.iter().find_map(|path| {
+            let (package, name) = path.rsplit_once(QUALIFIER_SEPARATOR)?;
+            (name == owner).then_some(package)
+        });
+        if let Some(package) = imported_package {
+            return files
+                .iter()
+                .map(|(summary, _)| *summary)
+                .find(|summary| summary.package == package);
         }
         let mut same_package = files
             .iter()

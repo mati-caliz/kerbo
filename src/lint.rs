@@ -5,6 +5,7 @@ pub mod go;
 mod imports;
 pub mod java;
 mod java_already_assigned;
+mod java_branch_facts;
 pub mod java_call_roots;
 pub mod java_called_receivers;
 pub mod java_calls;
