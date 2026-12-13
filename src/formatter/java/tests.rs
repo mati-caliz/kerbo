@@ -1,4 +1,4 @@
-use super::format;
+use super::{format, format_core};
 use crate::formatter::Unparsable;
 
 const SKELETON_SOURCE: &str = include_str!("fixtures/skeleton.java");
@@ -24,6 +24,17 @@ fn first_difference(actual: &str, expected: &str) -> String {
 }
 
 fn assert_formats_like_gjf(source: &str, expected: &str) {
+    let actual = format_core(source).expect("el formateador conoce toda la sintaxis del fixture");
+    assert!(actual == expected, "{}", first_difference(&actual, expected));
+    assert_eq!(
+        format_core(expected).as_deref(),
+        Ok(expected),
+        "formatear dos veces cambia"
+    );
+}
+
+// Contra gjf sin `--skip-*`, como lo usa cualquiera.
+fn assert_fully_formats_like_gjf(source: &str, expected: &str) {
     let actual = format(source).expect("el formateador conoce toda la sintaxis del fixture");
     assert!(actual == expected, "{}", first_difference(&actual, expected));
     assert_eq!(
@@ -66,12 +77,12 @@ fn formats_calls_comments_and_try_statements_like_gjf() {
 fn keeps_the_line_separator_of_the_source() {
     let source = SKELETON_SOURCE.replace('\n', "\r\n");
     let expected = SKELETON_EXPECTED.replace('\n', "\r\n");
-    assert_eq!(format(&source), Ok(expected));
+    assert_eq!(format_core(&source), Ok(expected));
 }
 
 #[test]
 fn reports_the_line_of_a_syntax_error() {
-    let failure = format("class A {\n  void f() {\n    int = ;\n  }\n}\n");
+    let failure = format_core("class A {\n  void f() {\n    int = ;\n  }\n}\n");
     assert!(
         matches!(failure, Err(Unparsable::SyntaxError { line: 3 })),
         "{failure:?}"
@@ -80,7 +91,7 @@ fn reports_the_line_of_a_syntax_error() {
 
 #[test]
 fn reports_syntax_that_is_not_ported_yet() {
-    let failure = format("package p;\n\nvoid main() {}\n");
+    let failure = format_core("package p;\n\nvoid main() {}\n");
     assert!(
         matches!(failure, Err(Unparsable::UnsupportedSyntax { line: 3, .. })),
         "{failure:?}"
@@ -141,4 +152,38 @@ const MARKDOWN_EXPECTED: &str = include_str!("fixtures/markdown.gjf");
 #[test]
 fn keeps_markdown_javadoc_comments_like_gjf() {
     assert_formats_like_gjf(MARKDOWN_SOURCE, MARKDOWN_EXPECTED);
+}
+
+const MODIFIERS_SOURCE: &str = include_str!("fixtures/modifiers.java");
+const MODIFIERS_EXPECTED: &str = include_str!("fixtures/modifiers.gjf");
+
+#[test]
+fn reorders_modifiers_like_gjf() {
+    assert_fully_formats_like_gjf(MODIFIERS_SOURCE, MODIFIERS_EXPECTED);
+}
+
+const IMPORTS_SOURCE: &str = include_str!("fixtures/imports.java");
+const IMPORTS_EXPECTED: &str = include_str!("fixtures/imports.gjf");
+
+#[test]
+fn removes_unused_imports_and_sorts_them_like_gjf() {
+    assert_fully_formats_like_gjf(IMPORTS_SOURCE, IMPORTS_EXPECTED);
+}
+
+#[test]
+fn leaves_imports_separated_by_a_block_comment_as_they_are() {
+    let failure = format("import a.B;\n/* x */\nimport a.C;\n\nclass D { B b; C c; }\n");
+    assert_eq!(failure, Err(Unparsable::SeparatedImports { line: 3 }));
+}
+
+#[test]
+fn finds_javadoc_references_split_across_lines() {
+    let mut names = std::collections::HashSet::new();
+    super::javadoc_references::javadoc_references(
+        "/**\n * Usa {@link\n * Hashtable} y {@code {@link Code}}.\n * @see java.util.List#of(Map.Entry, int[])\n */",
+        &mut names,
+    );
+    let mut found: Vec<&str> = names.iter().map(String::as_str).collect();
+    found.sort_unstable();
+    assert_eq!(found, ["Hashtable", "Map", "java"]);
 }

@@ -2017,8 +2017,13 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
     esos hace falta una gramática propia, como la de Go y la de Python.
   - Como javac ≥ 23 (con el que está compilado gjf), las líneas `///` seguidas son un solo
     comentario y el javadoc `///` de una declaración no se reescribe.
-  - Falta: imports, javadoc, cadenas largas y orden de modificadores (`GJF_MODE=full`), y recién
-    ahí formatear los `.java` por defecto.
+  - Modo completo (`kerbo fmt --java`, contra gjf sin opciones; `--java=core` es el de arriba):
+    reordena los modificadores (`ModifierOrderer`), saca los imports sin usar
+    (`RemoveUnusedImports`, que cuenta los nombres de `{@link}`, `@see` y `@throws` de los
+    javadocs) y los ordena (`ImportOrderer`; con un `/* */` entre imports el archivo queda como
+    está, igual que en gjf). Sobre lo que ya formateó gjf (la segunda pasada) da **0 distintos**;
+    sobre el corpus original quedan 4.662 distintos, por el formateo de javadoc y el corte de
+    cadenas largas, que faltan. Recién con eso se formatean los `.java` por defecto.
 - Lo que sigue después de Java: Prettier (JS/TS), con su corpus medido antes de recomendarlo.
 - Con el formateador, compilar los tests con cobertura queda al borde de los 1,5 GB del gate: sin
   la caché caliente lo mata el límite de memoria (SIGKILL). Pasa, pero hay que ganar margen

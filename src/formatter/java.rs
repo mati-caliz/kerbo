@@ -2,13 +2,17 @@ mod comment_ops;
 mod comments;
 mod doc;
 mod doc_parts;
+mod import_order;
 mod input;
+mod javadoc_references;
 mod lexer;
+mod modifier_order;
 mod newlines;
 mod op;
 mod ops;
 mod output;
 mod tokens;
+mod unused_imports;
 mod visitor;
 
 use tree_sitter::{Parser, Tree};
@@ -55,12 +59,27 @@ fn parse(source: &str) -> Result<Tree, Unparsable> {
     Ok(tree)
 }
 
-// Formatea un archivo Java igual que google-java-format sin opciones de más (por ahora sin ordenar
-// ni sacar imports, sin javadoc, sin partir cadenas y sin reordenar modificadores): el árbol de
-// tree-sitter se recorre como el de javac para armar las mismas operaciones, y de ahí el mismo
-// documento, que se imprime con un port de su algoritmo de cortes. Está en construcción: un archivo
-// con sintaxis que todavía no se portó queda como está.
+// Formatea un archivo Java igual que google-java-format sin opciones: reordena los modificadores,
+// formatea, saca los imports que sobran y los ordena. Faltan el javadoc y partir las cadenas largas.
 pub fn format(source: &str) -> Result<String, Unparsable> {
+    let reordered = modifier_order::reorder_modifiers(source);
+    let formatted = format_core(&reordered)?;
+    fix_imports(&formatted)
+}
+
+// `fixImports` de gjf, sobre lo ya formateado: primero los que sobran, después el orden.
+fn fix_imports(formatted: &str) -> Result<String, Unparsable> {
+    let tree = parse(formatted)?;
+    let without_unused = unused_imports::remove_unused_imports(&tree, formatted);
+    import_order::reorder_imports(&without_unused).map_err(|error| Unparsable::SeparatedImports {
+        line: line_at(&without_unused, error.position),
+    })
+}
+
+// El formateo de gjf con todos los `--skip-*`: el árbol de tree-sitter se recorre como el de javac
+// para armar las mismas operaciones, y de ahí el mismo documento, que se imprime con un port de su
+// algoritmo de cortes. Un archivo con sintaxis que todavía no se portó queda como está.
+pub fn format_core(source: &str) -> Result<String, Unparsable> {
     let tree = parse(source)?;
     let input = JavaInput::new(source).map_err(|error| Unparsable::SyntaxError {
         line: line_at(source, error.position),

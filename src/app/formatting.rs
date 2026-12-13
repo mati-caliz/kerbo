@@ -6,9 +6,11 @@ use rayon::prelude::*;
 
 use super::fixing::write_atomically;
 use super::{EXIT_CLEAN, EXIT_FAILURE, EXIT_FINDINGS, Terminal, write_error, write_failures};
-use crate::cli::FmtArgs;
+use crate::cli::{FmtArgs, JavaFormatting};
 use crate::config::Config;
-use crate::formatter::{Unparsable, format_go, format_java, format_python, format_python_stub};
+use crate::formatter::{
+    Unparsable, format_go, format_java, format_java_core, format_python, format_python_stub,
+};
 use crate::i18n::{FormatNotice, Lang, Notice, Problem};
 use crate::language::Language;
 use crate::rules::FileIdentity;
@@ -36,7 +38,7 @@ pub fn run(
     let (files, mut failures) = identities(&arguments.paths, &config);
     let formattable: Vec<(FileIdentity, Formatter)> = files
         .into_iter()
-        .filter_map(|file| formatter_of(&file, arguments.java).map(|formatter| (file, formatter)))
+        .filter_map(|file| formatter_of(&file, java_formatter(arguments)).map(|formatter| (file, formatter)))
         .collect();
     let write = !arguments.check;
     let results: Vec<(&FileIdentity, Result<Formatted, ScanFailure>)> = formattable
@@ -98,15 +100,24 @@ fn report_notices(
     writeln!(terminal.log, "kerbo: {}", lang.notice(&Notice::Format(summary)))
 }
 
-// El formateador de Java está en construcción: sólo corre con el flag oculto `--java`, hasta que
+// El formateador de Java está en construcción: sólo corre con la opción oculta `--java`, hasta que
 // su salida sea idéntica a la de google-java-format en el corpus.
-fn formatter_of(file: &FileIdentity, with_java: bool) -> Option<Formatter> {
+fn java_formatter(arguments: &FmtArgs) -> Option<Formatter> {
+    let full: Formatter = format_java;
+    let core: Formatter = format_java_core;
+    arguments.java.map(|formatting| match formatting {
+        JavaFormatting::Full => full,
+        JavaFormatting::Core => core,
+    })
+}
+
+fn formatter_of(file: &FileIdentity, java: Option<Formatter>) -> Option<Formatter> {
     let language = Language::from_path(&file.absolute)?;
     if language == Language::Go {
         return Some(format_go);
     }
     if language == Language::Java {
-        return with_java.then_some(format_java);
+        return java;
     }
     if language != Language::Python {
         return None;

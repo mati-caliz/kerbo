@@ -8,7 +8,7 @@ use tree_sitter::{Node, Tree};
 use crate::syntax::descendants;
 
 pub use go::format as format_go;
-pub use java::format as format_java;
+pub use java::{format as format_java, format_core as format_java_core};
 pub use python::{format as format_python, format_stub as format_python_stub};
 
 const FIRST_LINE: usize = 1;
@@ -20,6 +20,7 @@ pub enum Unparsable {
     ReadsUnlikeGo { line: usize },
     Unsupported { line: usize },
     UnsupportedSyntax { line: usize, syntax: String },
+    SeparatedImports { line: usize },
 }
 
 fn line_of(node: Node<'_>) -> usize {

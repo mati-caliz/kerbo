@@ -1,0 +1,29 @@
+package com.example.modifiers;
+
+public final class Modifiers {
+  public static final int A = 1;
+  private static final int B = 2;
+
+  public static synchronized void f() {}
+
+  protected abstract static class Inner {}
+
+  public /* comentario */ static final int C = 3;
+  public static final int D = 4;
+
+  public native void g();
+
+  final @Deprecated static int E = 5;
+  public static final int F = 6;
+  private transient volatile int g;
+
+  public static strictfp void h() {}
+
+  abstract static sealed class S permits T {}
+
+  static non-sealed class T extends S {}
+
+  interface I {
+    public default void m() {}
+  }
+}

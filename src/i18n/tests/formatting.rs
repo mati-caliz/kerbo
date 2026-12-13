@@ -15,6 +15,7 @@ fn every_reason_to_leave_a_file_unformatted_says_where_and_why_in_both_languages
             line: LINE,
             syntax: "comment".to_owned(),
         },
+        Unparsable::SeparatedImports { line: LINE },
     ];
     for lang in LANGS {
         let mut texts: Vec<String> = causes

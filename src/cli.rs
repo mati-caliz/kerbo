@@ -123,14 +123,22 @@ pub struct FixArgs {
     pub unsafe_fixes: bool,
 }
 
+// El formateador de Java en construcción: `full` hace lo de gjf sin opciones y `core`, lo de gjf con
+// todos sus `--skip-*` (para medirlo por partes).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum JavaFormatting {
+    Full,
+    Core,
+}
+
 #[derive(Debug, Args)]
 pub struct FmtArgs {
     #[arg(default_value = ".")]
     pub paths: Vec<PathBuf>,
     #[arg(long)]
     pub check: bool,
-    #[arg(long, hide = true)]
-    pub java: bool,
+    #[arg(long, hide = true, value_enum, num_args = 0..=1, require_equals = true, default_missing_value = "full")]
+    pub java: Option<JavaFormatting>,
     #[arg(long)]
     pub config: Option<PathBuf>,
 }

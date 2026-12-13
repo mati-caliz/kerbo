@@ -27,9 +27,11 @@ readonly CORE_FLAGS="--skip-sorting-imports --skip-removing-unused-imports --ski
 if [ "${GJF_MODE:-core}" = "full" ]; then
   readonly WORK_VOLUME="fmt-parity-java-full"
   readonly GJF_FLAGS=""
+  readonly KERBO_FLAG="--java"
 else
   readonly WORK_VOLUME="fmt-parity-java"
   readonly GJF_FLAGS="${CORE_FLAGS}"
+  readonly KERBO_FLAG="--java=core"
 fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -85,7 +87,7 @@ target_dir="/cache/target/$(basename "${repo_dir}")"
 run() {
   MSYS_NO_PATHCONV=1 docker run --rm -i -m "${MEMORY}" --cpus="${CPUS}" \
     -v "${repo_dir}:/src:ro" -w /src -v "${CACHE_VOLUME}:/cache" -v "${WORK_VOLUME}:/v" \
-    -e CARGO_HOME=/cache/cargo -e CARGO_TARGET_DIR="${target_dir}" -e KERBO="${target_dir}/parity/kerbo" \
+    -e CARGO_HOME=/cache/cargo -e CARGO_TARGET_DIR="${target_dir}" -e KERBO="${target_dir}/parity/kerbo" -e KERBO_FLAG="${KERBO_FLAG}" \
     -e CARGO_BUILD_JOBS="${CPUS}" -e CARGO_TERM_COLOR=never -e RUSTFLAGS="-C link-arg=-fuse-ld=mold" \
     "${image}" bash -euo pipefail -s -- "$@"
 }
@@ -113,7 +115,7 @@ kerbo="${KERBO}"
 for version in orig crlf second; do
   rm -rf "/v/kerbo_${version}"
   cp -a "/v/${version}" "/v/kerbo_${version}"
-  (cd "/v/kerbo_${version}" && "${kerbo}" fmt --java . >"/v/kerbo_${version}.log" 2>&1) || true
+  (cd "/v/kerbo_${version}" && "${kerbo}" fmt "${KERBO_FLAG}" . >"/v/kerbo_${version}.log" 2>&1) || true
   sed -n 's#^kerbo: \(.*\.java\):[0-9]*: .*quedó como estaba$#\1#p' "/v/kerbo_${version}.log" | sed 's#^\./##' | sort -u >"/v/untouched_${version}.txt"
   { diff -rq "/v/gjf_${version}" "/v/kerbo_${version}" || true; } |
     sed -n "s#^Files /v/gjf_${version}/\(.*\) and .* differ\$#\1#p" | sort >"/v/differ_${version}.txt"

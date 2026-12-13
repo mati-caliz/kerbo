@@ -51,6 +51,9 @@ pub fn format_notice(notice: &FormatNotice) -> String {
             Unparsable::UnsupportedSyntax { line, syntax } => {
                 format!("{path}:{line}: kerbo todavía no formatea `{syntax}`; quedó como estaba")
             }
+            Unparsable::SeparatedImports { line } => format!(
+                "{path}:{line}: hay algo entre los imports (¿un comentario?) y google-java-format no los ordena; quedó como estaba"
+            ),
         },
     }
 }
