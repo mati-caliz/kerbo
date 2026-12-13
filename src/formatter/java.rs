@@ -68,6 +68,7 @@ pub fn format(source: &str) -> Result<String, Unparsable> {
     let mut visitor = Visitor::new(OpsBuilder::new(&input), source);
     visitor::visit_compilation_unit(&mut visitor, tree.root_node())
         .map_err(|failure| unparsable(source, failure))?;
+    let markdown_javadoc_positions = std::mem::take(&mut visitor.markdown_javadoc_positions);
     let mut builder = visitor.builder;
     builder
         .sync(source.len())
@@ -79,6 +80,7 @@ pub fn format(source: &str) -> Result<String, Unparsable> {
     let comments = CommentsHelper {
         line_separator,
         max_line_length: MAX_LINE_LENGTH,
+        markdown_javadoc_positions,
     };
     doc.compute_breaks(Layout {
         comments: &comments,

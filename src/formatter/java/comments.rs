@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use super::input::Tok;
 use super::newlines::{is_guava_whitespace, java_trim, split_lines};
 
@@ -57,6 +59,7 @@ fn add_missing_space(line: &str) -> String {
 pub struct CommentsHelper {
     pub line_separator: &'static str,
     pub max_line_length: usize,
+    pub markdown_javadoc_positions: HashSet<usize>,
 }
 
 impl CommentsHelper {
@@ -75,7 +78,8 @@ impl CommentsHelper {
             })
             .collect();
         if tok.is_slash_slash_comment() {
-            return self.indent_line_comments(&lines, column);
+            let is_markdown_javadoc = self.markdown_javadoc_positions.contains(&tok.position);
+            return self.indent_line_comments(&lines, column, is_markdown_javadoc);
         }
         reformat_parameter_comment(tok).unwrap_or_else(|| {
             if javadoc_shaped(&lines) {
@@ -112,8 +116,13 @@ impl CommentsHelper {
         builder
     }
 
-    fn indent_line_comments(&self, lines: &[&str], column: usize) -> String {
-        let wrapped = self.wrap_line_comments(lines, column);
+    // Un javadoc `///` queda como está, sin partir ni agregar espacios.
+    fn indent_line_comments(&self, lines: &[&str], column: usize, is_markdown_javadoc: bool) -> String {
+        let wrapped = if is_markdown_javadoc {
+            lines.iter().map(|line| (*line).to_owned()).collect()
+        } else {
+            self.wrap_line_comments(lines, column)
+        };
         let indent = " ".repeat(column);
         let mut builder = String::new();
         for (position, line) in wrapped.iter().enumerate() {

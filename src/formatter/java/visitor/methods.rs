@@ -4,7 +4,7 @@ use super::modifiers::{vertical_annotations, visit_annotations, visit_modifiers}
 use super::statements::visit_statements;
 use super::types::{add_dims, type_parameters_rest};
 use super::types::{annotation_groups, extract_dims, is_annotation};
-use super::{PLUS_FOUR, PLUS_TWO, Visited, Visitor, ZERO, child_of_kind, named_children};
+use super::{MINUS_FOUR, PLUS_FOUR, PLUS_TWO, Visited, Visitor, ZERO, child_of_kind, named_children};
 use crate::formatter::java::doc::{BreakOp, BreakTag, FillMode, Indent, new_tag};
 use crate::formatter::java::ops::TokenOptions;
 use crate::formatter::java::output::BlankLineWanted;
@@ -121,7 +121,9 @@ fn method_name_and_type<'tree>(
         .child_by_field_name("name")
         .ok_or_else(|| Visitor::unsupported(node))?;
     v.token(v.text(name))?;
-    v.token("(")?;
+    if !is_compact_constructor(node) {
+        v.token("(")?;
+    }
     v.builder.close();
     v.builder.close();
     Ok(())
@@ -143,11 +145,13 @@ fn method_parameters_and_throws<'tree>(
     {
         return Err(Visitor::unsupported(node));
     }
-    if !parameters.is_empty() {
-        v.builder.break_to_fill("");
-        visit_formals(v, &parameters)?;
+    if !is_compact_constructor(node) {
+        if !parameters.is_empty() {
+            v.builder.break_to_fill("");
+            visit_formals(v, &parameters)?;
+        }
+        v.token(")")?;
     }
-    v.token(")")?;
     add_dims(v, &mut head.dims)?;
     if let Some(throws) = child_of_kind(node, "throws") {
         v.builder.break_to_fill(" ");
@@ -155,12 +159,39 @@ fn method_parameters_and_throws<'tree>(
         visit_throws_clause(v, throws)?;
         v.builder.close();
     }
+    if let Some(default_value) = node.child_by_field_name("value") {
+        visit_default_value(v, default_value)?;
+    }
+    Ok(())
+}
+
+fn is_compact_constructor(node: Node<'_>) -> bool {
+    node.kind() == "compact_constructor_declaration"
+}
+
+// El `default` de un elemento de anotación: un `{...}` va pegado, lo demás puede cortar antes.
+fn visit_default_value<'tree>(v: &mut Visitor<'tree>, value: Node<'tree>) -> Visited {
+    v.builder.space();
+    v.token("default")?;
+    let is_array = matches!(
+        value.kind(),
+        "element_value_array_initializer" | "array_initializer"
+    );
+    v.builder.open(if is_array { MINUS_FOUR } else { ZERO });
+    if is_array {
+        v.builder.space();
+    } else {
+        v.builder.break_to_fill(" ");
+    }
+    v.scan(value)?;
+    v.builder.close();
     Ok(())
 }
 
 // `visitMethod`: modificadores, parámetros de tipo, tipo de retorno y nombre, con cortes
 // posibles antes del tipo y antes del nombre; los parámetros, `throws` y el cuerpo.
 pub fn visit_method<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
+    v.record_markdown_javadoc(node);
     v.sync(node)?;
     let mut head = method_head(v, node)?;
     let tags = MethodTags {

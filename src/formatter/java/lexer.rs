@@ -18,6 +18,7 @@ pub struct RawToken {
 }
 
 const TEXT_BLOCK_QUOTES: &str = "\"\"\"";
+const MARKDOWN_COMMENT: &str = "///";
 
 const fn is_java_whitespace(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t' | 0x0C | b'\n' | b'\r')
@@ -55,6 +56,32 @@ impl Lexer<'_> {
     const fn error(&self) -> LexError {
         LexError {
             position: self.position,
+        }
+    }
+
+    fn line_end(&mut self) {
+        self.advance_while(|byte| byte != b'\n' && byte != b'\r');
+    }
+
+    // Desde Java 23 las líneas `///` seguidas (con espacios delante) son un solo comentario.
+    fn line_comment(&mut self) {
+        let is_markdown = self.rest().starts_with(MARKDOWN_COMMENT);
+        self.line_end();
+        if !is_markdown {
+            return;
+        }
+        loop {
+            let terminator = if self.rest().starts_with("\r\n") { 2 } else { 1 };
+            let next_line = self.rest().get(terminator..).unwrap_or_default();
+            let content = next_line.trim_start_matches([' ', '\t', '\u{000C}']);
+            if self.byte(0).is_none() || !content.starts_with(MARKDOWN_COMMENT) {
+                return;
+            }
+            self.position = self
+                .position
+                .saturating_add(terminator)
+                .saturating_add(next_line.len().saturating_sub(content.len()));
+            self.line_end();
         }
     }
 
@@ -163,7 +190,7 @@ impl Lexer<'_> {
         }
         match (first, second) {
             ('/', Some(b'/')) => {
-                self.advance_while(|byte| byte != b'\n' && byte != b'\r');
+                self.line_comment();
                 Ok(RawKind::Comment)
             }
             ('/', Some(b'*')) => self.block_comment().map(|()| RawKind::Comment),

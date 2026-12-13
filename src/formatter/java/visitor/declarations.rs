@@ -1,4 +1,5 @@
 use super::modifiers::type_declaration_modifiers;
+use super::modules::visit_module;
 use super::types::type_parameters_rest;
 use tree_sitter::Node;
 
@@ -32,6 +33,9 @@ fn is_type_declaration(node: Node<'_>) -> bool {
 // entre cada grupo.
 pub fn visit_compilation_unit<'tree>(v: &mut Visitor<'tree>, program: Node<'tree>) -> Visited {
     let children = named_children(program);
+    if let Some(first) = children.first() {
+        v.record_markdown_javadoc(*first);
+    }
     let package = children
         .first()
         .copied()
@@ -64,6 +68,15 @@ pub fn visit_compilation_unit<'tree>(v: &mut Visitor<'tree>, program: Node<'tree
     }
     v.drop_empty_declarations()?;
     for declaration in children.iter().skip(position.saturating_add(imports.len())) {
+        if declaration.kind() == "module_declaration" {
+            if after_first_token {
+                v.blank_line_wanted(BlankLineWanted::Yes);
+            }
+            v.mark_for_partial_format();
+            visit_module(v, *declaration)?;
+            v.builder.forced_break();
+            continue;
+        }
         if !is_type_declaration(*declaration) {
             return Err(Visitor::unsupported(*declaration));
         }
@@ -138,6 +151,7 @@ pub fn visit_import<'tree>(v: &mut Visitor<'tree>, import: Node<'tree>) -> Visit
 // `visitClassDeclaration`: modificadores, `class X`, los parámetros de tipo, `extends`,
 // `implements` y `permits`, y el cuerpo.
 pub fn visit_class_declaration<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
+    v.record_markdown_javadoc(node);
     v.sync(node)?;
     let modifiers = child_of_kind(node, "modifiers");
     type_declaration_modifiers(v, modifiers)?;
@@ -233,6 +247,27 @@ pub fn add_body_declarations<'tree>(v: &mut Visitor<'tree>, declarations: &[Node
         return Ok(());
     }
     v.builder.open(ZERO);
+    add_member_list(v, declarations, true)?;
+    v.blank_line_wanted(BlankLineWanted::No);
+    v.token_indented("}", PLUS_TWO)?;
+    v.builder.close();
+    Ok(())
+}
+
+// Los miembros de un `enum` después de las constantes: sin llaves y sin conservar la línea en
+// blanco de antes del primero.
+pub fn add_members<'tree>(v: &mut Visitor<'tree>, declarations: &[Node<'tree>]) -> Visited {
+    if declarations.is_empty() {
+        return Ok(());
+    }
+    add_member_list(v, declarations, false)
+}
+
+fn add_member_list<'tree>(
+    v: &mut Visitor<'tree>,
+    declarations: &[Node<'tree>],
+    preserve_first_blank_line: bool,
+) -> Visited {
     v.builder.open(PLUS_TWO);
     let mut last_one_got_blank_line_before = false;
     for (position, declaration) in declarations.iter().enumerate() {
@@ -241,7 +276,7 @@ pub fn add_body_declarations<'tree>(v: &mut Visitor<'tree>, declarations: &[Node
         let this_one_gets_blank_line_before =
             !matches!(declaration.kind(), "field_declaration" | "constant_declaration")
                 || has_javadoc(v, *declaration);
-        if position == 0 {
+        if position == 0 && preserve_first_blank_line {
             v.blank_line_wanted(BlankLineWanted::Preserve);
         } else if this_one_gets_blank_line_before || last_one_got_blank_line_before {
             v.blank_line_wanted(BlankLineWanted::Yes);
@@ -255,9 +290,6 @@ pub fn add_body_declarations<'tree>(v: &mut Visitor<'tree>, declarations: &[Node
     v.builder.close();
     v.builder.forced_break();
     v.mark_for_partial_format();
-    v.blank_line_wanted(BlankLineWanted::No);
-    v.token_indented("}", PLUS_TWO)?;
-    v.builder.close();
     Ok(())
 }
 

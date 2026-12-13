@@ -1,3 +1,4 @@
+use super::annotated_types::visit_annotated_leaf;
 use super::modifiers::visit_annotations;
 use tree_sitter::Node;
 
@@ -6,6 +7,13 @@ use crate::formatter::java::doc::Indent;
 
 pub fn is_annotation(node: Node<'_>) -> bool {
     matches!(node.kind(), "annotation" | "marker_annotation")
+}
+
+// Si la anotación tiene argumentos: `@A()` no tiene, como `@A`.
+pub fn has_arguments(annotation: Node<'_>) -> bool {
+    annotation
+        .child_by_field_name("arguments")
+        .is_some_and(|arguments| !named_children(arguments).is_empty())
 }
 
 // `DimensionHelpers.extractDims`: el tipo sin los `[]` y las anotaciones de cada par de corchetes,
@@ -90,19 +98,42 @@ pub fn visit_primitive_type<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) ->
 
 // `visitParameterizedType`: `List<String>`, `Map<K, V>` o `Foo<>`.
 pub fn visit_generic_type<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
-    v.sync(node)?;
+    visit_generic_type_annotated(v, node, &[])
+}
+
+fn visit_generic_base<'tree>(
+    v: &mut Visitor<'tree>,
+    base: Node<'tree>,
+    annotations: &[Node<'tree>],
+) -> Visited {
+    if annotations.is_empty() {
+        v.scan(base)
+    } else {
+        visit_annotated_leaf(v, annotations, base)
+    }
+}
+
+// El tipo genérico con las anotaciones que javac le pega a su base (`@A List<T>`).
+pub fn visit_generic_type_annotated<'tree>(
+    v: &mut Visitor<'tree>,
+    node: Node<'tree>,
+    annotations: &[Node<'tree>],
+) -> Visited {
+    if annotations.is_empty() {
+        v.sync(node)?;
+    }
     let children = named_children(node);
     let (Some(base), Some(arguments)) = (children.first().copied(), children.get(1).copied()) else {
         return Err(Visitor::unsupported(node));
     };
     let type_arguments = named_children(arguments);
     if type_arguments.is_empty() {
-        v.scan(base)?;
+        visit_generic_base(v, base, annotations)?;
         v.token("<")?;
         return v.token(">");
     }
     v.builder.open(PLUS_FOUR);
-    v.scan(base)?;
+    visit_generic_base(v, base, annotations)?;
     v.token("<")?;
     v.builder.break_op("", Indent::ZERO);
     v.builder.open(ZERO);
@@ -120,12 +151,14 @@ pub fn visit_generic_type<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> V
 
 pub fn visit_wildcard<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
     v.sync(node)?;
-    if named_children(node).into_iter().any(is_annotation) {
-        return Err(Visitor::unsupported(node));
-    }
-    let bound = named_children(node)
+    let (annotations, rest): (Vec<Node<'tree>>, Vec<Node<'tree>>) = named_children(node)
         .into_iter()
-        .find(|child| !is_annotation(*child));
+        .partition(|child| is_annotation(*child));
+    if !annotations.is_empty() {
+        visit_annotations(v, &annotations, false)?;
+        v.builder.break_to_fill(" ");
+    }
+    let bound = rest.into_iter().find(|child| child.kind() != "super");
     v.builder.open(ZERO);
     v.token("?")?;
     if let Some(bound) = bound {

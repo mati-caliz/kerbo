@@ -1,4 +1,6 @@
-use super::dot::{dot_expression_args_and_paren, dot_expression_up_to_args, method_name, simple_names};
+use super::dot::{
+    dot_expression_args_and_paren, dot_expression_up_to_args, is_invocation, method_name, simple_names,
+};
 use super::type_names::type_prefix_length;
 use super::{PLUS_FOUR, Visited, Visitor, ZERO};
 use crate::formatter::java::doc::{BreakOp, BreakTag, FillMode, Indent, new_tag};
@@ -53,7 +55,7 @@ pub fn dot_prefixes<'tree>(v: &Visitor<'tree>, stack: &[Node<'tree>], has_base: 
     let invocations: Vec<usize> = stack
         .iter()
         .enumerate()
-        .filter(|(_, item)| item.kind() == "method_invocation")
+        .filter(|(_, item)| is_invocation(**item))
         .map(|(position, _)| position)
         .collect();
     let invocation_count = invocations

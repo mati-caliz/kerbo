@@ -13,6 +13,8 @@
 #   heavy_lock.py -- bash scripts/parity/java/fmt_measure.sh prepare   (una vez, o al subir gjf)
 #   heavy_lock.py -- bash scripts/parity/java/fmt_measure.sh
 #   heavy_lock.py -- bash scripts/parity/java/fmt_measure.sh show guava/guava/src/com/google/common/base/Ascii.java
+#   heavy_lock.py -- bash scripts/parity/java/fmt_measure.sh lines [motivo]   (la línea de cada archivo que quedó
+#                                                                             como estaba por ese motivo)
 set -euo pipefail
 unset MSYS_NO_PATHCONV
 
@@ -87,6 +89,16 @@ run() {
     -e CARGO_BUILD_JOBS="${CPUS}" -e CARGO_TERM_COLOR=never -e RUSTFLAGS="-C link-arg=-fuse-ld=mold" \
     "${image}" bash -euo pipefail -s -- "$@"
 }
+
+if [ "${1:-}" = "lines" ]; then
+  run "${2:-un token que el formateador no esperaba}" <<'LINES'
+grep -F "todavía no formatea \`$1\`" /v/kerbo_orig.log | sed -n 's#^kerbo: \./\(.*\.java\):\([0-9]*\): .*#\1 \2#p' |
+  while read -r file line; do
+    printf '%s:%s: %s\n' "${file}" "${line}" "$(sed -n "${line}p" "/v/orig/${file}" | sed 's/^ *//' | cut -c1-150)"
+  done
+LINES
+  exit 0
+fi
 
 if [ "${1:-}" = "show" ]; then
   run "$2" <<'SHOW'

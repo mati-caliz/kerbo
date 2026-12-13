@@ -73,8 +73,17 @@ fn method_arguments(node: Node<'_>) -> Vec<Node<'_>> {
         .unwrap_or_default()
 }
 
+// Una llamada: `a.m()` o la de un constructor calificado, `outer.super()`.
+pub fn is_invocation(node: Node<'_>) -> bool {
+    matches!(
+        node.kind(),
+        "method_invocation" | "explicit_constructor_invocation"
+    )
+}
+
 pub fn method_name<'tree>(v: &Visitor<'tree>, node: Node<'tree>) -> &'tree str {
     node.child_by_field_name("name")
+        .or_else(|| node.child_by_field_name("constructor"))
         .map(|name| v.text(name))
         .unwrap_or_default()
 }
@@ -88,8 +97,25 @@ pub fn member_name_text<'tree>(v: &Visitor<'tree>, node: Node<'tree>) -> Option<
         .map(|name| v.text(name))
 }
 
+// El `super` de `Interfaz.super.m()`: para javac es un eslabón más, `Interfaz.super`.
+fn qualified_super(invocation: Node<'_>) -> Option<Node<'_>> {
+    if invocation.kind() != "method_invocation" {
+        return None;
+    }
+    let object = invocation.child_by_field_name("object");
+    named_children(invocation)
+        .into_iter()
+        .find(|child| child.kind() == "super" && Some(*child) != object)
+}
+
+// El largo en el fuente de un eslabón; el de `Interfaz.super` empieza en la interfaz.
 fn source_length(node: Node<'_>, source: &str) -> usize {
-    utf16_len(source.get(node.byte_range()).unwrap_or_default())
+    let start = node
+        .parent()
+        .filter(|parent| node.kind() == "super" && qualified_super(*parent) == Some(node))
+        .and_then(|parent| parent.child_by_field_name("object"))
+        .map_or_else(|| node.start_byte(), |object| object.start_byte());
+    utf16_len(source.get(start..node.end_byte()).unwrap_or_default())
 }
 
 pub fn simple_names<'tree>(v: &Visitor<'tree>, stack: &[Node<'tree>]) -> Vec<&'tree str> {
@@ -101,7 +127,7 @@ pub fn simple_names<'tree>(v: &Visitor<'tree>, stack: &[Node<'tree>]) -> Vec<&'t
             names.push(member_name_text(v, expression).unwrap_or_default());
         } else if is_identifier(expression) {
             names.push(v.text(expression));
-        } else if expression.kind() == "method_invocation" {
+        } else if is_invocation(expression) {
             names.push(method_name(v, expression));
             break;
         } else {
@@ -123,8 +149,11 @@ fn dot_stack(node: Node<'_>) -> (Vec<Node<'_>>, Option<Node<'_>>) {
         let expression = array_base(each);
         if is_member_select(expression) {
             current = member_expression(expression);
-        } else if expression.kind() == "method_invocation" {
+        } else if is_invocation(expression) {
             current = expression.child_by_field_name("object");
+            if let Some(qualified_super) = qualified_super(expression) {
+                stack.insert(0, qualified_super);
+            }
         } else if is_identifier(expression) {
             current = None;
         } else {
@@ -231,7 +260,7 @@ pub fn fill_first_argument<'tree>(
     items: &[Node<'tree>],
     indent: Indent,
 ) -> Result<bool, super::Failure> {
-    if items.len() < 2 || item.kind() != "method_invocation" {
+    if items.len() < 2 || !is_invocation(item) {
         return Ok(false);
     }
     let name = method_name(v, item);
@@ -266,7 +295,7 @@ pub fn dot_expression_up_to_args<'tree>(
         let name = member_name_text(v, expression).ok_or_else(|| Visitor::unsupported(expression))?;
         return v.token(name);
     }
-    if expression.kind() == "method_invocation" {
+    if is_invocation(expression) {
         let type_arguments = expression.child_by_field_name("type_arguments");
         if type_arguments.is_some() {
             v.builder.open(PLUS_FOUR);
@@ -291,7 +320,7 @@ pub fn dot_expression_args_and_paren<'tree>(
 ) -> Visited {
     let indices = array_indices(item);
     let expression = array_base(item);
-    if expression.kind() == "method_invocation" {
+    if is_invocation(expression) {
         v.builder.open(type_arguments_indent);
         add_arguments(v, &method_arguments(expression), indent)?;
         v.builder.close();

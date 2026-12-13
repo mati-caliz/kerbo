@@ -3,7 +3,7 @@ use super::types::add_dims;
 use tree_sitter::Node;
 
 use super::modifiers::Direction;
-use super::types::{annotation_groups, extract_dims, is_annotation};
+use super::types::{annotation_groups, extract_dims, has_arguments, is_annotation};
 use super::{MINUS_FOUR, PLUS_FOUR, Visited, Visitor, ZERO, child_of_kind, named_children};
 use crate::formatter::java::doc::{BreakOp, BreakTag, FillMode, Indent, new_tag};
 use crate::formatter::java::output::BlankLineWanted;
@@ -40,7 +40,7 @@ pub fn field_annotation_direction(modifiers: Option<Node<'_>>) -> Direction {
     let has_arguments = modifiers.is_some_and(|modifiers| {
         named_children(modifiers)
             .iter()
-            .any(|child| child.kind() == "annotation")
+            .any(|child| has_arguments(*child))
     });
     if has_arguments {
         Direction::Vertical
@@ -59,7 +59,7 @@ pub fn local_annotation_direction(modifiers: Option<Node<'_>>) -> Direction {
         .collect();
     let parameterless = annotations
         .iter()
-        .filter(|annotation| annotation.kind() == "marker_annotation")
+        .filter(|annotation| !has_arguments(**annotation))
         .count();
     if parameterless <= 1 && parameterless == annotations.len() {
         Direction::Horizontal
@@ -176,6 +176,9 @@ pub fn visit_variables<'tree>(
     let [declarator] = declarators.as_slice() else {
         return declare_many(v, node, &declarators, direction);
     };
+    if kind == DeclarationKind::Field {
+        v.record_markdown_javadoc(node);
+    }
     let (base, mut dims) = extract_dims(type_node);
     dims.extend(declarator_dims(*declarator));
     declare_one(

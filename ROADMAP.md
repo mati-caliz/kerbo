@@ -2003,13 +2003,18 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   - Se mide con `scripts/parity/java/fmt_measure.sh` contra gjf sin ordenar ni sacar imports, sin
     javadoc, sin partir cadenas y sin reordenar modificadores (`GJF_MODE=core`), sobre 9.824
     archivos (commons-lang, guava, jenkins, junit4 y maven) en tres versiones (original, CRLF y
-    segunda pasada): **7.693 formateados, 0 distintos de gjf** en las tres. El resto queda como
-    está y se avisa qué sintaxis falta: tipos anotados (669), `enum` (331), `instanceof` (217),
-    `@interface` (212), `switch` como expresión (137), `catch (A | B e)` (135), text blocks (92),
-    `record` (52) y módulos (22); 242 tienen un token que el recorrido no esperaba y 22, errores de
-    sintaxis.
-  - Falta: esa sintaxis; después imports, javadoc, cadenas largas y orden de modificadores
-    (`GJF_MODE=full`), y recién ahí formatear los `.java` por defecto.
+    segunda pasada): **9.802 formateados, 0 distintos de gjf** en las tres (eran 7.693 antes de
+    portar tipos anotados, `enum`, `record`, `@interface`, `switch`, patrones, `catch (A | B e)`,
+    text blocks y módulos).
+  - Los 22 restantes dan error de sintaxis: 7 tampoco los parsea gjf (plantillas con
+    `${package}` y un archivo que no es Java) y 15 son límites de tree-sitter-java 0.23.5 que gjf
+    sí lee: anotaciones en un varargs (`Object @Nullable ... args`, 13), un patrón de record con
+    nombre calificado (`Cache.Some(int n)`) y un archivo con un byte nulo en una cadena. Para
+    esos hace falta una gramática propia, como la de Go y la de Python.
+  - Como javac ≥ 23 (con el que está compilado gjf), las líneas `///` seguidas son un solo
+    comentario y el javadoc `///` de una declaración no se reescribe.
+  - Falta: imports, javadoc, cadenas largas y orden de modificadores (`GJF_MODE=full`), y recién
+    ahí formatear los `.java` por defecto.
 - Lo que sigue después de Java: Prettier (JS/TS), con su corpus medido antes de recomendarlo.
 - Con el formateador, compilar los tests con cobertura queda al borde de los 1,5 GB del gate: sin
   la caché caliente lo mata el límite de memoria (SIGKILL). Pasa, pero hay que ganar margen

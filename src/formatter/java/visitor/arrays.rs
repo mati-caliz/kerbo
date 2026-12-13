@@ -1,3 +1,4 @@
+use super::annotated_types::visit_annotated_leaf;
 use super::arguments::{arguments_are_tabular, has_only_short_items};
 use super::types::extract_dims;
 use super::types::maybe_add_dims;
@@ -38,7 +39,15 @@ pub fn visit_array_creation<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) ->
     v.builder.space();
     let (base, extracted) = extract_dims(type_node);
     annotations.extend(extracted);
-    v.scan(base)?;
+    let new_annotations: Vec<Node<'tree>> = named_children(node)
+        .into_iter()
+        .filter(|child| super::types::is_annotation(*child))
+        .collect();
+    if new_annotations.is_empty() {
+        v.scan(base)?;
+    } else {
+        visit_annotated_leaf(v, &new_annotations, base)?;
+    }
     v.builder.open(ZERO);
     maybe_add_dims(v, &mut expressions, &mut annotations)?;
     v.builder.close();

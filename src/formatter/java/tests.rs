@@ -80,7 +80,7 @@ fn reports_the_line_of_a_syntax_error() {
 
 #[test]
 fn reports_syntax_that_is_not_ported_yet() {
-    let failure = format("package p;\n\n@interface Marker {}\n");
+    let failure = format("package p;\n\nvoid main() {}\n");
     assert!(
         matches!(failure, Err(Unparsable::UnsupportedSyntax { line: 3, .. })),
         "{failure:?}"
@@ -93,4 +93,52 @@ const TABLES_EXPECTED: &str = include_str!("fixtures/tables.gjf");
 #[test]
 fn formats_arguments_written_as_tables_like_gjf() {
     assert_formats_like_gjf(TABLES_SOURCE, TABLES_EXPECTED);
+}
+
+const TYPES_SOURCE: &str = include_str!("fixtures/types.java");
+const TYPES_EXPECTED: &str = include_str!("fixtures/types.gjf");
+
+#[test]
+fn formats_annotated_types_patterns_and_union_catches_like_gjf() {
+    assert_formats_like_gjf(TYPES_SOURCE, TYPES_EXPECTED);
+}
+
+const DECLARATIONS_SOURCE: &str = include_str!("fixtures/declarations.java");
+const DECLARATIONS_EXPECTED: &str = include_str!("fixtures/declarations.gjf");
+
+#[test]
+fn formats_enums_records_and_annotation_types_like_gjf() {
+    assert_formats_like_gjf(DECLARATIONS_SOURCE, DECLARATIONS_EXPECTED);
+}
+
+const SWITCHES_SOURCE: &str = include_str!("fixtures/switches.java");
+const SWITCHES_EXPECTED: &str = include_str!("fixtures/switches.gjf");
+
+#[test]
+fn formats_switch_statements_and_expressions_like_gjf() {
+    assert_formats_like_gjf(SWITCHES_SOURCE, SWITCHES_EXPECTED);
+}
+
+const TEXT_BLOCKS_SOURCE: &str = include_str!("fixtures/text_blocks.java");
+const TEXT_BLOCKS_EXPECTED: &str = include_str!("fixtures/text_blocks.gjf");
+
+#[test]
+fn formats_text_blocks_like_gjf() {
+    assert_formats_like_gjf(TEXT_BLOCKS_SOURCE, TEXT_BLOCKS_EXPECTED);
+}
+
+const MODULE_SOURCE: &str = include_str!("fixtures/module.java");
+const MODULE_EXPECTED: &str = include_str!("fixtures/module.gjf");
+
+#[test]
+fn formats_module_declarations_like_gjf() {
+    assert_formats_like_gjf(MODULE_SOURCE, MODULE_EXPECTED);
+}
+
+const MARKDOWN_SOURCE: &str = include_str!("fixtures/markdown.java");
+const MARKDOWN_EXPECTED: &str = include_str!("fixtures/markdown.gjf");
+
+#[test]
+fn keeps_markdown_javadoc_comments_like_gjf() {
+    assert_formats_like_gjf(MARKDOWN_SOURCE, MARKDOWN_EXPECTED);
 }

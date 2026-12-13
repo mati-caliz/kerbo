@@ -1,3 +1,4 @@
+use super::annotated_types::visit_annotated_leaf;
 use super::arguments::{add_arguments, has_only_short_items};
 use super::declarations::add_body_declarations;
 use super::dot::visit_dot;
@@ -199,29 +200,6 @@ pub fn visit_parenthesized<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> 
     v.token(")")
 }
 
-pub fn visit_instanceof<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
-    v.sync(node)?;
-    let left = node
-        .child_by_field_name("left")
-        .ok_or_else(|| Visitor::unsupported(node))?;
-    let right = node.child_by_field_name("right");
-    let pattern = node.child_by_field_name("pattern");
-    if pattern.is_some() || node.child_by_field_name("name").is_some() {
-        return Err(Visitor::unsupported(node));
-    }
-    let right = right.ok_or_else(|| Visitor::unsupported(node))?;
-    v.builder.open(PLUS_FOUR);
-    v.scan(left)?;
-    v.builder.break_op(" ", Indent::ZERO);
-    v.builder.open(ZERO);
-    v.token("instanceof")?;
-    v.builder.break_op(" ", Indent::ZERO);
-    v.scan(right)?;
-    v.builder.close();
-    v.builder.close();
-    Ok(())
-}
-
 pub fn visit_method_invocation<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
     v.sync(node)?;
     if handle_log_statement(v, node)? {
@@ -233,7 +211,11 @@ pub fn visit_method_invocation<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>)
 // `this(...)` o `super(...)` al principio de un constructor: javac lo lee como una llamada.
 pub fn visit_explicit_constructor_invocation<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
     v.sync(node)?;
-    if node.child_by_field_name("object").is_some() || node.child_by_field_name("type_arguments").is_some() {
+    if node.child_by_field_name("object").is_some() {
+        visit_dot(v, node)?;
+        return v.token(";");
+    }
+    if node.child_by_field_name("type_arguments").is_some() {
         return Err(Visitor::unsupported(node));
     }
     let constructor = node
@@ -287,7 +269,18 @@ pub fn visit_object_creation<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -
     v.token("new")?;
     v.builder.space();
     add_type_arguments(v, type_arguments, PLUS_FOUR)?;
-    v.scan(type_node)?;
+    let annotations: Vec<Node<'tree>> = children
+        .iter()
+        .copied()
+        .filter(|child| super::types::is_annotation(*child))
+        .collect();
+    if annotations.is_empty() {
+        v.scan(type_node)?;
+    } else if body.is_some() {
+        return Err(Visitor::unsupported(node));
+    } else {
+        visit_annotated_leaf(v, &annotations, type_node)?;
+    }
     add_arguments(v, &arguments, PLUS_FOUR)?;
     v.builder.close();
     if let Some(body) = body {

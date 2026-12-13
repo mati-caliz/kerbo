@@ -1,15 +1,22 @@
+mod annotated_types;
 mod arguments;
 mod arrays;
 mod declarations;
 mod dot;
 mod dot_prefix;
+mod enums;
 mod expressions;
 mod lambdas;
 mod loops;
 mod members;
 mod methods;
 mod modifiers;
+mod modules;
+mod patterns;
+mod records;
 mod statements;
+mod switches;
+mod text_blocks;
 mod try_statement;
 mod type_names;
 mod types;
@@ -72,6 +79,7 @@ pub struct Visitor<'tree> {
     pub source: &'tree str,
     pub in_expression: Vec<bool>,
     pub type_annotation_simple_names: HashSet<String>,
+    pub markdown_javadoc_positions: HashSet<usize>,
 }
 
 impl<'tree> Visitor<'tree> {
@@ -81,6 +89,7 @@ impl<'tree> Visitor<'tree> {
             source,
             in_expression: vec![false],
             type_annotation_simple_names: HashSet::new(),
+            markdown_javadoc_positions: HashSet::new(),
         }
     }
 
@@ -125,6 +134,26 @@ impl<'tree> Visitor<'tree> {
 
     pub fn peek_is(&self, text: &str) -> bool {
         self.builder.peek_token(0) == Some(text)
+    }
+
+    // `recordMarkdownJavadocPosition`: un javadoc `///` de una declaración no se reescribe como los
+    // demás comentarios `//`.
+    pub fn record_markdown_javadoc(&mut self, node: Node<'_>) {
+        let input = self.builder.input;
+        let Some(token) = input.token_at(node.start_byte()) else {
+            return;
+        };
+        let javadoc = input
+            .toks_before(token)
+            .iter()
+            .rev()
+            .map(|tok| input.tok(*tok))
+            .find(|tok| tok.text.starts_with("/**") || tok.text.starts_with("///"));
+        if let Some(tok) = javadoc
+            && tok.text.starts_with("///")
+        {
+            self.markdown_javadoc_positions.insert(tok.position);
+        }
     }
 
     pub fn mark_for_partial_format(&mut self) {
@@ -175,7 +204,13 @@ impl<'tree> Visitor<'tree> {
             "class_declaration" | "interface_declaration" => {
                 declarations::visit_class_declaration(self, node)
             }
-            "method_declaration" | "constructor_declaration" => methods::visit_method(self, node),
+            "enum_declaration" => enums::visit_enum_declaration(self, node),
+            "record_declaration" => records::visit_record_declaration(self, node),
+            "annotation_type_declaration" => records::visit_annotation_type(self, node),
+            "method_declaration"
+            | "constructor_declaration"
+            | "compact_constructor_declaration"
+            | "annotation_type_element_declaration" => methods::visit_method(self, node),
             "field_declaration" | "constant_declaration" => {
                 let direction = members::field_annotation_direction(child_of_kind(node, "modifiers"));
                 members::visit_variables(self, node, members::DeclarationKind::Field, direction)
@@ -190,6 +225,10 @@ impl<'tree> Visitor<'tree> {
                 types::visit_primitive_type(self, node)
             }
             "generic_type" => types::visit_generic_type(self, node),
+            "annotated_type" => annotated_types::visit_annotated_type(self, node),
+            "scoped_type_identifier" if annotated_types::has_annotations(node) => {
+                annotated_types::visit_annotated_select(self, node)
+            }
             "array_type" => types::visit_array_type(self, node),
             "wildcard" => types::visit_wildcard(self, node),
             _ => return None,
@@ -213,6 +252,8 @@ impl<'tree> Visitor<'tree> {
             "labeled_statement" => statements::visit_labeled(self, node),
             "synchronized_statement" => statements::visit_synchronized(self, node),
             "assert_statement" => statements::visit_assert(self, node),
+            "switch_expression" => switches::visit_switch(self, node),
+            "yield_statement" => switches::visit_yield(self, node),
             "try_statement" | "try_with_resources_statement" => try_statement::visit_try(self, node),
             "explicit_constructor_invocation" => {
                 expressions::visit_explicit_constructor_invocation(self, node)
@@ -225,7 +266,9 @@ impl<'tree> Visitor<'tree> {
 
     fn dispatch_expression(&mut self, node: Node<'tree>) -> Option<Visited> {
         let result = match node.kind() {
-            "string_literal" if self.text(node).starts_with(TEXT_BLOCK) => Err(Self::unsupported(node)),
+            "string_literal" if self.text(node).starts_with(TEXT_BLOCK) => {
+                text_blocks::visit_text_block(self, node)
+            }
             "identifier"
             | "type_identifier"
             | "this"
@@ -253,9 +296,10 @@ impl<'tree> Visitor<'tree> {
             "ternary_expression" => expressions::visit_ternary(self, node),
             "cast_expression" => expressions::visit_cast(self, node),
             "parenthesized_expression" => expressions::visit_parenthesized(self, node),
-            "instanceof_expression" => expressions::visit_instanceof(self, node),
+            "instanceof_expression" => patterns::visit_instanceof(self, node),
             "lambda_expression" => lambdas::visit_lambda(self, node),
             "method_reference" => lambdas::visit_method_reference(self, node),
+            "record_pattern" => patterns::visit_record_pattern(self, node),
             "object_creation_expression" => expressions::visit_object_creation(self, node),
             "array_creation_expression" => arrays::visit_array_creation(self, node),
             "array_initializer" | "element_value_array_initializer" => {
@@ -346,6 +390,7 @@ fn is_expression_kind(kind: &str) -> bool {
             | "type_identifier"
             | "scoped_type_identifier"
             | "generic_type"
+            | "annotated_type"
             | "array_type"
             | "marker_annotation"
             | "annotation"

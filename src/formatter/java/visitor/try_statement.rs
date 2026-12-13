@@ -1,8 +1,10 @@
 use super::members::declare_one;
 use super::members::{Declaration, DeclarationKind, field_annotation_direction};
+use super::modifiers::{Direction, visit_annotations, visit_modifiers};
 use super::statements::{BlankLines, BlockOptions, visit_block};
 use super::types::extract_dims;
 use super::{PLUS_FOUR, Visited, Visitor, ZERO, child_of_kind, named_children};
+use crate::formatter::java::doc::Indent;
 use tree_sitter::Node;
 
 pub fn visit_try<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
@@ -125,20 +127,40 @@ pub fn visit_catch_clause<'tree>(
         .ok_or_else(|| Visitor::unsupported(node))?;
     let catch_type = child_of_kind(parameter, "catch_type").ok_or_else(|| Visitor::unsupported(parameter))?;
     let alternatives = named_children(catch_type);
-    if alternatives.len() > 1 {
-        return Err(Visitor::unsupported(catch_type));
-    }
-    let type_node = alternatives
-        .first()
-        .copied()
-        .ok_or_else(|| Visitor::unsupported(catch_type))?;
     v.builder.space();
     v.token("catch")?;
     v.builder.space();
     v.token("(")?;
     v.builder.open(PLUS_FOUR);
-    v.builder.break_to_fill("");
-    v.builder.open(ZERO);
+    if let [single] = alternatives.as_slice() {
+        v.builder.break_to_fill("");
+        v.builder.open(ZERO);
+        catch_parameter(v, parameter, *single, Some(";"))?;
+    } else {
+        v.builder.open(ZERO);
+        visit_union_type(v, parameter, &alternatives)?;
+    }
+    v.builder.close();
+    v.builder.close();
+    v.token(")")?;
+    v.builder.space();
+    visit_block(
+        v,
+        body,
+        BlockOptions {
+            collapse_empty: false,
+            leading: BlankLines::Preserve,
+            trailing: BlankLines::preserved_if(allow_trailing_blank_line),
+        },
+    )
+}
+
+fn catch_parameter<'tree>(
+    v: &mut Visitor<'tree>,
+    parameter: Node<'tree>,
+    type_node: Node<'tree>,
+    trailing: Option<&'static str>,
+) -> Visited {
     let modifiers = child_of_kind(parameter, "modifiers");
     v.sync(parameter)?;
     let (base, dims) = extract_dims(type_node);
@@ -155,20 +177,54 @@ pub fn visit_catch_clause<'tree>(
             dims,
             initializer: None,
             equals: "=",
-            trailing: Some(";"),
+            trailing,
+        },
+    )
+}
+
+// `visitUnionType`: `catch (A | B e)`, con un corte antes de cada `|`; el último tipo va declarado
+// con el nombre.
+fn visit_union_type<'tree>(
+    v: &mut Visitor<'tree>,
+    parameter: Node<'tree>,
+    alternatives: &[Node<'tree>],
+) -> Visited {
+    let Some((last, leading)) = alternatives.split_last() else {
+        return Err(Visitor::unsupported(parameter));
+    };
+    v.builder.open(ZERO);
+    v.sync(parameter)?;
+    let modifiers = child_of_kind(parameter, "modifiers");
+    let type_annotations = visit_modifiers(v, modifiers, Direction::Horizontal, None)?;
+    visit_annotations(v, &type_annotations, true)?;
+    for (position, alternative) in leading.iter().enumerate() {
+        if position > 0 {
+            v.builder.break_op(" ", Indent::ZERO);
+            v.token("|")?;
+            v.builder.space();
+        }
+        v.scan(*alternative)?;
+    }
+    v.builder.break_op(" ", Indent::ZERO);
+    v.token("|")?;
+    v.builder.space();
+    let (base, dims) = extract_dims(*last);
+    declare_one(
+        v,
+        Declaration {
+            kind: DeclarationKind::None,
+            direction: Direction::Horizontal,
+            modifiers: None,
+            type_node: Some(base),
+            name: parameter
+                .child_by_field_name("name")
+                .filter(|name| name.kind() == "identifier"),
+            dims,
+            initializer: None,
+            equals: "=",
+            trailing: None,
         },
     )?;
     v.builder.close();
-    v.builder.close();
-    v.token(")")?;
-    v.builder.space();
-    visit_block(
-        v,
-        body,
-        BlockOptions {
-            collapse_empty: false,
-            leading: BlankLines::Preserve,
-            trailing: BlankLines::preserved_if(allow_trailing_blank_line),
-        },
-    )
+    Ok(())
 }
