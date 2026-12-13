@@ -275,9 +275,9 @@ fn null_passed_to_a_parameter_the_method_dereferences_is_reported() {
     );
 }
 
-// Una sobrecarga con un primitivo no recibe el `null` y un casteo elige la del tipo; con un
-// receptor recién creado, IntelliJ resuelve el método aunque se pueda redefinir. Del JDK, lo que
-// sus anotaciones externas dan por no nulo.
+// Una sobrecarga con un primitivo no recibe el `null` y un casteo elige la del tipo; el método se
+// puede redefinir y aun así su parámetro desreferenciado es no nulo. Del JDK, lo que sus
+// anotaciones externas dan por no nulo.
 #[test]
 fn null_reaches_only_the_overloads_that_can_receive_it() {
     assert_eq!(
@@ -286,9 +286,11 @@ fn null_reaches_only_the_overloads_that_can_receive_it() {
             "46:30 value",
             "48:26 value",
             "49:27 other",
+            "50:26 other",
             "51:33 groups",
             "52:24 unit",
-            "54:25 c"
+            "54:25 c",
+            "61:27 other"
         ]
     );
 }

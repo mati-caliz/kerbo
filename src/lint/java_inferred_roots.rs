@@ -70,7 +70,6 @@ fn lambda_parameter(
             line: one_based(start.row),
             column: one_based(start.column),
             cast: None,
-            exact: false,
             shape: ArgumentShape::MaybeArray,
             receiver_arguments: receiver_facts(call, source, &imported, variables),
         }),

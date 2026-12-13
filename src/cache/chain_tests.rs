@@ -55,7 +55,6 @@ fn sample_flow() -> NullFlow {
             line: 14,
             column: 30,
             cast: None,
-            exact: false,
             shape: ArgumentShape::MaybeArray,
             receiver_arguments: ReceiverArguments::default(),
         }],
@@ -205,7 +204,6 @@ fn null_arguments_survive_the_round_trip() {
         line: 35,
         column: 88,
         cast: Some("boolean[][]".to_owned()),
-        exact: false,
         shape: ArgumentShape::MaybeArray,
         receiver_arguments: ReceiverArguments {
             marking: NullMarking::Marked,
@@ -281,7 +279,6 @@ fn lambdas_returning_null_survive_the_round_trip() {
                     line: 73,
                     column: 26,
                     cast: None,
-                    exact: false,
                     shape: ArgumentShape::MaybeArray,
                     receiver_arguments: ReceiverArguments::default(),
                 },

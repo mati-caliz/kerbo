@@ -33,7 +33,6 @@ pub fn write_null_argument(writer: &mut Writer, argument: &NullArgument) {
     writer.size(argument.line);
     writer.size(argument.column);
     writer.list(argument.cast.as_slice(), |writer, cast| writer.text(cast));
-    writer.number(u64::from(argument.exact));
     writer.number(match argument.shape {
         ArgumentShape::MaybeArray => SHAPE_MAYBE_ARRAY,
         ArgumentShape::Element => SHAPE_ELEMENT,
@@ -73,7 +72,6 @@ pub fn read_null_argument(reader: &mut Reader<'_>) -> Result<NullArgument, Corru
         line: reader.size()?,
         column: reader.size()?,
         cast: reader.list(Reader::text)?.into_iter().next(),
-        exact: reader.number()? != 0,
         shape: match reader.number()? {
             SHAPE_MAYBE_ARRAY => ArgumentShape::MaybeArray,
             SHAPE_ELEMENT => ArgumentShape::Element,

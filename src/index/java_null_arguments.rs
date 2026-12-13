@@ -1,6 +1,4 @@
-use super::java::{
-    Declaration, Dereferenced, JavaSummary, NullInference, Parameter, ParameterNullness, Position, lint_at,
-};
+use super::java::{Declaration, Dereferenced, JavaSummary, Parameter, ParameterNullness, Position, lint_at};
 use super::java_argument_types::{origin_chain, typed_library_parameter};
 use super::java_dereference::{known_not_null, may_return_null};
 use super::java_inferred_arguments::context_inferred_non_null;
@@ -48,7 +46,7 @@ const LIBRARY_NON_NULL: &[(&str, &str, usize, usize, &str)] = &[
 
 // Calca el "Passing 'null' argument to parameter annotated as non-null" de DataFlowIssue con lo que
 // IntelliJ infiere sin anotaciones: un parámetro que el método desreferencia en todos los caminos es
-// no nulo, si nadie puede redefinir el método. Con sobrecargas, todas tienen que coincidir. También
+// no nulo, aunque el método se pueda redefinir. Con sobrecargas, todas tienen que coincidir. También
 // el "Argument might be null": una llamada que puede devolver null, o una variable asignada desde
 // una, pasada así a ese parámetro; a uno de librería, con la sobrecarga elegida por lo que devuelve
 // la llamada.
@@ -231,7 +229,7 @@ pub(super) fn non_null_parameter(
         .iter()
         .map(|(declaring, declaration, parameter, slot)| {
             (*slot == Slot::Whole
-                && (inferred_non_null(declaration, parameter, argument)
+                && (inferred_non_null(declaration, parameter)
                     || parameter.nullness == ParameterNullness::NonNull)
                 || marked_non_null(types, declaring, declaration, parameter)
                 || substituted_non_null(types, summary, (*declaring, *declaration, *parameter), argument))
@@ -241,11 +239,11 @@ pub(super) fn non_null_parameter(
     names.all(|other| other.is_some()).then_some(first)
 }
 
-// Lo que IntelliJ infiere sin anotaciones: el método lo desreferencia antes que nada y nadie lo
-// puede redefinir (o se sabe cuál se llama), y no lo declara `@Nullable`.
-fn inferred_non_null(declaration: &Declaration, parameter: &Parameter, argument: &NullArgument) -> bool {
-    (declaration.inference != NullInference::Overridable || argument.exact)
-        && declaration.body == Body::Written
+// Lo que IntelliJ infiere sin anotaciones: el método lo desreferencia antes que nada y no lo declara
+// `@Nullable`. Vale aunque el método se pueda redefinir (`InferenceMode.PARAMETERS` de
+// `JavaSourceInference`), mientras tenga cuerpo.
+fn inferred_non_null(declaration: &Declaration, parameter: &Parameter) -> bool {
+    declaration.body == Body::Written
         && parameter.dereferenced == Dereferenced::AlwaysFirst
         && parameter.nullness != ParameterNullness::Nullable
 }

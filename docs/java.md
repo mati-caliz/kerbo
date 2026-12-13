@@ -157,7 +157,7 @@ De las inspecciones de IntelliJ, kerbo hace:
   clase `final`) cuenta como `@Nullable`, como lo infiere IntelliJ, y la cadena sigue por el tipo
   que declara.
 - `DataFlowIssue`, el caso de los argumentos (`null-argument`): un `null` (o `(Tipo) null`) pasado a
-  un parámetro que el método desreferencia en todos los caminos, si nadie puede redefinirlo: de eso
+  un parámetro que el método desreferencia en todos los caminos, aunque se pueda redefinir: de eso
   IntelliJ infiere que el parámetro es no nulo. Con sobrecargas, sólo si todas lo desreferencian.
   También una variable asignada desde una llamada que puede devolver `null` y pasada sin chequeo a
   un parámetro así; desde ahí IntelliJ la da por no nula, y no se marcan sus usos siguientes. Un

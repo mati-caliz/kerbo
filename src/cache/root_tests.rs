@@ -34,7 +34,6 @@ fn inferred_chain_roots_survive_the_round_trip() {
         line: 52,
         column: 23,
         cast: None,
-        exact: false,
         shape: ArgumentShape::MaybeArray,
         receiver_arguments: ReceiverArguments {
             marking: NullMarking::Unspecified,

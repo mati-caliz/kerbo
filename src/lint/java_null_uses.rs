@@ -138,7 +138,6 @@ impl CallUse {
             line: one_based(start.row),
             column: one_based(start.column),
             cast: None,
-            exact: false,
             shape: ArgumentShape::MaybeArray,
             receiver_arguments: self.receiver_arguments.clone(),
         }

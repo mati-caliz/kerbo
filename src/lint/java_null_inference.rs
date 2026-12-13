@@ -4,7 +4,6 @@ pub use super::java::parameter_name;
 use super::java::{CONSTRUCTOR, FINAL, PRIVATE, STATIC, has_modifier, is_type_declaration, text};
 use super::java_called_receivers::receiver_facts;
 use super::java_chains::argument_count;
-use super::java_exact_receivers::ExactReceivers;
 use super::java_lambda_returns::{LambdaReturn, lambda_returns_in};
 use super::java_nested_arguments::{NestedNull, ReferenceArgument, enclosing_argument, reference_argument};
 pub use super::java_null_origin::ArgumentShape;
@@ -12,8 +11,8 @@ use super::java_receiver_arguments::{ReceiverArguments, super_constructor_type};
 use super::java_receivers::{Receiver, StaticImports, Variables, simple_type_name, variable_types};
 use crate::lint::java::call_arguments;
 use crate::syntax::fields::{
-    ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, NAME_FIELD, OBJECT_FIELD,
-    PARAMETERS_FIELD, TYPE_FIELD, VALUE_FIELD,
+    ALTERNATIVE_FIELD, BODY_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, NAME_FIELD, PARAMETERS_FIELD,
+    TYPE_FIELD, VALUE_FIELD,
 };
 use crate::syntax::named_children_of;
 use crate::syntax::{named_children, one_based};
@@ -37,7 +36,6 @@ const RETURN_BOUNDARIES: &[&str] = &["lambda_expression", "class_body"];
 const INTERFACE: &str = "interface_declaration";
 const ENUM: &str = "enum_declaration";
 const RECORD: &str = "record_declaration";
-const IDENTIFIER: &str = "identifier";
 const PRIMITIVE_TYPES: &[&str] = &["integral_type", "floating_point_type", "boolean_type"];
 const DECLARATOR_SIBLINGS: &[&str] = &[
     "modifiers",
@@ -57,7 +55,6 @@ pub struct NullArgument {
     pub line: usize,
     pub column: usize,
     pub cast: Option<String>,
-    pub exact: bool,
     pub shape: ArgumentShape,
     pub receiver_arguments: ReceiverArguments,
 }
@@ -248,11 +245,9 @@ pub struct CallArguments {
 pub fn null_arguments_in(top_level: Node<'_>, nodes: &[Node<'_>], source: &[u8]) -> CallArguments {
     let variables = variable_types(nodes, source);
     let imported = StaticImports::of(top_level, source);
-    let exact = ExactReceivers::of(nodes, source);
     let context = CallContext {
         variables: &variables,
         imported: &imported,
-        exactly_constructed: &exact,
     };
     let mut null_arguments = Vec::new();
     let mut nested_nulls = Vec::new();
@@ -286,7 +281,6 @@ pub fn null_arguments_in(top_level: Node<'_>, nodes: &[Node<'_>], source: &[u8])
 pub(super) struct CallContext<'context> {
     pub(super) variables: &'context Variables,
     pub(super) imported: &'context StaticImports,
-    pub(super) exactly_constructed: &'context ExactReceivers,
 }
 
 // A quién llama una llamada: el nombre del método (o de la clase, si construye), si es un
@@ -359,11 +353,6 @@ pub(super) fn argument_of_call(
         is_constructor,
         receiver,
     } = call_target(call, source, context.imported, context.variables)?;
-    let exact = call.kind() == INVOCATION
-        && call
-            .child_by_field_name(OBJECT_FIELD)
-            .filter(|object| object.kind() == IDENTIFIER)
-            .is_some_and(|object| context.exactly_constructed.contains(object, source));
     let start = at.start_position();
     Some(NullArgument {
         name,
@@ -374,7 +363,6 @@ pub(super) fn argument_of_call(
         line: one_based(start.row),
         column: one_based(start.column),
         cast: None,
-        exact,
         shape: ArgumentShape::MaybeArray,
         receiver_arguments: receiver_facts(call, source, context.imported, context.variables),
     })

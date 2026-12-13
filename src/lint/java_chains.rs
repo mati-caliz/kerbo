@@ -186,7 +186,6 @@ impl NullFacts {
                 line: one_based(start.row),
                 column: one_based(start.column),
                 cast: None,
-                exact: false,
                 shape: ArgumentShape::MaybeArray,
                 receiver_arguments: receiver_arguments.clone(),
             };

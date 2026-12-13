@@ -185,12 +185,13 @@ public class Symlinks {
 ";
 
 // Un parámetro que el proyecto anota `@NonNull` no admite un `null` ni una llamada que puede darlo,
-// aunque el método se pueda redefinir; el que no se anota sólo cuenta si nadie lo redefine.
+// aunque el método se pueda redefinir; el que no se anota tampoco, si el cuerpo lo desreferencia
+// antes que nada (IntelliJ infiere los parámetros también de los métodos redefinibles).
 #[test]
 fn a_project_parameter_annotated_non_null_rejects_null() {
     let mut arguments = findings_in_files(&[ANNOTATED_PARAMETERS], "null-argument");
     arguments.sort();
-    assert_eq!(arguments, ["17:22 target", "18:22 target"]);
+    assert_eq!(arguments, ["17:22 target", "17:28 listener", "18:22 target"]);
 }
 
 const OVERRIDDEN: &str = r"package app;
