@@ -24,11 +24,11 @@ const fn is_java_whitespace(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t' | 0x0C | b'\n' | b'\r')
 }
 
-fn is_identifier_start(character: char) -> bool {
+pub(super) fn is_identifier_start(character: char) -> bool {
     character.is_alphabetic() || character == '_' || character == '$'
 }
 
-fn is_identifier_part(character: char) -> bool {
+pub(super) fn is_identifier_part(character: char) -> bool {
     character.is_alphanumeric() || character == '_' || character == '$'
 }
 

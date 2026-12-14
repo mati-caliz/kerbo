@@ -19,13 +19,13 @@ readonly MEMORY="16g"
 readonly CORPUS_PATHS="express react juice-shop zod vscode"
 readonly EXTENSIONS="js jsx mjs cjs ts tsx mts cts"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo_dir="$(cd "$here/../../.." && { pwd -W 2>/dev/null || pwd; })"
-parity="${KERBO_PARITY:-$(cd "$here/../../.." && pwd)/.parity}"
+# shellcheck source=scripts/parity/fmt_measure_lib.sh
+source "${here}/../fmt_measure_lib.sh"
 
-if [ "${1:-}" = "prepare" ]; then
-  prettier_version="$(python "$here/../versions.py" version prettier)"
-  node_image="$(python "$here/../versions.py" image prettier)"
-  corpus="$("$here/../corpus_volume.sh" "$parity/corpus" kerbo-corpus)"
+if [[ "${1:-}" == "prepare" ]]; then
+  prettier_version="$(python "${here}/../versions.py" version prettier)"
+  node_image="$(python "${here}/../versions.py" image prettier)"
+  corpus="$(corpus_volume)"
   MSYS_NO_PATHCONV=1 docker run --rm -i -m "${MEMORY}" --cpus="${CPUS}" -v "${corpus}:/c:ro" -v "${WORK_VOLUME}:/v" \
     -e CORPUS_PATHS="${CORPUS_PATHS}" -e EXTENSIONS="${EXTENSIONS}" -e PRETTIER_VERSION="${prettier_version}" \
     --entrypoint sh "${node_image}" -eu -s <<'PREPARE'
@@ -59,42 +59,10 @@ PREPARE
   exit 0
 fi
 
-image="$(docker images --format '{{.Repository}}:{{.Tag}}' quality-rust | head -1)"
-target_dir="/cache/target/$(basename "${repo_dir}")"
-run() {
-  MSYS_NO_PATHCONV=1 docker run --rm -i -m "${MEMORY}" --cpus="${CPUS}" \
-    -v "${repo_dir}:/src:ro" -w /src -v "${CACHE_VOLUME}:/cache" -v "${WORK_VOLUME}:/v" \
-    -e CARGO_HOME=/cache/cargo -e CARGO_TARGET_DIR="${target_dir}" -e KERBO="${target_dir}/parity/kerbo" \
-    -e CARGO_BUILD_JOBS="${CPUS}" -e CARGO_TERM_COLOR=never -e RUSTFLAGS="-C link-arg=-fuse-ld=mold" \
-    "${image}" bash -euo pipefail -s -- "$@"
-}
-
-if [ "${1:-}" = "show" ]; then
-  run "$2" <<'SHOW'
-{ diff "/v/prettier_orig/$1" "/v/kerbo_orig/$1" || true; } | head -n 80
-SHOW
+readonly REFERENCE="prettier" REFERENCE_NAME="Prettier" FILE_GLOB="*" SOURCE_SUFFIX=""
+if [[ "${1:-}" == "show" ]]; then
+  show_difference "$2"
   exit 0
 fi
 
-run <<'MEASURE'
-cargo build --profile parity --locked --bin kerbo 2>&1 | tail -n 1
-kerbo="${KERBO}"
-for version in orig crlf second; do
-  rm -rf "/v/kerbo_${version}"
-  cp -a "/v/${version}" "/v/kerbo_${version}"
-  (cd "/v/kerbo_${version}" && "${kerbo}" fmt . >"/v/kerbo_${version}.log" 2>&1) || true
-  sed -n 's#^kerbo: \(.*\):[0-9]*: .*quedó como estaba$#\1#p' "/v/kerbo_${version}.log" | sed 's#^\./##' | sort -u >"/v/untouched_${version}.txt"
-  { diff -rq "/v/prettier_${version}" "/v/kerbo_${version}" || true; } |
-    sed -n "s#^Files /v/prettier_${version}/\(.*\) and .* differ\$#\1#p" | sort >"/v/differ_${version}.txt"
-  comm -23 "/v/differ_${version}.txt" "/v/untouched_${version}.txt" >"/v/diff_${version}.txt"
-  total="$(find "/v/${version}" -type f | wc -l)"
-  untouched="$(wc -l <"/v/untouched_${version}.txt")"
-  echo "${version}: $((total - untouched)) formateados de ${total}; $(wc -l <"/v/diff_${version}.txt") distintos de Prettier; ${untouched} que kerbo deja como están"
-done
-echo "== motivos de lo que queda como está (orig)"
-sed -n 's#^kerbo: .*:[0-9]*: \(.*\)$#\1#p' /v/kerbo_orig.log | sort | uniq -c | sort -rn | head -n 40
-for version in orig crlf second; do
-  echo "== distintos (${version})"
-  head -n 40 "/v/diff_${version}.txt"
-done
-MEASURE
+measure

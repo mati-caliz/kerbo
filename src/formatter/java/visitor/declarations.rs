@@ -1,6 +1,6 @@
 use super::modifiers::type_declaration_modifiers;
 use super::modules::visit_module;
-use super::types::type_parameters_rest;
+use super::types::{annotations_among, is_annotation, type_parameters_rest};
 use tree_sitter::Node;
 
 use super::{PLUS_FOUR, PLUS_TWO, Visited, Visitor, ZERO, child_of_kind, named_children};
@@ -13,10 +13,6 @@ const TYPE_ANNOTATIONS: [&str; 4] = [
     "org.checkerframework.checker.nullness.qual.NonNull",
     "org.checkerframework.checker.nullness.qual.Nullable",
 ];
-
-fn is_annotation(node: Node<'_>) -> bool {
-    matches!(node.kind(), "annotation" | "marker_annotation")
-}
 
 fn is_type_declaration(node: Node<'_>) -> bool {
     matches!(
@@ -95,11 +91,7 @@ pub fn visit_compilation_unit<'tree>(v: &mut Visitor<'tree>, program: Node<'tree
 
 pub fn visit_package<'tree>(v: &mut Visitor<'tree>, package: Node<'tree>) -> Visited {
     let children = named_children(package);
-    let annotations: Vec<Node<'tree>> = children
-        .iter()
-        .copied()
-        .filter(|child| is_annotation(*child))
-        .collect();
+    let annotations = annotations_among(&children);
     let name = children
         .iter()
         .copied()
@@ -197,6 +189,31 @@ pub fn visit_class_declaration<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>)
     let keyword = if is_interface { "extends" } else { "implements" };
     class_declaration_type_list(v, keyword, &interface_types)?;
     class_declaration_type_list(v, "permits", &permits_types)?;
+    finish_with_body(v, node)
+}
+
+// El encabezado de un enum o de una anotación: javadoc, modificadores y el grupo de la palabra clave.
+pub fn open_type_header<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>, indent: Indent) -> Visited {
+    v.record_markdown_javadoc(node);
+    v.sync(node)?;
+    v.builder.open(ZERO);
+    type_declaration_modifiers(v, child_of_kind(node, "modifiers"))?;
+    v.builder.open(indent);
+    Ok(())
+}
+
+pub fn close_type_header<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
+    v.builder.break_op(" ", Indent::ZERO);
+    let name = node
+        .child_by_field_name("name")
+        .ok_or_else(|| Visitor::unsupported(node))?;
+    v.token(v.text(name))?;
+    v.builder.close();
+    v.builder.close();
+    Ok(())
+}
+
+pub fn finish_with_body<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
     v.builder.close();
     let body = node
         .child_by_field_name("body")

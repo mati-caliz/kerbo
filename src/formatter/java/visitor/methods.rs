@@ -1,4 +1,4 @@
-use super::members::{Declaration, DeclarationKind, declarator_dims, declare_one};
+use super::members::{Declaration, DeclarationKind, declarator_dims, declare_one, formal_parameter};
 use super::modifiers::Direction;
 use super::modifiers::{vertical_annotations, visit_annotations, visit_modifiers};
 use super::statements::visit_statements;
@@ -334,15 +334,7 @@ pub fn visit_parameter<'tree>(
         Declaration {
             kind: DeclarationKind::Parameter,
             direction: Direction::Horizontal,
-            modifiers,
-            type_node: Some(base),
-            name: parameter
-                .child_by_field_name("name")
-                .filter(|name| name.kind() == "identifier"),
-            dims,
-            initializer: None,
-            equals: "=",
-            trailing,
+            ..formal_parameter(parameter, modifiers, (base, dims), trailing)
         },
     )
 }

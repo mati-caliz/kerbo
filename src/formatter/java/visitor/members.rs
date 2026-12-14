@@ -28,6 +28,28 @@ pub struct Declaration<'tree> {
     pub trailing: Option<&'static str>,
 }
 
+// Un parámetro con tipo (de lambda, de catch o de método): su nombre y sus dimensiones, sin inicializador.
+pub fn formal_parameter<'tree>(
+    parameter: Node<'tree>,
+    modifiers: Option<Node<'tree>>,
+    (base, dims): (Node<'tree>, Vec<Vec<Node<'tree>>>),
+    trailing: Option<&'static str>,
+) -> Declaration<'tree> {
+    Declaration {
+        kind: DeclarationKind::None,
+        direction: field_annotation_direction(modifiers),
+        modifiers,
+        type_node: Some(base),
+        name: parameter
+            .child_by_field_name("name")
+            .filter(|name| name.kind() == "identifier"),
+        dims,
+        initializer: None,
+        equals: "=",
+        trailing,
+    }
+}
+
 fn is_array_initializer(node: Node<'_>) -> bool {
     matches!(
         node.kind(),

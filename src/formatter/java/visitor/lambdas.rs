@@ -1,5 +1,5 @@
 use super::members::declare_one;
-use super::members::{Declaration, DeclarationKind, field_annotation_direction};
+use super::members::{Declaration, DeclarationKind, formal_parameter};
 use super::modifiers::Direction;
 use super::statements::visit_block;
 use super::statements::{BlankLines, BlockOptions};
@@ -87,22 +87,9 @@ pub fn visit_lambda_parameter<'tree>(v: &mut Visitor<'tree>, parameter: Node<'tr
         .child_by_field_name("type")
         .ok_or_else(|| Visitor::unsupported(parameter))?;
     v.sync(parameter)?;
-    let (base, dims) = extract_dims(type_node);
     declare_one(
         v,
-        Declaration {
-            kind: DeclarationKind::None,
-            direction: field_annotation_direction(modifiers),
-            modifiers,
-            type_node: Some(base),
-            name: parameter
-                .child_by_field_name("name")
-                .filter(|name| name.kind() == "identifier"),
-            dims,
-            initializer: None,
-            equals: "=",
-            trailing: Some(";"),
-        },
+        formal_parameter(parameter, modifiers, extract_dims(type_node), Some(";")),
     )
 }
 

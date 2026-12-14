@@ -5,8 +5,9 @@ mod go;
 mod java;
 mod python;
 
-use tree_sitter::{Node, Tree};
+use tree_sitter::{Node, Parser, Tree};
 
+use crate::language::Language;
 use crate::syntax::descendants;
 
 pub use go::format as format_go;
@@ -27,6 +28,17 @@ pub enum Unparsable {
 
 fn line_of(node: Node<'_>) -> usize {
     node.start_position().row.saturating_add(FIRST_LINE)
+}
+
+fn parse_without_errors(source: &str, language: Language) -> Result<Tree, Unparsable> {
+    let mut parser = Parser::new();
+    let grammar = language.grammar().ok_or(NO_TREE)?;
+    parser.set_language(&grammar).map_err(|_| NO_TREE)?;
+    let tree = parser.parse(source, None).ok_or(NO_TREE)?;
+    if tree.root_node().has_error() {
+        return Err(syntax_error(&tree));
+    }
+    Ok(tree)
 }
 
 fn syntax_error(tree: &Tree) -> Unparsable {

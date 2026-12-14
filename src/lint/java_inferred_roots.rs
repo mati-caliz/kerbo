@@ -1,12 +1,11 @@
 use tree_sitter::Node;
 
 use super::java::{NAME_FIELD, call_arguments, text};
-use super::java_called_receivers::receiver_facts;
-use super::java_chains::{ChainRoot, argument_count, origin_chain};
-use super::java_null_inference::{ArgumentShape, CallTarget, NullArgument, call_target};
+use super::java_chains::{ChainRoot, origin_chain};
+use super::java_null_inference::{CallContext, argument_of_call};
 use super::java_receivers::{StaticImports, Variables, inferred_parameters, simple_type_name};
+use crate::syntax::descendants;
 use crate::syntax::fields::{TYPE_FIELD, VALUE_FIELD};
-use crate::syntax::{descendants, one_based};
 
 const LAMBDA: &str = "lambda_expression";
 const METHODS: &[&str] = &["method_declaration", "constructor_declaration"];
@@ -54,25 +53,13 @@ fn lambda_parameter(
         .position(|argument| argument.id() == lambda.id())?;
     let top_level = std::iter::successors(Some(call), Node::parent).last()?;
     let imported = StaticImports::of(top_level, source);
-    let CallTarget {
-        name,
-        is_constructor,
-        receiver,
-    } = call_target(call, source, &imported, variables)?;
-    let start = lambda.start_position();
+    let context = CallContext {
+        variables,
+        imported: &imported,
+    };
+    let slot = argument_of_call(call, (index, lambda), source, &context)?;
     Some(ChainRoot::LambdaParameter {
-        slot: Box::new(NullArgument {
-            name,
-            is_constructor,
-            arity: argument_count(call),
-            receiver,
-            index,
-            line: one_based(start.row),
-            column: one_based(start.column),
-            cast: None,
-            shape: ArgumentShape::MaybeArray,
-            receiver_arguments: receiver_facts(call, source, &imported, variables),
-        }),
+        slot: Box::new(slot),
         position,
     })
 }

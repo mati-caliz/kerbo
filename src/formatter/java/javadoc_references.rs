@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use super::lexer::{is_identifier_part, is_identifier_start};
+
 const REFERENCE_BLOCK_TAGS: [&str; 6] = [
     "@see",
     "@throws",
@@ -50,14 +52,6 @@ fn reference_text(text: &str) -> &str {
         }
     }
     text
-}
-
-fn is_identifier_start(character: char) -> bool {
-    character.is_alphabetic() || character == '_' || character == '$'
-}
-
-fn is_identifier_part(character: char) -> bool {
-    character.is_alphanumeric() || character == '_' || character == '$'
 }
 
 // Lo que javac guarda como `IdentifierTree` en un tipo: el primer nombre de cada nombre con puntos.

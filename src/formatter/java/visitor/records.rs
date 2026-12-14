@@ -1,6 +1,6 @@
 use tree_sitter::Node;
 
-use super::declarations::add_body_declarations;
+use super::declarations::{add_body_declarations, close_type_header, finish_with_body, open_type_header};
 use super::methods::visit_formals;
 use super::modifiers::type_declaration_modifiers;
 use super::types::type_parameters_rest;
@@ -43,12 +43,7 @@ pub fn visit_record_declaration<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>
     visit_formals(v, &components)?;
     v.token(")")?;
     record_interfaces(v, &interfaces)?;
-    v.builder.close();
-    let body = node
-        .child_by_field_name("body")
-        .ok_or_else(|| Visitor::unsupported(node))?;
-    add_body_declarations(v, &named_children(body))?;
-    v.drop_empty_declarations()
+    finish_with_body(v, node)
 }
 
 fn record_interfaces<'tree>(v: &mut Visitor<'tree>, interfaces: &[Node<'tree>]) -> Visited {
@@ -73,20 +68,10 @@ fn record_interfaces<'tree>(v: &mut Visitor<'tree>, interfaces: &[Node<'tree>]) 
 
 // `visitAnnotationType`: `@interface Nombre` y el cuerpo.
 pub fn visit_annotation_type<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
-    v.record_markdown_javadoc(node);
-    v.sync(node)?;
-    v.builder.open(ZERO);
-    type_declaration_modifiers(v, child_of_kind(node, "modifiers"))?;
-    v.builder.open(ZERO);
+    open_type_header(v, node, ZERO)?;
     v.token("@")?;
     v.token("interface")?;
-    v.builder.break_op(" ", Indent::ZERO);
-    let name = node
-        .child_by_field_name("name")
-        .ok_or_else(|| Visitor::unsupported(node))?;
-    v.token(v.text(name))?;
-    v.builder.close();
-    v.builder.close();
+    close_type_header(v, node)?;
     let body = node
         .child_by_field_name("body")
         .ok_or_else(|| Visitor::unsupported(node))?;

@@ -12,10 +12,10 @@ mod trivia;
 
 use std::collections::HashSet;
 
-use tree_sitter::{Node, Parser, Tree};
+use tree_sitter::{Node, Tree};
 
 use super::document::{Builder, LineMode, print};
-use super::{FIRST_LINE, NO_TREE, Unparsable, line_of, syntax_error};
+use super::{FIRST_LINE, Unparsable, line_of, parse_without_errors};
 use crate::language::Language;
 use crate::syntax::descendants;
 use ast::{Ast, NodeId, Other, Span};
@@ -209,14 +209,7 @@ fn renamed_type_calls(source: &str) -> String {
 }
 
 fn parse(source: &str) -> Result<Tree, Unparsable> {
-    let mut parser = Parser::new();
-    let grammar = Language::Python.grammar().ok_or(NO_TREE)?;
-    parser.set_language(&grammar).map_err(|_| NO_TREE)?;
-    let tree = parser.parse(source, None).ok_or(NO_TREE)?;
-    if tree.root_node().has_error() {
-        return Err(syntax_error(&tree));
-    }
-    Ok(tree)
+    parse_without_errors(source, Language::Python)
 }
 
 #[cfg(test)]

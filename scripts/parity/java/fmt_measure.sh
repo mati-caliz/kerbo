@@ -24,7 +24,7 @@ readonly MEMORY="16g"
 readonly CORPUS_PATHS="commons-lang guava jenkins junit4 maven"
 readonly GJF_IMAGE="debian:bookworm-slim"
 readonly CORE_FLAGS="--skip-sorting-imports --skip-removing-unused-imports --skip-reflowing-long-strings --skip-javadoc-formatting --skip-reordering-modifiers"
-if [ "${GJF_MODE:-core}" = "full" ]; then
+if [[ "${GJF_MODE:-core}" == "full" ]]; then
   readonly WORK_VOLUME="fmt-parity-java-full"
   readonly GJF_FLAGS=""
   readonly KERBO_FLAG="--java=full"
@@ -35,19 +35,19 @@ else
 fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo_dir="$(cd "$here/../../.." && { pwd -W 2>/dev/null || pwd; })"
-parity="${KERBO_PARITY:-$(cd "$here/../../.." && pwd)/.parity}"
+# shellcheck source=scripts/parity/fmt_measure_lib.sh
+source "${here}/../fmt_measure_lib.sh"
 
-if [ "${1:-}" = "prepare" ]; then
-  gjf_version="$(python "$here/../versions.py" version google-java-format)"
-  gjf_dir="${parity}/gjf"
+if [[ "${1:-}" == "prepare" ]]; then
+  gjf_version="$(python "${here}/../versions.py" version google-java-format)"
+  gjf_dir="${parity:?}/gjf"
   gjf_binary="google-java-format_linux-x86-64"
-  if [ ! -f "${gjf_dir}/${gjf_version}/${gjf_binary}" ]; then
+  if [[ ! -f "${gjf_dir}/${gjf_version}/${gjf_binary}" ]]; then
     mkdir -p "${gjf_dir}/${gjf_version}"
     gh release download "v${gjf_version}" -R google/google-java-format -p "${gjf_binary}" -D "${gjf_dir}/${gjf_version}" --clobber
   fi
   gjf_mount="$(cd "${gjf_dir}/${gjf_version}" && { pwd -W 2>/dev/null || pwd; })"
-  corpus="$("$here/../corpus_volume.sh" "$parity/corpus" kerbo-corpus)"
+  corpus="$(corpus_volume)"
   MSYS_NO_PATHCONV=1 docker run --rm -i -m "${MEMORY}" --cpus="${CPUS}" -v "${corpus}:/c:ro" -v "${WORK_VOLUME}:/v" \
     -v "${gjf_mount}:/gjf:ro" -e CORPUS_PATHS="${CORPUS_PATHS}" -e GJF_FLAGS="${GJF_FLAGS}" -e CPUS="${CPUS}" \
     --entrypoint sh "${GJF_IMAGE}" -eu -s <<'PREPARE'
@@ -82,17 +82,8 @@ PREPARE
   exit 0
 fi
 
-image="$(docker images --format '{{.Repository}}:{{.Tag}}' quality-rust | head -1)"
-target_dir="/cache/target/$(basename "${repo_dir}")"
-run() {
-  MSYS_NO_PATHCONV=1 docker run --rm -i -m "${MEMORY}" --cpus="${CPUS}" \
-    -v "${repo_dir}:/src:ro" -w /src -v "${CACHE_VOLUME}:/cache" -v "${WORK_VOLUME}:/v" \
-    -e CARGO_HOME=/cache/cargo -e CARGO_TARGET_DIR="${target_dir}" -e KERBO="${target_dir}/parity/kerbo" -e KERBO_FLAG="${KERBO_FLAG}" \
-    -e CARGO_BUILD_JOBS="${CPUS}" -e CARGO_TERM_COLOR=never -e RUSTFLAGS="-C link-arg=-fuse-ld=mold" \
-    "${image}" bash -euo pipefail -s -- "$@"
-}
-
-if [ "${1:-}" = "lines" ]; then
+readonly REFERENCE="gjf" REFERENCE_NAME="gjf" FILE_GLOB="*.java" SOURCE_SUFFIX="\\.java"
+if [[ "${1:-}" == "lines" ]]; then
   run "${2:-un token que el formateador no esperaba}" <<'LINES'
 grep -F "todavía no formatea \`$1\`" /v/kerbo_orig.log | sed -n 's#^kerbo: \./\(.*\.java\):\([0-9]*\): .*#\1 \2#p' |
   while read -r file line; do
@@ -102,32 +93,9 @@ LINES
   exit 0
 fi
 
-if [ "${1:-}" = "show" ]; then
-  run "$2" <<'SHOW'
-{ diff "/v/gjf_orig/$1" "/v/kerbo_orig/$1" || true; } | head -n 80
-SHOW
+if [[ "${1:-}" == "show" ]]; then
+  show_difference "$2"
   exit 0
 fi
 
-run <<'MEASURE'
-cargo build --profile parity --locked --bin kerbo 2>&1 | tail -n 1
-kerbo="${KERBO}"
-for version in orig crlf second; do
-  rm -rf "/v/kerbo_${version}"
-  cp -a "/v/${version}" "/v/kerbo_${version}"
-  (cd "/v/kerbo_${version}" && "${kerbo}" fmt "${KERBO_FLAG}" . >"/v/kerbo_${version}.log" 2>&1) || true
-  sed -n 's#^kerbo: \(.*\.java\):[0-9]*: .*quedó como estaba$#\1#p' "/v/kerbo_${version}.log" | sed 's#^\./##' | sort -u >"/v/untouched_${version}.txt"
-  { diff -rq "/v/gjf_${version}" "/v/kerbo_${version}" || true; } |
-    sed -n "s#^Files /v/gjf_${version}/\(.*\) and .* differ\$#\1#p" | sort >"/v/differ_${version}.txt"
-  comm -23 "/v/differ_${version}.txt" "/v/untouched_${version}.txt" >"/v/diff_${version}.txt"
-  total="$(find "/v/${version}" -name '*.java' | wc -l)"
-  untouched="$(wc -l <"/v/untouched_${version}.txt")"
-  echo "${version}: $((total - untouched)) formateados de ${total}; $(wc -l <"/v/diff_${version}.txt") distintos de gjf; ${untouched} que kerbo deja como están"
-done
-echo "== motivos de lo que queda como está (orig)"
-sed -n 's#^kerbo: .*\.java:[0-9]*: \(.*\)$#\1#p' /v/kerbo_orig.log | sort | uniq -c | sort -rn | head -n 40
-for version in orig crlf second; do
-  echo "== distintos (${version})"
-  head -n 40 "/v/diff_${version}.txt"
-done
-MEASURE
+measure

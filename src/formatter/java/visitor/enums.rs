@@ -1,8 +1,7 @@
 use tree_sitter::Node;
 
 use super::arguments::add_arguments;
-use super::declarations::{add_body_declarations, add_members};
-use super::modifiers::type_declaration_modifiers;
+use super::declarations::{add_body_declarations, add_members, close_type_header, open_type_header};
 use super::types::is_annotation;
 use super::{PLUS_FOUR, PLUS_TWO, Visited, Visitor, ZERO, child_of_kind, named_children};
 use crate::formatter::java::doc::Indent;
@@ -12,19 +11,9 @@ const SEMICOLON: &str = ";";
 
 // `visitEnumDeclaration`: el encabezado, las constantes una por línea y después los miembros.
 pub fn visit_enum_declaration<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
-    v.record_markdown_javadoc(node);
-    v.sync(node)?;
-    v.builder.open(ZERO);
-    type_declaration_modifiers(v, child_of_kind(node, "modifiers"))?;
-    v.builder.open(PLUS_FOUR);
+    open_type_header(v, node, PLUS_FOUR)?;
     v.token("enum")?;
-    v.builder.break_op(" ", Indent::ZERO);
-    let name = node
-        .child_by_field_name("name")
-        .ok_or_else(|| Visitor::unsupported(node))?;
-    v.token(v.text(name))?;
-    v.builder.close();
-    v.builder.close();
+    close_type_header(v, node)?;
     enum_interfaces(v, node)?;
     v.builder.space();
     v.token_break_trailing_comment("{", PLUS_TWO)?;

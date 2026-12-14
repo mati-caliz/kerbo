@@ -1,5 +1,5 @@
 use super::members::declare_one;
-use super::members::{Declaration, DeclarationKind, field_annotation_direction};
+use super::members::{Declaration, DeclarationKind, field_annotation_direction, formal_parameter};
 use super::modifiers::{Direction, visit_annotations, visit_modifiers};
 use super::statements::{BlankLines, BlockOptions, visit_block};
 use super::types::extract_dims;
@@ -163,22 +163,9 @@ fn catch_parameter<'tree>(
 ) -> Visited {
     let modifiers = child_of_kind(parameter, "modifiers");
     v.sync(parameter)?;
-    let (base, dims) = extract_dims(type_node);
     declare_one(
         v,
-        Declaration {
-            kind: DeclarationKind::None,
-            direction: field_annotation_direction(modifiers),
-            modifiers,
-            type_node: Some(base),
-            name: parameter
-                .child_by_field_name("name")
-                .filter(|name| name.kind() == "identifier"),
-            dims,
-            initializer: None,
-            equals: "=",
-            trailing,
-        },
+        formal_parameter(parameter, modifiers, extract_dims(type_node), trailing),
     )
 }
 

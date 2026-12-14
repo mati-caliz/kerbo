@@ -17,9 +17,9 @@ mod tokens;
 mod unused_imports;
 mod visitor;
 
-use tree_sitter::{Parser, Tree};
+use tree_sitter::Tree;
 
-use super::{FIRST_LINE, NO_TREE, Unparsable, syntax_error};
+use super::{FIRST_LINE, Unparsable, parse_without_errors};
 use crate::language::Language;
 use comments::CommentsHelper;
 use doc::{Doc, Layout};
@@ -51,14 +51,7 @@ fn unparsable(source: &str, failure: Failure) -> Unparsable {
 }
 
 fn parse(source: &str) -> Result<Tree, Unparsable> {
-    let mut parser = Parser::new();
-    let grammar = Language::Java.grammar().ok_or(NO_TREE)?;
-    parser.set_language(&grammar).map_err(|_| NO_TREE)?;
-    let tree = parser.parse(source, None).ok_or(NO_TREE)?;
-    if tree.root_node().has_error() {
-        return Err(syntax_error(&tree));
-    }
-    Ok(tree)
+    parse_without_errors(source, Language::Java)
 }
 
 // Si los javadocs `/**` se reescriben (gjf sin opciones) o quedan como están (`--skip-javadoc-formatting`).

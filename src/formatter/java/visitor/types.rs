@@ -9,6 +9,14 @@ pub fn is_annotation(node: Node<'_>) -> bool {
     matches!(node.kind(), "annotation" | "marker_annotation")
 }
 
+pub fn annotations_among<'tree>(children: &[Node<'tree>]) -> Vec<Node<'tree>> {
+    children
+        .iter()
+        .copied()
+        .filter(|child| is_annotation(*child))
+        .collect()
+}
+
 // Si la anotación tiene argumentos: `@A()` no tiene, como `@A`.
 pub fn has_arguments(annotation: Node<'_>) -> bool {
     annotation
@@ -210,11 +218,7 @@ pub fn type_parameters_rest<'tree>(
 pub fn visit_type_parameter<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
     v.sync(node)?;
     let children = named_children(node);
-    let annotations: Vec<Node<'tree>> = children
-        .iter()
-        .copied()
-        .filter(|child| is_annotation(*child))
-        .collect();
+    let annotations = annotations_among(&children);
     let name = children
         .iter()
         .copied()

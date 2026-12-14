@@ -13,7 +13,10 @@ const LOOP_BODY: BlockOptions = BlockOptions {
     trailing: BlankLines::Remove,
 };
 
-pub fn visit_while<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
+fn synced_condition_and_body<'tree>(
+    v: &mut Visitor<'tree>,
+    node: Node<'tree>,
+) -> Result<(Node<'tree>, Node<'tree>), super::Failure> {
     v.sync(node)?;
     let (Some(condition), Some(body)) = (
         node.child_by_field_name("condition"),
@@ -21,6 +24,11 @@ pub fn visit_while<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited 
     ) else {
         return Err(Visitor::unsupported(node));
     };
+    Ok((condition, body))
+}
+
+pub fn visit_while<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
+    let (condition, body) = synced_condition_and_body(v, node)?;
     v.token("while")?;
     v.builder.space();
     v.token("(")?;
@@ -30,13 +38,7 @@ pub fn visit_while<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited 
 }
 
 pub fn visit_do<'tree>(v: &mut Visitor<'tree>, node: Node<'tree>) -> Visited {
-    v.sync(node)?;
-    let (Some(condition), Some(body)) = (
-        node.child_by_field_name("condition"),
-        node.child_by_field_name("body"),
-    ) else {
-        return Err(Visitor::unsupported(node));
-    };
+    let (condition, body) = synced_condition_and_body(v, node)?;
     v.token("do")?;
     visit_statement(
         v,
