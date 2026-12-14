@@ -100,24 +100,24 @@ fn report_notices(
     writeln!(terminal.log, "kerbo: {}", lang.notice(&Notice::Format(summary)))
 }
 
-// El formateador de Java está en construcción: sólo corre con la opción oculta `--java`, hasta que
-// su salida sea idéntica a la de google-java-format en el corpus.
-fn java_formatter(arguments: &FmtArgs) -> Option<Formatter> {
+// Los `.java` se formatean como google-java-format sin opciones; la opción oculta `--java=core`
+// saltea lo que gjf saltea con sus `--skip-*`, para medir el formateo por partes.
+fn java_formatter(arguments: &FmtArgs) -> Formatter {
     let full: Formatter = format_java;
     let core: Formatter = format_java_core;
-    arguments.java.map(|formatting| match formatting {
-        JavaFormatting::Full => full,
-        JavaFormatting::Core => core,
-    })
+    match arguments.java {
+        Some(JavaFormatting::Core) => core,
+        Some(JavaFormatting::Full) | None => full,
+    }
 }
 
-fn formatter_of(file: &FileIdentity, java: Option<Formatter>) -> Option<Formatter> {
+fn formatter_of(file: &FileIdentity, java: Formatter) -> Option<Formatter> {
     let language = Language::from_path(&file.absolute)?;
     if language == Language::Go {
         return Some(format_go);
     }
     if language == Language::Java {
-        return java;
+        return Some(java);
     }
     if language != Language::Python {
         return None;

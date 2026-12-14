@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::formatter::java::newlines::utf16_len;
-use token::{Kind, Token};
+use token::{Flavor, Kind, Token};
 use writer::Writer;
 
 const JAVADOC_START: &str = "/**";
@@ -52,7 +52,7 @@ fn write_tag(writer: &mut Writer, token: &Token) {
         Kind::MoeEndStripComment => writer.write_moe_end(token),
         Kind::HtmlComment => writer.write_html_comment(token),
         Kind::Br => writer.write_br(&standardized(token, "<br>")),
-        Kind::Whitespace => writer.request_whitespace(),
+        Kind::Whitespace => writer.request_whitespace(token),
         Kind::ForcedNewline => writer.write_line_break_no_auto_indent(),
         Kind::CodeOpen | Kind::CodeClose | Kind::Literal => writer.write_token(token),
         Kind::BeginJavadoc => writer.write_begin(),
@@ -60,8 +60,8 @@ fn write_tag(writer: &mut Writer, token: &Token) {
     }
 }
 
-fn render(tokens: &[Token], block_indent: usize, max_line_length: usize) -> String {
-    let mut writer = Writer::new(block_indent, max_line_length);
+fn render(tokens: &[Token], flavor: Flavor, block_indent: usize, max_line_length: usize) -> String {
+    let mut writer = Writer::new(flavor, block_indent, max_line_length);
     for token in tokens {
         if token.is(Kind::EndJavadoc) {
             writer.write_end();
@@ -136,14 +136,105 @@ fn single_line_if_possible(block_indent: usize, formatted: String, max_line_leng
 // `max_line_length` columnas, con un `<p>` donde había una línea en blanco y los bloques
 // `<pre>`, `<table>` y `{@code}` como estaban.
 pub fn format_javadoc(input: &str, block_indent: usize, max_line_length: usize) -> String {
-    let text = classic_comment_text(input);
-    let Ok(tokens) = lexer::lex(&text) else {
+    let text = normalize_line_endings(&classic_comment_text(input));
+    let Ok(tokens) = lexer::lex(&text, Flavor::Classic, &[]) else {
+        return input.to_owned();
+    };
+    let tokens = passes::infer_paragraph_tags(passes::join_adjacent(tokens));
+    let tokens = passes::deindent_pre_code_blocks(passes::optionalize_spaces_after_links(tokens));
+    let formatted = render(&tokens, Flavor::Classic, block_indent, max_line_length);
+    single_line_if_possible(block_indent, formatted, max_line_length)
+}
+
+fn normalize_line_endings(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+// `markdownCommentText`: el texto de cada línea después de `///`, sin la sangría común.
+fn markdown_comment_text(input: &str) -> String {
+    let lines: Vec<String> = input
+        .lines()
+        .map(|line| {
+            line.find(MARKDOWN_START)
+                .and_then(|index| line.get(index.saturating_add(MARKDOWN_START.len())..))
+                .unwrap_or_default()
+                .to_owned()
+        })
+        .collect();
+    strip_common_leading_whitespace(&lines)
+}
+
+const MARKDOWN_START: &str = "///";
+const MARKDOWN_SPECIAL: [char; 3] = ['`', '\\', '|'];
+const MARKDOWN_BLOCK_STARTS: [&str; 7] = ["#", ">", "<", "[", "```", "~~~", "    "];
+const LIST_MARKERS: [&str; 3] = ["-", "+", "*"];
+const BREAK_CHARACTERS: [char; 4] = ['=', '-', '*', '_'];
+
+fn starts_list_item(line: &str) -> bool {
+    let trimmed = line.trim_start_matches(' ');
+    let after_marker = LIST_MARKERS
+        .iter()
+        .find_map(|marker| trimmed.strip_prefix(marker))
+        .or_else(|| {
+            let digits = trimmed.trim_start_matches(|character: char| character.is_ascii_digit());
+            (digits.len() < trimmed.len())
+                .then(|| digits.strip_prefix(['.', ')']))
+                .flatten()
+        });
+    after_marker.is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '\t']))
+}
+
+fn is_break_line(line: &str) -> bool {
+    let trimmed = line.trim();
+    !trimmed.is_empty()
+        && trimmed
+            .chars()
+            .all(|character| BREAK_CHARACTERS.contains(&character) || character == ' ')
+}
+
+// Sin `MarkdownPositions` (el parser de CommonMark de gjf) sólo se formatea un javadoc de
+// Markdown que es texto en párrafos: sin listas, código, citas, tablas, títulos ni HTML de bloque.
+fn is_plain_markdown(text: &str) -> bool {
+    !text.contains(MARKDOWN_SPECIAL)
+        && text.lines().all(|line| {
+            let content = line.trim_start_matches(' ');
+            !MARKDOWN_BLOCK_STARTS
+                .iter()
+                .any(|start| content.starts_with(start) || line.starts_with(start))
+                && !starts_list_item(line)
+                && !is_break_line(line)
+        })
+}
+
+// Dónde empieza cada párrafo: la primera línea con texto después de una en blanco.
+fn paragraph_starts(text: &str) -> Vec<usize> {
+    let mut starts = Vec::new();
+    let mut offset = 0_usize;
+    let mut previous_blank = true;
+    for line in text.split('\n') {
+        let blank = line.trim_matches([' ', '\t']).is_empty();
+        if previous_blank && !blank {
+            let indentation = line
+                .len()
+                .saturating_sub(line.trim_start_matches([' ', '\t']).len());
+            starts.push(offset.saturating_add(indentation));
+        }
+        previous_blank = blank;
+        offset = offset.saturating_add(line.len()).saturating_add(1);
+    }
+    starts
+}
+
+// `formatJavadoc` de un javadoc de Markdown (`///`) que es sólo texto: lo demás queda como está.
+pub fn format_markdown_javadoc(input: &str, block_indent: usize, max_line_length: usize) -> String {
+    let text = normalize_line_endings(&markdown_comment_text(input));
+    if !is_plain_markdown(&text) {
+        return input.to_owned();
+    }
+    let Ok(tokens) = lexer::lex(&text, Flavor::Markdown, &paragraph_starts(&text)) else {
         return input.to_owned();
     };
     let tokens = passes::join_adjacent(tokens);
-    let tokens = passes::infer_paragraph_tags(tokens);
-    let tokens = passes::optionalize_spaces_after_links(tokens);
-    let tokens = passes::deindent_pre_code_blocks(tokens);
-    let formatted = render(&tokens, block_indent, max_line_length);
-    single_line_if_possible(block_indent, formatted, max_line_length)
+    let tokens = passes::deindent_pre_code_blocks(passes::optionalize_spaces_after_links(tokens));
+    render(&tokens, Flavor::Markdown, block_indent, max_line_length)
 }

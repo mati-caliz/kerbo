@@ -2,19 +2,9 @@ use tree_sitter::Node;
 
 use super::{Visited, Visitor};
 use crate::formatter::java::doc::Indent;
-use crate::formatter::java::newlines::split_lines;
+use crate::formatter::java::newlines::{is_java_whitespace, split_lines};
 
 const DEINDENT: Indent = Indent::Const(i32::MIN);
-
-// `Character.isWhitespace` de Java, que no cuenta los espacios que no cortan.
-const fn is_java_whitespace(character: char) -> bool {
-    matches!(
-        character,
-        '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{001C}'..='\u{001F}' | ' ' | '\u{1680}'
-            | '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{205F}'
-            | '\u{3000}'
-    )
-}
 
 fn leading_whitespace(line: &str) -> Option<usize> {
     let content = line.trim_start_matches(is_java_whitespace);

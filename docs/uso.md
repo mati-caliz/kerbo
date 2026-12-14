@@ -12,7 +12,7 @@ kerbo osv-download                # baja la base de OSV para usar --osv=offline 
 kerbo baseline                    # acepta lo que ya hay: desde ahora sólo se reporta lo nuevo
 kerbo fix                         # aplica de una vez todos los arreglos mecánicos
 kerbo fix --dry-run --rule unused-import src  # sólo muestra el parche, de una regla y una carpeta
-kerbo fmt                         # formatea los .go como gofmt y los .py como ruff format
+kerbo fmt                         # formatea .go como gofmt, .py como ruff y .java como google-java-format
 kerbo fmt --check                 # no escribe: lista los que cambiarían
 kerbo explain cognitive-complexity  # por qué existe una regla y cómo se arregla
 ```
@@ -60,13 +60,15 @@ no se escribió porque el arreglo dejaba algo nuevo y `2` si algo no se pudo lee
 
 ## Formatear
 
-`kerbo fmt` reescribe los archivos `.go` con el formato de gofmt, sin tener Go instalado, y los
-`.py` con el de `ruff format`, sin tener ruff: usalo en lugar de `gofmt -w` y `ruff format` (o de
-`gofmt -l` y `ruff format --check` con `--check`) en el hook, en el editor y en CI. No es una
-imitación a ojo: arma el mismo árbol que `go/parser` o que el parser de ruff y lo imprime con un
-port de `go/printer` o de `ruff_python_formatter`. Está medido contra gofmt 1.27 sobre 19.144
-archivos y contra ruff 0.17.4 sobre 14.001 (el detalle en
-[Paridad](paridad.md#go-contra-golangci-lint) y en [Python contra ruff](paridad.md#python-contra-ruff)).
+`kerbo fmt` reescribe los archivos `.go` con el formato de gofmt, sin tener Go instalado, los
+`.py` con el de `ruff format`, sin tener ruff, y los `.java` con el de google-java-format, sin tener
+Java: usalo en lugar de `gofmt -w`, `ruff format` y `google-java-format --replace` (o de `gofmt -l`
+y `ruff format --check` con `--check`) en el hook, en el editor y en CI. No es una imitación a ojo:
+arma el mismo árbol que `go/parser`, que el parser de ruff o que javac y lo imprime con un port de
+`go/printer`, de `ruff_python_formatter` o de google-java-format. Está medido contra gofmt 1.27
+sobre 19.144 archivos, contra ruff 0.17.4 sobre 14.001 y contra google-java-format 1.37 sobre 9.824
+(el detalle en [Paridad](paridad.md#go-contra-golangci-lint), en
+[Python contra ruff](paridad.md#python-contra-ruff) y en [Java](java.md#google-java-format)).
 Los `.pyi` se formatean con las reglas de stubs de ruff (menos líneas en blanco, cuerpos de `...` en
 la misma línea), medidas sobre los 5.292 de typeshed. Los demás lenguajes se suman cuando su salida sea idéntica a la
 de su formateador.

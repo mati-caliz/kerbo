@@ -100,7 +100,7 @@ finds on every edit, so it fixes it in the same turn:
 - [Configuration](docs/en/configuracion.md): `kerbo.toml`, the presets and GitHub Actions.
 - [AI agents and editors](docs/en/agentes-y-editores.md): the hook, the daemon, MCP and LSP.
 - [Rules](docs/en/reglas.md): the shared metrics and their thresholds per language.
-- [Java](docs/en/java.md): Checkstyle, the IntelliJ inspections and how it reads libraries.
+- [Java](docs/en/java.md): google-java-format, Checkstyle, the IntelliJ inspections and how it reads libraries.
 - [Security](docs/en/seguridad.md): injections, secrets and vulnerable dependencies.
 - [Parity](docs/en/paridad.md): every tool it replaces, rule by rule and measured against which
   repos.

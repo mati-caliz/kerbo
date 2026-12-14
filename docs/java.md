@@ -1,5 +1,21 @@
 # Java
 
+## google-java-format
+
+`kerbo fmt` formatea los `.java` como google-java-format 1.37 sin opciones, sin tener Java
+instalado: reordena los modificadores, saca los imports que sobran (los que sólo aparecen en un
+`{@link}`, `@see` o `@throws` de un javadoc se quedan) y los ordena, reescribe los javadocs y parte
+las cadenas que no entran en 100 columnas. No es una imitación a ojo: recorre el árbol como el de
+javac para armar las mismas operaciones que `JavaInputAstVisitor` y las imprime con un port de su
+algoritmo de cortes.
+
+Salida idéntica en 9.802 de los 9.824 archivos de commons-lang, guava, jenkins, junit4 y maven,
+medidos tres veces: como están, con CRLF y sobre la salida de gjf (la segunda pasada). Los 22 que
+deja como están dan error de sintaxis: 7 tampoco los lee gjf, y 15 usan sintaxis que
+tree-sitter-java todavía no conoce (anotaciones en un varargs, `Object @Nullable ... args`, y un
+patrón de record con nombre calificado). Un javadoc de Markdown (`///`) se reescribe sólo si es
+texto en párrafos; con listas, código o tablas queda como está.
+
 ## Checkstyle
 
 Las seis reglas de forma de Java imitan a Checkstyle 14 con `sun_checks.xml`, que es la

@@ -1,7 +1,10 @@
-use super::token::{Kind, Token};
+use super::token::{Flavor, Kind, Token};
 use crate::formatter::java::newlines::utf16_len;
 
-const FOOTER_INDENT: usize = 4;
+const CLASSIC_FOOTER_INDENT: usize = 4;
+const MARKDOWN_FOOTER_INDENT: usize = 2;
+const CLASSIC_PREFIX_WIDTH: usize = 3;
+const MARKDOWN_PREFIX_WIDTH: usize = 4;
 const LIST_INDENT: usize = 2;
 
 // El espacio pedido entre dos tokens, de menor a mayor prioridad.
@@ -47,6 +50,7 @@ struct Line {
 
 // `JavadocWriter` de un javadoc clásico: escribe los tokens partiendo las líneas al ancho máximo.
 pub struct Writer {
+    flavor: Flavor,
     block_indent: usize,
     max_line_length: usize,
     output: String,
@@ -65,8 +69,9 @@ fn signed(value: usize) -> isize {
 }
 
 impl Writer {
-    pub const fn new(block_indent: usize, max_line_length: usize) -> Self {
+    pub const fn new(flavor: Flavor, block_indent: usize, max_line_length: usize) -> Self {
         Self {
+            flavor,
             block_indent,
             max_line_length,
             output: String::new(),
@@ -95,8 +100,20 @@ impl Writer {
         self.requested = self.requested.max(requested);
     }
 
-    pub fn request_whitespace(&mut self) {
-        self.request(Requested::Whitespace);
+    // `requestWhitespaceOrBlankLine`: en Markdown, una línea en blanco del texto se conserva.
+    pub fn request_whitespace(&mut self, token: &Token) {
+        if self.flavor == Flavor::Markdown && token.value.matches('\n').count() > 1 {
+            self.request(Requested::BlankLine);
+        } else {
+            self.request(Requested::Whitespace);
+        }
+    }
+
+    const fn prefix_width(&self) -> usize {
+        match self.flavor {
+            Flavor::Classic => CLASSIC_PREFIX_WIDTH,
+            Flavor::Markdown => MARKDOWN_PREFIX_WIDTH,
+        }
     }
 
     pub fn request_moe_begin(&mut self, token: &Token) {
@@ -104,11 +121,20 @@ impl Writer {
     }
 
     pub fn write_begin(&mut self) {
+        if self.flavor == Flavor::Markdown {
+            self.output.push_str("/// ");
+            let used = self.block_indent.saturating_add(MARKDOWN_PREFIX_WIDTH);
+            self.remaining_on_line = signed(self.max_line_length).saturating_sub(signed(used));
+            return;
+        }
         self.output.push_str("/**");
         self.write_newline(true);
     }
 
     pub fn write_end(&mut self) {
+        if self.flavor == Flavor::Markdown {
+            return;
+        }
         self.output.push('\n');
         self.append_spaces(self.block_indent.saturating_add(1));
         self.output.push_str("*/");
@@ -139,7 +165,9 @@ impl Writer {
     }
 
     pub fn write_list_open(&mut self, token: &Token) {
-        self.request(Requested::BlankLine);
+        if self.flavor == Flavor::Classic {
+            self.request(Requested::BlankLine);
+        }
         self.write_token(token);
         self.continuing.list_item = false;
         let indent = if token.value.is_empty() { 0 } else { LIST_INDENT };
@@ -155,11 +183,15 @@ impl Writer {
     }
 
     pub fn write_list_close(&mut self, token: &Token) {
-        self.request(Requested::Newline);
+        if self.flavor == Flavor::Classic {
+            self.request(Requested::Newline);
+        }
         self.pop_until(Indent::is_list);
         self.write_token(token);
         self.open_lists = self.open_lists.saturating_sub(1);
-        self.request(Requested::BlankLine);
+        if self.flavor == Flavor::Classic {
+            self.request(Requested::BlankLine);
+        }
     }
 
     pub fn write_list_item_open(&mut self, token: &Token) {
@@ -239,7 +271,10 @@ impl Writer {
         if !self.line.wrote_anything_significant {
             self.requested = Requested::None;
         }
-        if self.requested == Requested::BlankLine && (self.open_lists > 0 || self.continuing.footer_tag) {
+        if self.flavor == Flavor::Classic
+            && self.requested == Requested::BlankLine
+            && (self.open_lists > 0 || self.continuing.footer_tag)
+        {
             self.requested = Requested::Newline;
         }
         match self.requested {
@@ -288,8 +323,16 @@ impl Writer {
 
     fn write_newline_start(&mut self) {
         self.output.push('\n');
-        self.append_spaces(self.block_indent.saturating_add(1));
-        self.output.push('*');
+        match self.flavor {
+            Flavor::Classic => {
+                self.append_spaces(self.block_indent.saturating_add(1));
+                self.output.push('*');
+            }
+            Flavor::Markdown => {
+                self.append_spaces(self.block_indent);
+                self.output.push_str("///");
+            }
+        }
     }
 
     fn write_blank_line(&mut self) {
@@ -300,7 +343,7 @@ impl Writer {
     fn write_newline(&mut self, auto_indent: bool) {
         self.write_newline_start();
         self.append_spaces(1);
-        let used = self.block_indent.saturating_add(3);
+        let used = self.block_indent.saturating_add(self.prefix_width());
         self.remaining_on_line = signed(self.max_line_length).saturating_sub(signed(used));
         if auto_indent {
             let indent = self.inner_indent();
@@ -311,10 +354,10 @@ impl Writer {
     }
 
     fn inner_indent(&self) -> String {
-        let footer = if self.continuing.footer_tag {
-            FOOTER_INDENT
-        } else {
-            0
+        let footer = match (self.continuing.footer_tag, self.flavor) {
+            (false, _) => 0,
+            (true, Flavor::Classic) => CLASSIC_FOOTER_INDENT,
+            (true, Flavor::Markdown) => MARKDOWN_FOOTER_INDENT,
         };
         let width = self.indents.iter().map(|indent| indent.width()).sum::<usize>();
         " ".repeat(footer.saturating_add(width))

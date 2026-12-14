@@ -2,7 +2,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use super::token::{Kind, Token};
+use super::token::{Flavor, Kind, Token};
 
 // Dónde está el lexer: `{@code ...}`, `<pre>`, etc. El orden de la pila importa.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +64,7 @@ struct Patterns {
     snippet_open: Pattern,
     inline_tag_open: Pattern,
     literal: Pattern,
+    markdown_literal: Pattern,
 }
 
 static PATTERNS: LazyLock<Patterns> = LazyLock::new(|| Patterns {
@@ -94,6 +95,7 @@ static PATTERNS: LazyLock<Patterns> = LazyLock::new(|| Patterns {
     snippet_open: pattern("\\{@snippet\\b"),
     inline_tag_open: pattern("\\{@[0-9A-Za-z_]*"),
     literal: pattern("(?s).[^ \t\n@<{}*]*"),
+    markdown_literal: pattern("(?s).\\p{Alphabetic}*"),
 });
 
 // El javadoc tiene etiquetas sin cerrar (o de más): gjf lo deja como está.
@@ -106,6 +108,7 @@ struct Lexer<'input> {
     token_end: usize,
     contexts: Vec<Context>,
     something_since_newline: bool,
+    flavor: Flavor,
 }
 
 impl Lexer<'_> {
@@ -270,7 +273,11 @@ impl Lexer<'_> {
     }
 
     fn literal(&mut self) -> Kind {
-        if !self.try_regex(&PATTERNS.literal) {
+        let pattern = match self.flavor {
+            Flavor::Classic => &PATTERNS.literal,
+            Flavor::Markdown => &PATTERNS.markdown_literal,
+        };
+        if !self.try_regex(pattern) {
             self.token_end = self.input.len();
         }
         Kind::Literal
@@ -312,23 +319,31 @@ impl Lexer<'_> {
     }
 }
 
-// `JavadocLexer.lex` sin la parte de Markdown: los tokens del texto de un javadoc clásico.
-pub fn lex(input: &str) -> Result<Vec<Token>, LexError> {
-    let normalized = input.replace("\r\n", "\n").replace('\r', "\n");
+// `JavadocLexer.lex`: los tokens del texto de un javadoc. En uno de Markdown, `paragraphs` dice
+// dónde empieza cada párrafo (lo que en gjf sale de `MarkdownPositions`).
+pub fn lex(input: &str, flavor: Flavor, paragraphs: &[usize]) -> Result<Vec<Token>, LexError> {
     let mut lexer = Lexer {
-        input: &normalized,
+        input,
         position: 0,
         token_end: 0,
         contexts: Vec::new(),
         something_since_newline: false,
+        flavor,
     };
-    let mut tokens = vec![Token::new(Kind::BeginJavadoc, "/**")];
-    while lexer.position < normalized.len() {
+    let (begin, end) = match flavor {
+        Flavor::Classic => ("/**", "*/"),
+        Flavor::Markdown => ("///", ""),
+    };
+    let mut tokens = vec![Token::new(Kind::BeginJavadoc, begin)];
+    while lexer.position < input.len() {
+        if paragraphs.contains(&lexer.position) {
+            tokens.push(Token::new(Kind::ParagraphOpen, ""));
+        }
         let kind = lexer.consume()?;
         let value = lexer.read();
         tokens.push(Token { kind, value });
     }
     lexer.check_matching_tags()?;
-    tokens.push(Token::new(Kind::EndJavadoc, "*/"));
+    tokens.push(Token::new(Kind::EndJavadoc, end));
     Ok(tokens)
 }

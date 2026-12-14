@@ -97,6 +97,85 @@ pub const fn is_guava_whitespace(character: char) -> bool {
     )
 }
 
+// `Character.isWhitespace` de Java, que no cuenta los espacios que no cortan.
+pub const fn is_java_whitespace(character: char) -> bool {
+    matches!(
+        character,
+        '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{001C}'..='\u{001F}' | ' ' | '\u{1680}'
+            | '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{205F}'
+            | '\u{3000}'
+    )
+}
+
+// `String.lines()` de Java: corta en `\n`, `\r` y `\r\n`, sin la línea vacía del final.
+pub fn java_lines(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    let bytes = text.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes.get(index) {
+            Some(b'\n') => {
+                lines.push(text.get(start..index).unwrap_or_default());
+                start = index.saturating_add(1);
+            }
+            Some(b'\r') => {
+                lines.push(text.get(start..index).unwrap_or_default());
+                if bytes.get(index.saturating_add(1)) == Some(&b'\n') {
+                    index = index.saturating_add(1);
+                }
+                start = index.saturating_add(1);
+            }
+            _ => {}
+        }
+        index = index.saturating_add(1);
+    }
+    if start < text.len() {
+        lines.push(text.get(start..).unwrap_or_default());
+    }
+    lines
+}
+
+// `String.stripIndent()` de Java: saca la sangría común (la última línea cuenta aunque esté en
+// blanco) y los espacios del final, y junta las líneas con `\n`.
+pub fn strip_indent(text: &str) -> String {
+    let lines = java_lines(text);
+    let ends_with_terminator = text.ends_with(['\n', '\r']);
+    let last_index = lines.len().saturating_sub(1);
+    let indentation = |line: &str| {
+        line.chars()
+            .take_while(|character| is_java_whitespace(*character))
+            .count()
+    };
+    let is_blank = |line: &str| line.chars().all(is_java_whitespace);
+    let minimum = if ends_with_terminator {
+        0
+    } else {
+        lines
+            .iter()
+            .enumerate()
+            .filter(|(index, line)| *index == last_index || !is_blank(line))
+            .map(|(_, line)| indentation(line))
+            .min()
+            .unwrap_or_default()
+    };
+    let mut stripped: Vec<String> = lines
+        .iter()
+        .map(|line| {
+            if is_blank(line) {
+                String::new()
+            } else {
+                let rest: String = line.chars().skip(minimum).collect();
+                rest.trim_end_matches(is_java_whitespace).to_owned()
+            }
+        })
+        .collect();
+    if ends_with_terminator {
+        stripped.push(String::new());
+    }
+    stripped.join("\n")
+}
+
 // `String.trim()` de Java: saca todo lo que vale `' '` o menos.
 pub fn java_trim(text: &str) -> &str {
     text.trim_matches(|character: char| character <= ' ')

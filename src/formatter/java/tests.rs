@@ -195,3 +195,19 @@ const JAVADOC_EXPECTED: &str = include_str!("fixtures/javadoc.gjf");
 fn formats_javadoc_like_gjf() {
     assert_fully_formats_like_gjf(JAVADOC_SOURCE, JAVADOC_EXPECTED);
 }
+
+const STRINGS_SOURCE: &str = include_str!("fixtures/strings.java");
+const STRINGS_EXPECTED: &str = include_str!("fixtures/strings.gjf");
+
+#[test]
+fn wraps_long_strings_and_reindents_text_blocks_like_gjf() {
+    assert_fully_formats_like_gjf(STRINGS_SOURCE, STRINGS_EXPECTED);
+}
+
+const MARKDOWN_JAVADOC_SOURCE: &str = include_str!("fixtures/markdown_javadoc.java");
+const MARKDOWN_JAVADOC_EXPECTED: &str = include_str!("fixtures/markdown_javadoc.gjf");
+
+#[test]
+fn formats_plain_markdown_javadoc_like_gjf() {
+    assert_fully_formats_like_gjf(MARKDOWN_JAVADOC_SOURCE, MARKDOWN_JAVADOC_EXPECTED);
+}

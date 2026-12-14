@@ -1927,7 +1927,7 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   - Ver si conviene usar `tsrs_lint` para las reglas con tipos, en vez de portarlas, midiendo
     paridad contra typescript-eslint igual que las demás.
 
-### 13. Formateo propio (Go idéntico a gofmt y Python a ruff; faltan JS/TS y Java)
+### 13. Formateo propio (Go idéntico a gofmt, Python a ruff y Java a google-java-format; falta JS/TS)
 
 - Lenguaje por lenguaje, y sólo cuando la salida sea idéntica a la de la herramienta actual.
 - Go (2026-10-22; la primera versión la armó un agente en una rama aparte que quedó cortada):
@@ -2005,34 +2005,29 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
     cuerpo de sólo `...` en la misma línea), en `src/formatter/python/statement/stub.rs`.
     **Paridad completa: 5.292 de 5.292 archivos de typeshed, 0 distintos** en las tres versiones
     (`FMT_STUBS=1 scripts/parity/python/fmt_measure.sh`, volumen `fmt-parity-pyi`).
-- Java (en curso, 2026-12-13): port de google-java-format 1.37.0 en `src/formatter/java/`
-  (`JavaInput`, `Doc`/`DocBuilder`, `OpsBuilder`, `JavaOutput`, los comentarios sin javadoc y
-  `JavaInputAstVisitor` recorriendo el árbol de tree-sitter-java como el de javac). Por ahora sólo
-  con la opción oculta `kerbo fmt --java`.
-  - Se mide con `scripts/parity/java/fmt_measure.sh` contra gjf sin ordenar ni sacar imports, sin
-    javadoc, sin partir cadenas y sin reordenar modificadores (`GJF_MODE=core`), sobre 9.824
-    archivos (commons-lang, guava, jenkins, junit4 y maven) en tres versiones (original, CRLF y
-    segunda pasada): **9.802 formateados, 0 distintos de gjf** en las tres (eran 7.693 antes de
-    portar tipos anotados, `enum`, `record`, `@interface`, `switch`, patrones, `catch (A | B e)`,
-    text blocks y módulos).
+- Java (por defecto desde 2026-12-13): `kerbo fmt` formatea los `.java` como google-java-format
+  1.37.0 sin opciones, con un port en `src/formatter/java/` (`JavaInput`, `Doc`/`DocBuilder`,
+  `OpsBuilder`, `JavaOutput`, `JavaCommentsHelper` y `JavaInputAstVisitor` recorriendo el árbol de
+  tree-sitter-java como el de javac; después `ModifierOrderer`, `RemoveUnusedImports`,
+  `ImportOrderer`, `JavadocFormatter` y `StringWrapper`).
+  - **Paridad completa (2026-12-13): 9.802 de 9.824 archivos formateados, 0 distintos de gjf**
+    (commons-lang, guava, jenkins, junit4 y maven) en tres versiones: original, CRLF y segunda
+    pasada. Se mide con `scripts/parity/java/fmt_measure.sh` (`GJF_MODE=full`, volumen
+    `fmt-parity-java-full`); `GJF_MODE=core` mide contra gjf con todos sus `--skip-*` (kerbo
+    `fmt --java=core`, opción oculta) y también da 0 distintos.
   - Los 22 restantes dan error de sintaxis: 7 tampoco los parsea gjf (plantillas con
     `${package}` y un archivo que no es Java) y 15 son límites de tree-sitter-java 0.23.5 que gjf
     sí lee: anotaciones en un varargs (`Object @Nullable ... args`, 13), un patrón de record con
     nombre calificado (`Cache.Some(int n)`) y un archivo con un byte nulo en una cadena. Para
     esos hace falta una gramática propia, como la de Go y la de Python.
   - Como javac ≥ 23 (con el que está compilado gjf), las líneas `///` seguidas son un solo
-    comentario y el javadoc `///` de una declaración no se reescribe.
-  - Modo completo (`kerbo fmt --java`, contra gjf sin opciones; `--java=core` es el de arriba):
-    reordena los modificadores (`ModifierOrderer`), saca los imports sin usar
-    (`RemoveUnusedImports`, que cuenta los nombres de `{@link}`, `@see` y `@throws` de los
-    javadocs) y los ordena (`ImportOrderer`; con un `/* */` entre imports el archivo queda como
-    está, igual que en gjf) y reescribe los javadocs `/**` (`JavadocFormatter`: párrafos `<p>`
-    inferidos, listas, `<pre>{@code}` sin sangría común, etiquetas del pie, una sola línea si
-    entra). Sobre lo que ya formateó gjf (la segunda pasada) da **0 distintos**; sobre el corpus
-    original quedan 411 distintos, todos por `StringWrapper` (partir cadenas largas y reacomodar
-    text blocks), que falta. Los javadocs markdown `///` todavía quedan como están. Recién con
-    eso se formatean los `.java` por defecto.
-- Lo que sigue después de Java: Prettier (JS/TS), con su corpus medido antes de recomendarlo.
+    comentario y el javadoc `///` de una declaración no se trata como un `//` común. De los
+    javadocs Markdown sólo se reescriben los que son texto en párrafos (gjf usa un parser de
+    CommonMark para listas, código, citas y tablas); los demás quedan como están. En el corpus
+    hay uno solo y es texto.
+  - gjf no es idempotente con un `//` suelto debajo del último import (la segunda pasada le
+    agrega una línea en blanco); kerbo hace lo mismo.
+- Lo que sigue: Prettier (JS/TS), con su corpus medido antes de recomendarlo.
 - Con el formateador, compilar los tests con cobertura queda al borde de los 1,5 GB del gate: sin
   la caché caliente lo mata el límite de memoria (SIGKILL). Pasa, pero hay que ganar margen
   (partir el crate o bajar la información de depuración de los tests) antes de que crezca más.

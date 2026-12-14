@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::javadoc::format_javadoc;
+use super::javadoc::{format_javadoc, format_markdown_javadoc};
 
 use super::input::Tok;
 use super::newlines::{is_guava_whitespace, java_trim, split_lines};
@@ -70,8 +70,17 @@ impl CommentsHelper {
         if !tok.is_comment() {
             return tok.text.clone();
         }
-        let javadoc = (self.format_javadoc && tok.is_javadoc_comment() && !tok.is_slash_slash_comment())
-            .then(|| format_javadoc(&tok.text, column, self.max_line_length));
+        let is_markdown_javadoc = self.markdown_javadoc_positions.contains(&tok.position);
+        let javadoc = (self.format_javadoc && tok.is_javadoc_comment()).then(|| {
+            if !tok.is_slash_slash_comment() {
+                Some(format_javadoc(&tok.text, column, self.max_line_length))
+            } else if is_markdown_javadoc {
+                Some(format_markdown_javadoc(&tok.text, column, self.max_line_length))
+            } else {
+                None
+            }
+        });
+        let javadoc = javadoc.flatten();
         let text = javadoc.as_deref().unwrap_or(&tok.text);
         let lines: Vec<&str> = split_lines(text)
             .into_iter()
@@ -84,7 +93,6 @@ impl CommentsHelper {
             })
             .collect();
         if tok.is_slash_slash_comment() {
-            let is_markdown_javadoc = self.markdown_javadoc_positions.contains(&tok.position);
             return self.indent_line_comments(&lines, column, is_markdown_javadoc);
         }
         reformat_parameter_comment(tok).unwrap_or_else(|| {

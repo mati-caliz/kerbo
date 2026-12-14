@@ -12,7 +12,7 @@ kerbo osv-download                # download the OSV database to use --osv=offli
 kerbo baseline                    # accept what is already there: from now on only new problems
 kerbo fix                         # apply every mechanical fix at once
 kerbo fix --dry-run --rule unused-import src  # only show the patch, for one rule and one folder
-kerbo fmt                         # format .go files like gofmt and .py files like ruff format
+kerbo fmt                         # format .go like gofmt, .py like ruff and .java like google-java-format
 kerbo fmt --check                 # write nothing: list the ones that would change
 kerbo explain cognitive-complexity  # why a rule exists and how to fix it
 ```
@@ -62,13 +62,15 @@ fix left something new and `2` if something could not be read or written.
 
 ## Formatting
 
-`kerbo fmt` rewrites `.go` files with gofmt's format, without Go installed, and `.py` files with
-`ruff format`'s, without ruff: use it instead of `gofmt -w` and `ruff format` (or `gofmt -l` and
+`kerbo fmt` rewrites `.go` files with gofmt's format, without Go installed, `.py` files with
+`ruff format`'s, without ruff, and `.java` files with google-java-format's, without Java: use it
+instead of `gofmt -w`, `ruff format` and `google-java-format --replace` (or `gofmt -l` and
 `ruff format --check`, with `--check`) in the hook, in the editor and in CI. It is not an
-approximation: it builds the same tree as `go/parser` or ruff's parser and prints it with a port of
-`go/printer` or `ruff_python_formatter`. It is measured against gofmt 1.27 on 19,144 files and
-against ruff 0.17.4 on 14,001 (the details are in [Parity](paridad.md#go-against-golangci-lint) and
-in [Python against ruff](paridad.md#python-against-ruff)). `.pyi` files get ruff's stub rules (fewer
+approximation: it builds the same tree as `go/parser`, ruff's parser or javac and prints it with a
+port of `go/printer`, `ruff_python_formatter` or google-java-format. It is measured against gofmt
+1.27 on 19,144 files, against ruff 0.17.4 on 14,001 and against google-java-format 1.37 on 9,824
+(the details are in [Parity](paridad.md#go-against-golangci-lint), in
+[Python against ruff](paridad.md#python-against-ruff) and in [Java](java.md#google-java-format)). `.pyi` files get ruff's stub rules (fewer
 blank lines, `...` bodies on the same line), measured on typeshed's 5,292. The other languages are added once their output is identical to their formatter's.
 
 Without paths it formats the current directory, with the same exclusions as `kerbo check`. A file

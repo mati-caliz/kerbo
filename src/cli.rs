@@ -123,8 +123,8 @@ pub struct FixArgs {
     pub unsafe_fixes: bool,
 }
 
-// El formateador de Java en construcción: `full` hace lo de gjf sin opciones y `core`, lo de gjf con
-// todos sus `--skip-*` (para medirlo por partes).
+// Cómo se formatean los `.java`: `full` (por defecto) hace lo de gjf sin opciones y `core`, lo de
+// gjf con todos sus `--skip-*` (para medirlo por partes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum JavaFormatting {
     Full,

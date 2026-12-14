@@ -6,7 +6,7 @@
 # formateado otra vez). Mientras el formateador esté incompleto, un archivo con sintaxis que kerbo
 # todavía no formatea queda como está y cuenta como pendiente, no como distinto.
 #
-# GJF_MODE=core (por defecto mientras se porta) corre gjf sin ordenar ni sacar imports, sin
+# GJF_MODE=core (por defecto) corre gjf sin ordenar ni sacar imports, sin
 # reescribir javadoc, sin partir cadenas largas y sin reordenar modificadores; GJF_MODE=full, con
 # todo, como lo usa cualquiera. Cada modo tiene su volumen.
 #
@@ -27,7 +27,7 @@ readonly CORE_FLAGS="--skip-sorting-imports --skip-removing-unused-imports --ski
 if [ "${GJF_MODE:-core}" = "full" ]; then
   readonly WORK_VOLUME="fmt-parity-java-full"
   readonly GJF_FLAGS=""
-  readonly KERBO_FLAG="--java"
+  readonly KERBO_FLAG="--java=full"
 else
   readonly WORK_VOLUME="fmt-parity-java"
   readonly GJF_FLAGS="${CORE_FLAGS}"

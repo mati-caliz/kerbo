@@ -99,7 +99,7 @@ encuentra en cada edición, para que lo corrija en la misma vuelta:
 - [Configuración](docs/configuracion.md): `kerbo.toml`, los presets y GitHub Actions.
 - [Agentes de IA y editores](docs/agentes-y-editores.md): el hook, el demonio, MCP y LSP.
 - [Reglas](docs/reglas.md): las métricas comunes y sus umbrales por lenguaje.
-- [Java](docs/java.md): Checkstyle, las inspecciones de IntelliJ y cómo lee las librerías.
+- [Java](docs/java.md): google-java-format, Checkstyle, las inspecciones de IntelliJ y cómo lee las librerías.
 - [Seguridad](docs/seguridad.md): inyecciones, secretos y dependencias vulnerables.
 - [Paridad](docs/paridad.md): cada herramienta que reemplaza, regla por regla y medida contra
   qué repos.

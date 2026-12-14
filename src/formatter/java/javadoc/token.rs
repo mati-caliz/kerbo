@@ -1,5 +1,12 @@
 use crate::formatter::java::newlines::utf16_len;
 
+// Un javadoc clásico (`/** ... */`) o uno de Markdown (líneas `///`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flavor {
+    Classic,
+    Markdown,
+}
+
 // Los tokens de `javadoc/Token.java` que usa un javadoc clásico (`/** ... */`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {

@@ -12,6 +12,7 @@ mod newlines;
 mod op;
 mod ops;
 mod output;
+mod string_wrapper;
 mod tokens;
 mod unused_imports;
 mod visitor;
@@ -68,12 +69,13 @@ enum Javadoc {
 }
 
 // Formatea un archivo Java igual que google-java-format sin opciones: reordena los modificadores,
-// formatea (con los javadocs), saca los imports que sobran y los ordena. Falta partir las cadenas
-// largas.
+// formatea (con los javadocs), saca los imports que sobran, los ordena y parte las cadenas largas.
 pub fn format(source: &str) -> Result<String, Unparsable> {
     let reordered = modifier_order::reorder_modifiers(source);
     let formatted = format_source(&reordered, Javadoc::Format)?;
-    fix_imports(&formatted)
+    let fixed = fix_imports(&formatted)?;
+    let tree = parse(&fixed)?;
+    Ok(string_wrapper::wrap(&tree, &fixed, MAX_LINE_LENGTH))
 }
 
 // `fixImports` de gjf, sobre lo ya formateado: primero los que sobran, después el orden.
