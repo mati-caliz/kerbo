@@ -49,14 +49,26 @@ impl NullFacts {
         self.known.checked.insert(compact(text(invocation, source)));
     }
 
-    // Una lambda arranca con lo que se sabía donde se escribe, pero lo que se aprende adentro no
-    // sale: IntelliJ la analiza aparte, y la de al lado no ve lo que chequeó o desreferenció otra.
+    // Una lambda arranca sólo con lo que se sabía de las variables locales donde se escribe: como
+    // `createClosureState` de IntelliJ, olvida campos y llamadas, que pueden cambiar antes de que
+    // corra. Lo que se aprende adentro no sale, y la de al lado no lo ve.
     fn track_lambdas(&mut self, node: Node<'_>) {
         while let Some((_, outer)) = self.lambdas.pop_if(|(end, _)| *end <= node.start_byte()) {
             self.known = outer;
         }
         if node.kind() == LAMBDA {
-            self.lambdas.push((node.end_byte(), self.known.clone()));
+            let closure = Known {
+                checked: self
+                    .known
+                    .checked
+                    .iter()
+                    .filter(|written| is_plain_variable(written))
+                    .cloned()
+                    .collect(),
+                ..Known::default()
+            };
+            self.lambdas
+                .push((node.end_byte(), std::mem::replace(&mut self.known, closure)));
         }
     }
 
@@ -187,6 +199,12 @@ impl NullFacts {
             .map(|(_, used)| used.clone())
             .collect()
     }
+}
+
+fn is_plain_variable(written: &str) -> bool {
+    written
+        .chars()
+        .all(|letter| letter.is_alphanumeric() || letter == '_' || letter == '$')
 }
 
 fn compact(written: &str) -> String {

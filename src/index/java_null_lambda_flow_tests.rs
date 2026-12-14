@@ -182,3 +182,40 @@ fn a_getter_dereferenced_in_one_lambda_is_not_remembered_in_another() {
         ["27:28 hashCode()", "32:32 hashCode()", "39:28 hashCode()"]
     );
 }
+
+const CLOSURE: &str = r"package app;
+
+import org.jspecify.annotations.Nullable;
+
+class Node {
+    @Nullable
+    final Object getChannel() {
+        return null;
+    }
+}
+
+interface Step {
+    void run() throws Exception;
+}
+
+class T {
+    static void then(Step step) {
+    }
+
+    void f(Node node) {
+        node.getChannel().hashCode();
+        node.getChannel().hashCode();
+        then(() -> node.getChannel().hashCode());
+    }
+}
+";
+
+// Una lambda no hereda lo que se sabe de las llamadas de afuera (`createClosureState` de IntelliJ
+// olvida campos y llamadas): `node.getChannel()` ya desreferenciado vuelve a marcarse adentro.
+#[test]
+fn a_lambda_forgets_the_calls_dereferenced_outside() {
+    assert_eq!(
+        findings_in(CLOSURE, "data-flow-issue"),
+        ["21:27 hashCode()", "23:38 hashCode()"]
+    );
+}
