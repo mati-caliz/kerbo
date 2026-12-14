@@ -1624,7 +1624,7 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   de más en los dos. En guava, 858 de los 972 (492 `data-flow-issue`, 316 `null-argument`, 25
   `failing-call`, 24 `nullable-return`, 1 `redundant-nullable`), con 3
   `null-argument` de más en LocalCacheTest (el `entry` que sale de `getEntry`, ver abajo). En jenkins
-  (2026-12-13) 1198 de 1258 (1061 `data-flow-issue`, 110 `null-argument`, 10 `already-assigned`, 10
+  (2026-12-13) 1199 de 1258 (1062 `data-flow-issue`, 110 `null-argument`, 10 `already-assigned`, 10
   `nullable-return`, 7 `redundant-nullable`) con
   8 de más: correlaciones que IntelliJ sigue partiendo estados y contratos inferidos
   (`if (!isValidData(data)) return null;`). Un campo `final` (no `transient`) que la declaración,
@@ -1659,7 +1659,9 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
   lambda sólo hereda lo que se sabía de las variables locales, no de campos ni llamadas
   (`createClosureState`): 3 más. Los métodos de una clase privada o local que nadie extiende en el
   archivo (ni con una anónima) no se pueden redefinir, como en `getInferenceMode`: 4 más en jenkins
-  (`installedPlugins.get(..)` con `return null` al final) y 1 en maven. Falta elegir la sobrecarga por un argumento que es un arreglo
+  (`installedPlugins.get(..)` con `return null` al final) y 1 en maven. `p == param` con un
+  parámetro sin anotar fuera de `@NullMarked` no deja presente a `p` (IntelliJ no sabe nada del
+  parámetro): 1 más. Falta elegir la sobrecarga por un argumento que es un arreglo
   (`new String(store.load(key), UTF_8)`: la cadena no recuerda que devuelve `byte[]`). La tanda anterior sumó 158: una variable que el archivo no
   declara es un campo heredado (`j` de la clase de test de arriba, también desde una anónima) y la
   raíz sigue por varios campos (`r.jenkins.pluginManager`); el casteo de una llamada nula usado como

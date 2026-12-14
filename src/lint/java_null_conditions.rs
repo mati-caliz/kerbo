@@ -9,6 +9,7 @@ use super::java_null_flow::{
 };
 use super::java_null_getters::{begin_condition, end_condition, note_checked};
 use super::java_null_keys::{forget, join, tracked_key};
+use super::java_unannotated_parameters::is_unannotated_parameter;
 use crate::lint::java::call_arguments;
 use crate::syntax::fields::{ALTERNATIVE_FIELD, CONDITION_FIELD, CONSEQUENCE_FIELD, VALUE_FIELD};
 use crate::syntax::named_children;
@@ -203,13 +204,17 @@ fn compared_with_value(
 }
 
 // Una expresión que el flujo no da por posiblemente null: `this`, un `new`, un literal o una
-// variable que no sigue.
+// variable que no sigue. Un parámetro sin anotar no: IntelliJ no sabe nada de él, y `p == param`
+// deja a `p` como estaba.
 fn is_present_value(analysis: &Analysis<'_, '_>, value: Node<'_>, state: &State) -> bool {
     let value = without_cast(value);
     match value.kind() {
         THIS | CREATION => true,
         kind if kind.ends_with(LITERAL_SUFFIX) => kind != NULL,
-        _ => tracked_key(analysis, value).is_some_and(|key| !state.contains_key(&key)),
+        _ => {
+            tracked_key(analysis, value).is_some_and(|key| !state.contains_key(&key))
+                && !is_unannotated_parameter(value, analysis.source)
+        }
     }
 }
 

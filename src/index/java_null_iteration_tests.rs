@@ -36,7 +36,8 @@ final class Node {
         tail.next = added;
     }
 
-    static void same(Node target, @Nullable Node candidate) {
+    static void same(Node[] targets, @Nullable Node candidate) {
+        Node target = targets[0];
         if (candidate == target) {
             candidate.value = 1;
         }
@@ -64,7 +65,7 @@ fn the_next_iteration_sees_what_the_previous_one_assigned() {
     assert_eq!(findings_in(LOOPS, "null-argument"), Vec::<String>::new());
     assert_eq!(
         findings_in(LOOPS, "data-flow-issue"),
-        ["11:42 node()", "28:16 current()", "34:9 tail()", "44:54 node()"]
+        ["11:42 node()", "28:16 current()", "34:9 tail()", "45:54 node()"]
     );
 }
 
@@ -166,4 +167,51 @@ final class Uses {
 #[test]
 fn a_local_created_by_a_factory_uses_the_methods_of_the_created_class() {
     assert_eq!(findings_in(EXACT_ROOTS, "data-flow-issue"), ["25:21 get()"]);
+}
+
+const COMPARED_WITH_PARAMETER: &str = r"package app;
+
+import org.jspecify.annotations.Nullable;
+
+final class Items {
+    @Nullable Object parent() {
+        return null;
+    }
+
+    static Object relative(@Nullable Items self, Items container, @Nullable Items other) {
+        if (self == container) {
+            return self.parent();
+        }
+        Items local = new Items();
+        if (other == local) {
+            return other.parent();
+        }
+        return container;
+    }
+}
+
+@org.jspecify.annotations.NullMarked
+final class Marked {
+    @Nullable Object parent() {
+        return null;
+    }
+
+    static @Nullable Object relative(@Nullable Marked self, Marked container) {
+        if (self == container) {
+            return self.parent();
+        }
+        return null;
+    }
+}
+";
+
+// `self == container` con un parámetro sin anotar no dice nada de `self` (IntelliJ no sabe si
+// `container` es null); con una local creada con `new`, sí. Bajo `@NullMarked`, el parámetro es no
+// nulo y deja presente a la variable.
+#[test]
+fn comparing_with_an_unannotated_parameter_keeps_the_variable_nullable() {
+    assert_eq!(
+        findings_in(COMPARED_WITH_PARAMETER, "data-flow-issue"),
+        ["12:25 parent()"]
+    );
 }

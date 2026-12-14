@@ -105,6 +105,7 @@ mod java_tokens;
 pub mod java_type_arguments;
 pub mod java_type_bounds;
 pub mod java_type_variables;
+mod java_unannotated_parameters;
 mod java_unboxing;
 mod java_unicode_escapes;
 mod java_wrap;
