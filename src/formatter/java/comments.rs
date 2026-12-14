@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use super::javadoc::format_javadoc;
+
 use super::input::Tok;
 use super::newlines::{is_guava_whitespace, java_trim, split_lines};
 
@@ -60,6 +62,7 @@ pub struct CommentsHelper {
     pub line_separator: &'static str,
     pub max_line_length: usize,
     pub markdown_javadoc_positions: HashSet<usize>,
+    pub format_javadoc: bool,
 }
 
 impl CommentsHelper {
@@ -67,7 +70,10 @@ impl CommentsHelper {
         if !tok.is_comment() {
             return tok.text.clone();
         }
-        let lines: Vec<&str> = split_lines(&tok.text)
+        let javadoc = (self.format_javadoc && tok.is_javadoc_comment() && !tok.is_slash_slash_comment())
+            .then(|| format_javadoc(&tok.text, column, self.max_line_length));
+        let text = javadoc.as_deref().unwrap_or(&tok.text);
+        let lines: Vec<&str> = split_lines(text)
             .into_iter()
             .map(|line| {
                 if tok.is_slash_slash_comment() {

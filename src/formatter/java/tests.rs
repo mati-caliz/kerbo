@@ -187,3 +187,11 @@ fn finds_javadoc_references_split_across_lines() {
     found.sort_unstable();
     assert_eq!(found, ["Hashtable", "Map", "java"]);
 }
+
+const JAVADOC_SOURCE: &str = include_str!("fixtures/javadoc.java");
+const JAVADOC_EXPECTED: &str = include_str!("fixtures/javadoc.gjf");
+
+#[test]
+fn formats_javadoc_like_gjf() {
+    assert_fully_formats_like_gjf(JAVADOC_SOURCE, JAVADOC_EXPECTED);
+}

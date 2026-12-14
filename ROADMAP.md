@@ -2022,9 +2022,12 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
     reordena los modificadores (`ModifierOrderer`), saca los imports sin usar
     (`RemoveUnusedImports`, que cuenta los nombres de `{@link}`, `@see` y `@throws` de los
     javadocs) y los ordena (`ImportOrderer`; con un `/* */` entre imports el archivo queda como
-    está, igual que en gjf). Sobre lo que ya formateó gjf (la segunda pasada) da **0 distintos**;
-    sobre el corpus original quedan 4.662 distintos, por el formateo de javadoc y el corte de
-    cadenas largas, que faltan. Recién con eso se formatean los `.java` por defecto.
+    está, igual que en gjf) y reescribe los javadocs `/**` (`JavadocFormatter`: párrafos `<p>`
+    inferidos, listas, `<pre>{@code}` sin sangría común, etiquetas del pie, una sola línea si
+    entra). Sobre lo que ya formateó gjf (la segunda pasada) da **0 distintos**; sobre el corpus
+    original quedan 411 distintos, todos por `StringWrapper` (partir cadenas largas y reacomodar
+    text blocks), que falta. Los javadocs markdown `///` todavía quedan como están. Recién con
+    eso se formatean los `.java` por defecto.
 - Lo que sigue después de Java: Prettier (JS/TS), con su corpus medido antes de recomendarlo.
 - Con el formateador, compilar los tests con cobertura queda al borde de los 1,5 GB del gate: sin
   la caché caliente lo mata el límite de memoria (SIGKILL). Pasa, pero hay que ganar margen

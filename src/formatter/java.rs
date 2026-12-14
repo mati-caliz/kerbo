@@ -4,6 +4,7 @@ mod doc;
 mod doc_parts;
 mod import_order;
 mod input;
+mod javadoc;
 mod javadoc_references;
 mod lexer;
 mod modifier_order;
@@ -59,11 +60,19 @@ fn parse(source: &str) -> Result<Tree, Unparsable> {
     Ok(tree)
 }
 
+// Si los javadocs `/**` se reescriben (gjf sin opciones) o quedan como están (`--skip-javadoc-formatting`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Javadoc {
+    Format,
+    Keep,
+}
+
 // Formatea un archivo Java igual que google-java-format sin opciones: reordena los modificadores,
-// formatea, saca los imports que sobran y los ordena. Faltan el javadoc y partir las cadenas largas.
+// formatea (con los javadocs), saca los imports que sobran y los ordena. Falta partir las cadenas
+// largas.
 pub fn format(source: &str) -> Result<String, Unparsable> {
     let reordered = modifier_order::reorder_modifiers(source);
-    let formatted = format_core(&reordered)?;
+    let formatted = format_source(&reordered, Javadoc::Format)?;
     fix_imports(&formatted)
 }
 
@@ -80,6 +89,10 @@ fn fix_imports(formatted: &str) -> Result<String, Unparsable> {
 // para armar las mismas operaciones, y de ahí el mismo documento, que se imprime con un port de su
 // algoritmo de cortes. Un archivo con sintaxis que todavía no se portó queda como está.
 pub fn format_core(source: &str) -> Result<String, Unparsable> {
+    format_source(source, Javadoc::Keep)
+}
+
+fn format_source(source: &str, javadoc: Javadoc) -> Result<String, Unparsable> {
     let tree = parse(source)?;
     let input = JavaInput::new(source).map_err(|error| Unparsable::SyntaxError {
         line: line_at(source, error.position),
@@ -100,6 +113,7 @@ pub fn format_core(source: &str) -> Result<String, Unparsable> {
         line_separator,
         max_line_length: MAX_LINE_LENGTH,
         markdown_javadoc_positions,
+        format_javadoc: javadoc == Javadoc::Format,
     };
     doc.compute_breaks(Layout {
         comments: &comments,
