@@ -1,4 +1,6 @@
 mod document;
+#[cfg(test)]
+mod ecmascript;
 mod go;
 mod java;
 mod python;

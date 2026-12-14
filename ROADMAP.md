@@ -2029,7 +2029,14 @@ contra Qodana en junit4 (Java 1.5) y commons-lang (Java 8) con `scripts/parity/j
     hay uno solo y es texto.
   - gjf no es idempotente con un `//` suelto debajo del último import (la segunda pasada le
     agrega una línea en blanco); kerbo hace lo mismo.
-- Lo que sigue: Prettier (JS/TS), con su corpus medido antes de recomendarlo.
+- JavaScript y TypeScript contra Prettier 3.10 (en curso, 2026-12-13): se mide con
+  `scripts/parity/ecmascript/fmt_measure.sh` contra Prettier con sus opciones por defecto (sin
+  `.prettierrc` ni `.editorconfig`) sobre 21.134 archivos de express, react, juice-shop, zod y
+  vscode (volumen `fmt-parity-ecmascript`; Prettier no formatea 513, casi todos fixtures con
+  errores a propósito). Portado: el impresor de documentos de Prettier (`printDocToString`, sus
+  sangrías y `propagateBreaks`, en `src/formatter/ecmascript/doc/`), probado contra el de Prettier
+  con los mismos documentos; no se reusa el de ruff porque su algoritmo difiere en detalles.
+  Falta: el AST de ESTree desde tree-sitter, el reparto de comentarios y `language-js/print/*`.
 - Con el formateador, compilar los tests con cobertura queda al borde de los 1,5 GB del gate: sin
   la caché caliente lo mata el límite de memoria (SIGKILL). Pasa, pero hay que ganar margen
   (partir el crate o bajar la información de depuración de los tests) antes de que crezca más.

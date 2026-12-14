@@ -25,6 +25,13 @@ version = "10.14.0"
 latest = "npm:eslint"
 cited_as = "ESLint {minor}"
 
+[tools.prettier]
+family = "ecmascript"
+version = "3.10.2"
+latest = "npm:prettier"
+image = "node:24-alpine"
+cited_as = "Prettier {minor}"
+
 [tools.eslint-js]
 family = "ecmascript"
 package = "@eslint/js"
