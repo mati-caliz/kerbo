@@ -31,6 +31,7 @@ mod java_flow;
 mod java_functional_arguments;
 pub mod java_generics;
 mod java_hidden;
+mod java_hidden_classes;
 mod java_implicit_constructor;
 pub mod java_import_shadows;
 pub mod java_inference;

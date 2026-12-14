@@ -4,6 +4,7 @@ pub use super::java::parameter_name;
 use super::java::{CONSTRUCTOR, FINAL, PRIVATE, STATIC, has_modifier, is_type_declaration, text};
 use super::java_called_receivers::receiver_facts;
 use super::java_chains::argument_count;
+use super::java_hidden_classes::is_unextended_hidden_class;
 use super::java_lambda_returns::{LambdaReturn, lambda_returns_in};
 use super::java_nested_arguments::{NestedNull, ReferenceArgument, enclosing_argument, reference_argument};
 pub use super::java_null_origin::ArgumentShape;
@@ -203,9 +204,9 @@ fn null_inside(argument: Node<'_>) -> Option<Node<'_>> {
 }
 
 // Si alguien puede redefinir el método: IntelliJ sólo infiere nulos de los que no (un constructor,
-// lo estático, privado o `final`, y lo de una clase `final`, anónima, un record o un enum sin
-// cuerpos en sus constantes no se toca).
-pub fn is_overridable(method: Node<'_>) -> bool {
+// lo estático, privado o `final`, y lo de una clase `final`, anónima, un record, un enum sin
+// cuerpos en sus constantes o una clase privada o local que nadie extiende no se toca).
+pub fn is_overridable(method: Node<'_>, source: &[u8]) -> bool {
     if method.kind() == CONSTRUCTOR
         || has_modifier(method, STATIC)
         || has_modifier(method, PRIVATE)
@@ -225,7 +226,7 @@ pub fn is_overridable(method: Node<'_>) -> bool {
     if owner.kind() == ENUM {
         return enum_has_bodies(owner);
     }
-    !has_modifier(owner, FINAL)
+    !has_modifier(owner, FINAL) && !is_unextended_hidden_class(owner, source)
 }
 
 fn enum_has_bodies(declaration: Node<'_>) -> bool {

@@ -80,7 +80,7 @@ pub enum NullInference {
 }
 
 pub(super) fn inference_of(method: Option<Node<'_>>, source: &[u8]) -> NullInference {
-    if method.is_none_or(is_overridable) {
+    if method.is_none_or(|declaration| is_overridable(declaration, source)) {
         NullInference::Overridable
     } else if method.is_some_and(|declaration| returns_null(declaration, source)) {
         NullInference::ClosedReturnsNull
